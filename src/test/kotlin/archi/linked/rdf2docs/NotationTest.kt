@@ -163,7 +163,7 @@ class NotationTest {
             listOf("sparql.html", "rdf.html", "graph.html", "model.trig", "_assets/data/model.js", "_assets/data/graph.js",
                 "_assets/vendor/oxigraph-0.5.11.js", "_assets/vendor/oxigraph-0.5.11-wasm.js", "_assets/vendor/cytoscape-3.34.3.min.js",
                 "_assets/vendor/d3-7.9.0.min.js", "_assets/js/site.js", "_assets/js/tree.js", "_assets/js/diagram.js",
-                "_assets/data/tree.js").forEach { assertTrue(File(html, it).isFile, "no $it") }
+                "_assets/js/diagram-viewport.js", "_assets/data/tree.js").forEach { assertTrue(File(html, it).isFile, "no $it") }
             val data = File(html, "_assets/data/model.js").readText()
             assertTrue(data.startsWith("window.LA_MODEL = {"))
             assertFalse("@version" in data, "a directive inside a block, which a named graph's braces do not take")

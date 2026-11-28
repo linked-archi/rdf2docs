@@ -79,6 +79,10 @@ Writes a directory per page, then the index:
 - **Layout** (`PageLayout`): every page's header — Index, Graph, SPARQL, RDF, and the *Models* and *Folders*
   menus — and, on the index and the resources' pages, the model tree's panel on the left.
 
+The generated diagram page loads the SVG viewport from `packages/diagram-viewport/`. The same script supplies
+pan, zoom, Fit and keyboard navigation to the workspace. The site's `diagram.js` handles presentation selection,
+shape anchors, legend and download.
+
 ### TreeDataGenerator
 
 Writes `_assets/data/tree.js`, what the model tree is built from, as la-gram's Model Explorer builds it from a

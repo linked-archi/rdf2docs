@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The static diagram page and the Linked.Archi Workspace share the SVG viewport for pan, zoom, Fit, actual size
+  and keyboard navigation. Generated pages load the script from disk with their other assets.
+
 ### Added: releases, a container image and CI templates
 
 - **Licence.** Apache License 2.0 (`LICENSE`); `NOTICE` lists what the jar and the sites carry: D3, Cytoscape.js,

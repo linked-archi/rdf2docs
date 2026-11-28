@@ -41,6 +41,20 @@ tasks.test {
     useJUnitPlatform()
 }
 
+val diagramViewportPackage = layout.projectDirectory.dir("packages/diagram-viewport")
+
+tasks.processResources {
+    from(diagramViewportPackage.file("diagram-viewport.js")) {
+        into("site/js")
+    }
+}
+
+tasks.register<Sync>("stageDiagramViewport") {
+    from(diagramViewportPackage)
+    from("LICENSE", "NOTICE")
+    into(layout.buildDirectory.dir("diagram-viewport"))
+}
+
 kotlin {
     // RDF4J 6.x is compiled for Java 25, so this is set by the dependency rather than by choice.
     // Gradle resolves the toolchain from the JDKs installed on the machine; see gradle.properties

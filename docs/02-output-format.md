@@ -285,7 +285,7 @@ as one TriG document. `model.trig` is the whole graph.
 
 | Path | What |
 |---|---|
-| `js/site.js`, `js/tree.js`, `js/diagram.js`, `js/graph.js`, `js/graph.css`, `js/sparql.js`, `js/rdf.js` | The pages' scripts |
+| `js/site.js`, `js/tree.js`, `js/diagram-viewport.js`, `js/diagram.js`, `js/graph.js`, `js/graph.css`, `js/sparql.js`, `js/rdf.js` | The pages' scripts |
 | `vendor/` | D3 7.9.0, Cytoscape.js 3.34.3, Oxigraph 0.5.11 (its WebAssembly in a script), and their licences |
 | `data/tree.js`, `data/graph.js`, `data/model.js` | The data the model tree, the graph, SPARQL and RDF pages read, as scripts |
 

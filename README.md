@@ -129,6 +129,13 @@ your JDK.
 ./gradlew test
 ```
 
+To pack the shared SVG viewport for a browser host, stage it with Gradle and run npm pack.
+
+```bash
+./gradlew stageDiagramViewport
+npm pack ./build/diagram-viewport --pack-destination build
+```
+
 ## Releasing a version
 
 A release is a tag. Pushing `v<major>.<minor>.<patch>` to GitHub builds the jar at that version and attaches it to

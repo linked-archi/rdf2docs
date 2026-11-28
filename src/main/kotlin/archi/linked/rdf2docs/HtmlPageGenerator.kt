@@ -1092,7 +1092,8 @@ $diagramHtml
 $tabsBlock
 </main>
 </div>
-${PageLayout.scripts(back, *(if (diagramHtml.contains("diagram-wrap")) arrayOf("${SiteAssets.DIR}/js/diagram.js") else emptyArray()))}
+${PageLayout.scripts(back, *(if (diagramHtml.contains("diagram-wrap"))
+    arrayOf("${SiteAssets.DIR}/js/diagram-viewport.js", "${SiteAssets.DIR}/js/diagram.js") else emptyArray()))}
 </body></html>""".trimIndent()
     }
 
