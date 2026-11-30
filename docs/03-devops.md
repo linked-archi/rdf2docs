@@ -85,7 +85,7 @@ Three GitHub Actions workflows, in `.github/workflows/`:
 To release, run `scripts/release.sh` on `main`, with `--dry-run` first to see what it would change:
 
 ```bash
-scripts/release.sh <version> --dry-run   # the changes and the checks; changes nothing
+scripts/release.sh <version> --dry-run   # preview the changes and checks
 scripts/release.sh <version>             # the release commit and its tag, here
 scripts/release.sh <version> --push      # ... then push main, wait for its CI run to pass, and push the tag
 ```
@@ -110,6 +110,36 @@ than the last release's tag or its tag is taken, or the build fails. Otherwise i
 To wait for CI it asks GitHub's API, which allows 60 requests an hour without a token; `GH_TOKEN`, if set, raises
 that. The release notes are generated from the commits: `gh release edit v<version> --notes-file <file>` replaces
 them with the changelog's section.
+
+### Python release helper
+
+`scripts/release.py` needs Python 3.9+, Git and an authenticated GitHub CLI with permission to push `main`
+and tags to `origin` on GitHub. Put the release notes under `## Unreleased` in `CHANGELOG.md`.
+
+```bash
+scripts/release.py 0.2.0 --dry-run   # preview without changing files or contacting GitHub
+scripts/release.py 0.2.0 --publish   # from a clean main checkout with release notes already committed
+```
+
+The version must be a stable `major.minor.patch` greater than the current version and existing release tags.
+The helper updates the version and the JAR and container examples, moves the notes to a dated release heading,
+and opens a fresh `Unreleased` section. It commits those files, pushes `main` and waits for that commit's CI run.
+A successful run permits the tag push. It then waits for the release workflow and demo deployment.
+
+To recover after an interrupted run, inspect `git status` and GitHub Actions, commit any prepared files or
+fixes, and run:
+
+```bash
+scripts/release.py 0.2.0 --publish --resume
+```
+
+Resuming requires the version and dated changelog entry to be committed. It reuses a tag only when it points
+to the current commit and still checks CI. If the release workflow failed after the tag was pushed, rerun its
+failed jobs in GitHub Actions before resuming. Repositories that require pull requests for `main` can merge the
+version changes through their normal review process and run `--publish --resume` from the clean `main` checkout.
+See `scripts/release.sh --help` for the manual release steps.
+
+### Demo deployment
 
 A sample model needs no release. The demo builds rdf2docs from the revision it runs on and downloads the models
 from sample-models' `main`: add the model there, a line for it to `playground/samples.txt` here, push both, and

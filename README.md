@@ -140,16 +140,19 @@ npm pack ./build/diagram-viewport --pack-destination build
 
 A release is a tag. Pushing `v<major>.<minor>.<patch>` to GitHub builds the jar at that version and attaches it to
 a GitHub release, pushes the image `ghcr.io/linked-archi/rdf2docs` tagged `<version>`, `<major>.<minor>` and
-`latest`, and republishes the demo site. `scripts/release.sh` makes the release commit and its tag, and pushes them:
+`latest`, and republishes the demo site. `scripts/release.sh` prepares the release commit and tag.
 
 ```bash
-scripts/release.sh <version> --dry-run   # what it would change; changes nothing
+scripts/release.sh <version> --dry-run   # preview the changes and checks
 scripts/release.sh <version> --push      # the commit and the tag; push main, wait for CI, push the tag
 ```
 
 It dates the changelog's `## Unreleased`, sets the version in `gradle.properties` and names it in the docs and the
 CI templates, and builds and tests at it first. [Build and DevOps](docs/03-devops.md#continuous-integration-and-releases)
 has the details.
+
+The [Python release helper](docs/03-devops.md#python-release-helper) previews changes without network calls and
+can publish, watch, or resume a release through GitHub Actions.
 
 A sample model needs no release: add it to [sample-models](https://github.com/linked-archi/sample-models) and a
 line for it to `playground/samples.txt`, push both, and run the demo by hand (`gh workflow run demo.yml`, or

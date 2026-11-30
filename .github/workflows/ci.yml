@@ -15,6 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test the release script
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
       # Java 25: RDF4J 6 is compiled for it. Gradle finds it; it never downloads one (gradle.properties).
       - uses: actions/setup-java@v4
         with:

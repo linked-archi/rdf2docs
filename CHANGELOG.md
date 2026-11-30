@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `scripts/release.py` previews or publishes a release: it updates the version, changelog and examples, waits
+  for CI on the release commit before pushing its tag, and watches the release and demo deployment.
+
 ## 0.1.1 — 2026-12-03
 
 - The static diagram page and the Linked.Archi Workspace share the SVG viewport for pan, zoom, Fit, actual size

@@ -8,6 +8,9 @@ out/
 .kotlin/
 *.class
 
+# Release script tests
+__pycache__/
+
 # IDE
 .idea/
 *.iml
