@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-03
 
 - The static diagram page and the Linked.Archi Workspace share the SVG viewport for pan, zoom, Fit, actual size
   and keyboard navigation. Generated pages load the script from disk with their other assets.

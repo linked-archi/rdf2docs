@@ -22,7 +22,7 @@ sets it from its tag (`-Pversion=0.2.0`), and `rdf2docs --version` prints it, re
 ## Run locally
 
 ```bash
-java -jar build/libs/rdf2docs-0.1.0-all.jar generate \
+java -jar build/libs/rdf2docs-0.1.1-all.jar generate \
   --input model.ttl \
   --output-dir output \
   --base https://example.org/la/
@@ -60,7 +60,7 @@ queried together.
 `ghcr.io/linked-archi/rdf2docs` is Java 25's runtime (Eclipse Temurin) with the jar, run as `rdf2docs`, for
 `linux/amd64` and `linux/arm64`. It has no entrypoint of its own, so that a CI job's script runs in its shell.
 `RDF2DOCS_JAVA_OPTS` passes options to the JVM, such as `-Xmx4g` for a large model. Each release is tagged with its
-version (`0.1.0`), its minor version (`0.1`, the latest of its fixes) and `latest`.
+version (`0.1.1`), its minor version (`0.1`, the latest of its fixes) and `latest`.
 
 ```bash
 docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.1 \

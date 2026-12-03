@@ -28,7 +28,7 @@ job shows.
 as the file's header shows, and set the values. Push; the site is at the address under *Deploy → Pages*.
 
 **The version.** The templates run `:0.1`, the latest 0.1.x release: its fixes, never a change of behaviour.
-`:0.1.0` pins one release; `:latest` follows every release.
+`:0.1.1` pins one release; `:latest` follows every release.
 
 ## Any other CI
 
@@ -41,7 +41,7 @@ docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.1 \
 
 `site/html/` is the site: copy it to any static host. Every link in it is relative, so it works under any path,
 and opened from disk. Without Docker, the jar attached to each [release](https://github.com/linked-archi/rdf2docs/releases)
-runs on Java 25: `java -jar rdf2docs-0.1.0-all.jar generate …`.
+runs on Java 25: `java -jar rdf2docs-0.1.1-all.jar generate …`.
 
 The pages show the notation's icons from <https://meta.linked.archi/>, and a run asks it which pictures it
 serves. Without access to it, the run still succeeds, and the pages show no icons.
