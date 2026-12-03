@@ -140,19 +140,16 @@ npm pack ./build/diagram-viewport --pack-destination build
 
 A release is a tag. Pushing `v<major>.<minor>.<patch>` to GitHub builds the jar at that version and attaches it to
 a GitHub release, pushes the image `ghcr.io/linked-archi/rdf2docs` tagged `<version>`, `<major>.<minor>` and
-`latest`, and republishes the demo site.
+`latest`, and republishes the demo site. `scripts/release.sh` makes the release commit and its tag, and pushes them:
 
-1. In `CHANGELOG.md`, turn `## Unreleased` into `## <version> — <date>`.
-2. Set `version=<version>` in `gradle.properties`.
-3. A new minor or major version: change the image tag the CI templates and examples name, `:0.1` and `0.1.x`, to
-   the new one (`grep -rn '0\.1' README.md ci docs/03-devops.md` finds them). A patch version needs no change:
-   `:0.1` is the latest 0.1.x.
-4. Commit, push to `main`, and wait for CI to pass.
-5. Tag and push the tag:
+```bash
+scripts/release.sh <version> --dry-run   # what it would change; changes nothing
+scripts/release.sh <version> --push      # the commit and the tag; push main, wait for CI, push the tag
+```
 
-   ```bash
-   git tag v0.2.0 && git push origin v0.2.0
-   ```
+It dates the changelog's `## Unreleased`, sets the version in `gradle.properties` and names it in the docs and the
+CI templates, and builds and tests at it first. [Build and DevOps](docs/03-devops.md#continuous-integration-and-releases)
+has the details.
 
 A sample model needs no release: add it to [sample-models](https://github.com/linked-archi/sample-models) and a
 line for it to `playground/samples.txt`, push both, and run the demo by hand (`gh workflow run demo.yml`, or

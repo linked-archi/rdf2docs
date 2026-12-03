@@ -82,20 +82,34 @@ Three GitHub Actions workflows, in `.github/workflows/`:
 | `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version, attached to a GitHub release with generated notes; the image pushed to GHCR; then the demo site |
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
 
-To release:
+To release, run `scripts/release.sh` on `main`, with `--dry-run` first to see what it would change:
 
-1. In `CHANGELOG.md`, turn `## Unreleased` into `## <version> — <date>`.
-2. Set `version=<version>` in `gradle.properties`. The release builds the jar at the tag's version whatever this
-   says, but a build from source between releases reads it.
-3. A new minor or major version: change the image tag the CI templates and examples name, `:0.1` and `0.1.x`, to
-   the new one (`grep -rn '0\.1' README.md ci docs/03-devops.md` finds them). A patch version needs no change:
-   `:0.1` is the latest 0.1.x, so the pipelines that use the templates get it at their next run.
-4. Commit, push to `main`, and wait for CI to pass.
-5. Tag and push the tag:
+```bash
+scripts/release.sh <version> --dry-run   # the changes and the checks; changes nothing
+scripts/release.sh <version>             # the release commit and its tag, here
+scripts/release.sh <version> --push      # ... then push main, wait for its CI run to pass, and push the tag
+```
 
-   ```bash
-   git tag v0.2.0 && git push origin v0.2.0
-   ```
+It stops, changing nothing, when the working tree has changes, `main` is behind `origin`, the version is not newer
+than the last release's tag or its tag is taken, or the build fails. Otherwise it:
+
+1. turns `## Unreleased` in `CHANGELOG.md` into `## <version> — <date>`, or keeps a heading for the version that is
+   there already;
+2. sets `version=<version>` in `gradle.properties`. The release builds the jar at the tag's version whatever this
+   says, but a build from source between releases reads it;
+3. names the version where the README, `ci/`, `docs/00-cli.md` and this page name the last release's: the jar,
+   the image tag a release is pinned by, the examples. At a new minor or major version, the image tag the CI
+   templates run, `:<major>.<minor>`, becomes the new one too. A patch version leaves it: it is the latest of its
+   fixes, so the pipelines that use the templates get the patch at their next run;
+4. builds and tests at the version, `./gradlew -Pversion=<version> clean test shadowJar`, and checks that the jar's
+   manifest has the version `--version` prints. It needs Java 25; `--skip-build` leaves the build to CI;
+5. commits `rdf2docs <version>` and tags it `v<version>`;
+6. with `--push`, pushes `main`, waits for CI to pass on it, and pushes the tag. Without `--push`, it says how to
+   push them, or undo them. Run with `--push` later, it pushes the tag it made.
+
+To wait for CI it asks GitHub's API, which allows 60 requests an hour without a token; `GH_TOKEN`, if set, raises
+that. The release notes are generated from the commits: `gh release edit v<version> --notes-file <file>` replaces
+them with the changelog's section.
 
 A sample model needs no release. The demo builds rdf2docs from the revision it runs on and downloads the models
 from sample-models' `main`: add the model there, a line for it to `playground/samples.txt` here, push both, and

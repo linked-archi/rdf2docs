@@ -4,6 +4,17 @@
 
 - The static diagram page and the Linked.Archi Workspace share the SVG viewport for pan, zoom, Fit, actual size
   and keyboard navigation. Generated pages load the script from disk with their other assets.
+- **`scripts/release.sh <version>`** makes a release: it dates `## Unreleased`, sets the version in
+  `gradle.properties` and names it in the docs and the CI templates, builds and tests at it, and commits and tags
+  it; with `--push`, it pushes `main`, waits for CI to pass on it and pushes the tag. `--dry-run` shows what it
+  would change.
+- **Two more sample models**, case studies that join several languages in one graph: ArchiSurance and VIO Group.
+  `playground/samples.txt` lists the samples, for `playground/run-sample.sh` and the demo site.
+- **The demo site's index** (`playground/demo-site.sh`) shows each sample as a card: its languages, what it was
+  made from, its counts of elements, relationships and views, its base IRI and licence, and links to its
+  documentation, its AI context and the model.
+
+## 0.1.0 — 2026-11-25
 
 ### Added: releases, a container image and CI templates
 
@@ -21,14 +32,9 @@
 - **`--version`** prints the version the build wrote into the jar's manifest, `gradle.properties`' `version` or
   the release tag's.
 - **The sample models** are [linked-archi/sample-models](https://github.com/linked-archi/sample-models)' — an
-  ArchiMate 4 shop drawn in la-gram, an ArchiMate 3.2 payment platform, a BPMN order domain, a UML shop, and two
-  case studies that join several languages in one graph: ArchiSurance and VIO Group. `playground/samples.txt`
-  lists them; `playground/run-sample.sh` documents them, downloading each on first use (or reading a local
-  checkout, `SAMPLE_MODELS`); it replaces the three scripts that read models from other repositories' working
-  trees.
-- **The demo site's index** (`playground/demo-site.sh`) shows each sample as a card: its languages, what it was
-  made from, its counts of elements, relationships and views, its base IRI and licence, and links to its
-  documentation, its AI context and the model.
+  ArchiMate 4 shop drawn in la-gram, an ArchiMate 3.2 payment platform, a BPMN order domain and a UML shop.
+  `playground/run-sample.sh` documents them, downloading each on first use (or reading a local checkout,
+  `SAMPLE_MODELS`); it replaces the three scripts that read models from other repositories' working trees.
 
 ### Changed: a type's icon is what meta.linked.archi publishes
 
@@ -207,7 +213,7 @@ ArchiSurance's 42 route cells.
 - The examples in the README and `docs/` use `example.org` IRIs and the jar's real name,
   `rdf2docs-0.1.0-all.jar`. `docs/00-cli.md` lists `--model-id` and `--graph-config`.
 
-### Other unreleased changes
+### Other changes
 
 - **A single unwritable resource no longer aborts the run.** `HtmlPageGenerator` derives an output
   directory per resource by stripping `--base` from the IRI, so an IRI path segment longer than the
@@ -257,6 +263,6 @@ ArchiSurance's 42 route cells.
 - `HtmlPageGenerator`: all relative links depth-aware (correct `../` prefix based on directory depth).
 - `playground/run.sh`: added `rm -rf` cleanup before regenerating output.
 
-## 0.1.0
+### Initial implementation
 
-- Initial implementation: AI context Markdown generator and static HTML page generator from RDF (Turtle/TriG).
+- AI context Markdown generator and static HTML page generator from RDF (Turtle/TriG).
