@@ -27,8 +27,8 @@ class HtmlPageGeneratorTest {
         assertFalse(code.contains("mainStmts.take("), "Found row limits on main statements")
         assertFalse(code.contains("props.take("), "Found row limits on properties")
         
-        // ORDER BY in queries
-        assertTrue(code.contains("ORDER BY ?subject"), "Missing ORDER BY in main query")
+        // Ordered results: the subject scan in the order its query gave (SubjectScanTest), the other queries by label
+        assertTrue(code.contains("QUERY_ORDER"), "Missing the subject scan's order")
         assertTrue(code.contains("ORDER BY ?label"), "Missing ORDER BY in other queries")
         
         // Tab functionality

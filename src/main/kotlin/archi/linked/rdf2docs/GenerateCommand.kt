@@ -53,6 +53,22 @@ class GenerateCommand : Runnable {
     )
     var presentationContext: String? = null
 
+    @Option(
+        names = ["--renderer"],
+        description = ["What draws the views: built-in, or la-gram — la-gram's own renderer, run in headless Chrome, so " +
+            "that a view looks as la-gram draws it. Default: built-in."],
+        defaultValue = "built-in",
+    )
+    var renderer: String = "built-in"
+
+    @Option(
+        names = ["--chrome"],
+        description = ["The Chrome or Chromium la-gram's renderer runs in. Default: CHROME_PATH, else where Chrome or " +
+            "Chromium is usually installed."],
+        required = false,
+    )
+    var chrome: String? = null
+
     @Option(names = ["--ns-core"], description = ["Linked.Archi core namespace. Default: https://meta.linked.archi/core#"], required = false)
     var nsCore: String = "https://meta.linked.archi/core#"
 
@@ -68,6 +84,13 @@ class GenerateCommand : Runnable {
     override fun run() {
         val startTime = System.currentTimeMillis()
         require(input.exists() && input.isFile) { "Input file not found: ${input.absolutePath}" }
+        require(renderer == "built-in" || renderer == "la-gram") { "--renderer is built-in or la-gram, not $renderer" }
+        val drawer = if (renderer != "la-gram") null else {
+            val found = requireNotNull(LaGramRenderer.findChrome(chrome)) {
+                "la-gram's renderer runs in Chrome or Chromium, and none was found: give its path with --chrome or CHROME_PATH"
+            }
+            LaGramRenderer(found, input)
+        }
         outputDir.mkdirs()
 
         val baseIri = listOfNotNull(base.trimEnd('/'), modelId?.takeIf { it.isNotEmpty() }).joinToString("/")
@@ -115,7 +138,7 @@ class GenerateCommand : Runnable {
                 val htmlStartTime = System.currentTimeMillis()
                 val htmlDir = File(outputDir, "html")
                 htmlDir.mkdirs()
-                val html = HtmlPageGenerator.generate(repository, baseIri, htmlDir, ns, graphConfig, presentationContext)
+                val html = HtmlPageGenerator.generate(repository, baseIri, htmlDir, ns, graphConfig, presentationContext, drawer)
                 htmlPagesGenerated = html.pagesGenerated
                 htmlPagesByKind = html.pagesByKind
                 skippedResources = html.skipped

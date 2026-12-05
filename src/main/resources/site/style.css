@@ -136,7 +136,7 @@ details.group details.group > summary { font-weight: 500; background: var(--bg);
 .diagram .link:target .la-connection { stroke: var(--target); stroke-width: 3; }
 .diagram .point:target { fill: var(--target); }
 .diagram .highlight .la-shape-body, .diagram .highlight .la-icon-container { stroke: var(--target); stroke-width: 3; }
-.diagram .highlight .la-connection { stroke: var(--target); stroke-width: 3; }
+.diagram .highlight .la-connection, .diagram .la-connection.highlight { stroke: var(--target); stroke-width: 3; }
 .diagram-hint { position: absolute; right: 8px; bottom: 6px; font-size: .75em; color: var(--text-faint); background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 4px; pointer-events: none; }
 .legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: .82em; color: var(--text-soft); padding: 6px 10px; border-top: 1px solid var(--line); }
 .legend span[data-type] { display: inline-flex; align-items: center; gap: 2px; cursor: pointer; }

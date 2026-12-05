@@ -1,0 +1,92 @@
+package archi.linked.rdf2docs
+
+import archi.linked.rdf2docs.StaticPublishingTest.Companion.BASE
+import archi.linked.rdf2docs.StaticPublishingTest.Companion.GRAPH
+import archi.linked.rdf2docs.StaticPublishingTest.Companion.NS
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+/**
+ * The views drawn by la-gram's renderer (`--renderer la-gram`), on their pages: a drawing's links to its concepts'
+ * pages, the fragments that open a page at a shape, and a view it draws nothing of; and, where Chrome or Chromium is
+ * installed, the renderer itself drawing a view.
+ */
+class LaGramRendererTest {
+
+    @TempDir
+    lateinit var out: File
+
+    private val main = "${BASE}model/shop/view/main"
+    private val web = "${BASE}model/shop/element/web"
+
+    private fun generate(drawer: ViewDrawer): File {
+        val html = File(out, "html").apply { mkdirs() }
+        val repository = StaticPublishingTest.repositoryOf(GRAPH)
+        try {
+            HtmlPageGenerator.generate(repository, BASE, html, NS, drawer = drawer)
+        } finally {
+            repository.shutDown()
+        }
+        return html
+    }
+
+    @Test
+    fun `a drawing's links open its concepts' pages, and only the drawing shown first names its fragments as ids`() {
+        val svg = """<svg class="la-diagram"><g class="node" data-frag="node-n1"><a href="la-gram-page:$web" """ +
+            """xlink:href="la-gram-page:$web"><title>Web Shop</title></a></g>""" +
+            """<a href="la-gram-page:https://example.org/elsewhere?a=1&amp;b=2"></a></svg>"""
+        val pages = mapOf(web to "../web/index.html")
+        val first = LaGramRenderer.forPage(svg, { pages[it] }, withIds = true)
+        assertTrue("""href="../web/index.html" xlink:href="../web/index.html"""" in first, first)
+        assertTrue("""id="node-n1" data-frag="node-n1"""" in first, first)
+        assertFalse("la-gram-page:" in first, "a link to a concept with no page is left in: $first")
+        assertFalse("""id="node-n1"""" in LaGramRenderer.forPage(svg, { pages[it] }, withIds = false))
+    }
+
+    @Test
+    fun `a view's page shows the drawer's drawing, the views with a layout each drawn for every context`() {
+        val html = generate { views, contexts ->
+            // Sketch places its node without bounds: it has no layout, and is not drawn.
+            assertTrue(main in views && "${BASE}model/shop/view/sketch" !in views, "views drawn: $views")
+            assertEquals(null, contexts.first())
+            mapOf(main to contexts.map { context ->
+                LaGramRenderer.Drawing(
+                    context,
+                    """<svg xmlns="http://www.w3.org/2000/svg" class="la-diagram"><g class="djs-element node" data-frag="node-n1">""" +
+                        """<a href="la-gram-page:$web"><title>Web Shop</title></a></g></svg>""",
+                    setOf("$main#node-n1"),
+                )
+            })
+        }
+        val page = File(html, "model/shop/view/main/index.html").readText()
+        assertTrue("""id="node-n1" data-frag="node-n1"""" in page, "the drawing shown first has no target for #node-n1")
+        assertTrue("""href="../../../../model/shop/element/web/index.html"""" in page, "the shape does not open its element's page")
+        assertTrue("djs-element" in File(html, "model/shop/view/main/diagram.svg").readText(), "diagram.svg is not the drawer's")
+    }
+
+    @Test
+    fun `a view the renderer draws nothing of has no drawing, its shapes listed`() {
+        val html = generate { views, contexts -> views.associateWith { contexts.map { LaGramRenderer.Drawing(it, "<svg/>", emptySet()) } } }
+        assertFalse(File(html, "model/shop/view/main/diagram.svg").exists(), "an empty drawing is written")
+        assertTrue("""<tr id="node-n1">""" in File(html, "model/shop/view/main/index.html").readText(), "the shapes are not listed")
+    }
+
+    @Test
+    fun `la-gram's renderer draws the view in Chrome, each shape and line opening its page`() {
+        val chrome = LaGramRenderer.findChrome(null)
+        assumeTrue(chrome != null, "no Chrome or Chromium to run la-gram's renderer in")
+        val input = File(out, "shop.trig").apply { writeText(GRAPH) }
+        val html = generate(LaGramRenderer(chrome!!, input))
+        val svg = File(html, "model/shop/view/main/diagram.svg").readText()
+        assertTrue("djs-element" in svg, "not la-gram's drawing")
+        assertTrue("""id="node-n1" data-frag="node-n1"""" in svg, "no target for #node-n1")
+        assertTrue("""id="link-l1" data-frag="link-l1"""" in svg, "no target for #link-l1")
+        assertTrue("""href="../../../../model/shop/element/web/index.html"""" in svg, "the shape does not open its element's page")
+        assertTrue("""href="../../../../model/shop/relationship/r1/index.html"""" in svg, "the line does not open its relationship's page")
+    }
+}

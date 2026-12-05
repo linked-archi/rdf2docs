@@ -1,5 +1,5 @@
 {
-  "name": "@linked-archi/diagram-viewport",
+  "name": "@linked.archi/diagram-viewport",
   "version": "0.1.0",
   "description": "Pan and zoom controls for an SVG architecture diagram.",
   "license": "Apache-2.0",

@@ -26,6 +26,8 @@ dependencies {
     implementation("org.eclipse.rdf4j:rdf4j-rio-trig")
     implementation("org.eclipse.rdf4j:rdf4j-model")
     implementation("org.eclipse.rdf4j:rdf4j-query")
+    // ValueComparator: the subject scan orders values as SPARQL's ORDER BY did (HtmlPageGenerator.QUERY_ORDER).
+    implementation("org.eclipse.rdf4j:rdf4j-queryalgebra-evaluation")
     implementation("org.eclipse.rdf4j:rdf4j-repository-sail")
     implementation("org.eclipse.rdf4j:rdf4j-sail-memory")
     implementation("info.picocli:picocli:4.7.7")

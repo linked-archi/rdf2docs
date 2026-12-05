@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="130" height="60">
+
+    <rect width='130.0px' stroke-dasharray='4, 2' stroke-width='1.0' fill='rgb(255, 255, 255)' stroke='rgb(0, 0, 0)' look='allInOne'
+          fill-opacity='0.5' height='60.0px'/>
+    <g transform='translate(109.0,4.0)'>
+        <svg xmlns="http://www.w3.org/2000/svg" height="16.0" version="1.1" viewBox="0 0 160 160" width="16.0">
+            <polyline fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" points="5,54 5,30 75,30 75,54"/>
+            <rect x="5" y="54" width="150" height="76" fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
+        </svg>
+    </g>
+
+</svg>

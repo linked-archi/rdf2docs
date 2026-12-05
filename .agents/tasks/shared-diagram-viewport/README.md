@@ -7,3 +7,4 @@ The [design](design.md) records use of la-gram's renderer during publishing as a
 
 - [Requirements](requirements.md)
 - [Tasks and checks](tasks.md)
+- [Trial of la-gram's renderer on ArchiSurance](renderer-trial.md), 2026-12-05

@@ -7,6 +7,7 @@ import org.eclipse.rdf4j.model.Literal
 import org.eclipse.rdf4j.model.Resource
 import org.eclipse.rdf4j.model.Statement
 import org.eclipse.rdf4j.model.Value
+import org.eclipse.rdf4j.query.algebra.evaluation.util.ValueComparator
 import org.eclipse.rdf4j.repository.Repository
 import org.eclipse.rdf4j.repository.RepositoryConnection
 import org.eclipse.rdf4j.rio.RDFFormat
@@ -67,6 +68,18 @@ object HtmlPageGenerator {
     private const val DCTERMS = "http://purl.org/dc/terms/"
     private const val RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 
+    /**
+     * The order the subject scan's SPARQL query gave one subject's rows, and so the order of its types and which
+     * label, name and image it kept: RDF4J's ORDER BY broke a tie on the values of the other variables
+     * (`OrderComparator`), compared with a `ValueComparator`, then by their text, then by their class.
+     */
+    private val QUERY_ORDER: Comparator<Value> = ValueComparator().let { values ->
+        Comparator { a, b ->
+            values.compare(a, b).takeIf { it != 0 }
+                ?: if (a == b) 0 else a.toString().compareTo(b.toString()).takeIf { it != 0 } ?: a.javaClass.name.compareTo(b.javaClass.name)
+        }
+    }
+
     /** Core classes that are views without being called one: `arch:Catalog` and `arch:Matrix` are `rdfs:subClassOf arch:View`. */
     private val VIEW_CLASSES = setOf("View", "Diagram", "Catalog", "Matrix")
 
@@ -86,6 +99,9 @@ object HtmlPageGenerator {
 
     private lateinit var ns: Namespaces
     private lateinit var notation: NotationSupport
+
+    /** Each view's drawings by la-gram's renderer, when the run draws with it; null with the built-in renderer. */
+    private var drawings: Map<String, List<LaGramRenderer.Drawing>>? = null
 
     // Read and written from every generation coroutine, so it cannot be a plain map. `getOrPut` on a
     // ConcurrentHashMap is not atomic — two threads can resolve the same label once each — but the
@@ -134,12 +150,16 @@ object HtmlPageGenerator {
      *
      * [presentationContext] is the audience the diagrams are drawn for when a page opens — an IRI, a local name or a
      * name of one of the model's languages' contexts; each view page offers the others too.
+     *
+     * [drawer] draws the views instead of the built-in renderer: la-gram's renderer ([LaGramRenderer]), every view
+     * with a layout for every context at once, before the pages are written.
      */
     fun generate(repository: Repository, baseIri: String, outputDir: File, ns: Namespaces, graphConfig: GraphConfig = GraphConfig(),
-                 presentationContext: String? = null): GenerationResult = runBlocking {
+                 presentationContext: String? = null, drawer: ViewDrawer? = null): GenerationResult = runBlocking {
         this@HtmlPageGenerator.ns = ns
         labelCache.clear()
         ProvenanceSection.reset()
+        drawings = null
 
         SiteAssets.copyStatic(outputDir)
         val skipped = java.util.Collections.synchronizedList(mutableListOf<SkippedResource>())
@@ -147,6 +167,10 @@ object HtmlPageGenerator {
         repository.connection.use { conn ->
             notation = NotationSupport(conn, outputDir, presentationContext)
             val (subjects, unpaged) = scanSubjects(conn, baseIri, ns)
+            drawings = drawer?.let { d ->
+                val views = subjects.values.filter { it.kind == ResourceKind.VIEW && notation.renderer.hasLayout(it.iri) }.map { it.iri }
+                d.draw(views, (listOf<String?>(null) + notation.contexts.map { it.iri }).distinct())
+            }
             nameRelationships(conn, subjects)
             val site = Site(baseIri, subjects, Site.owners(unpaged, subjects, baseIri))
 
@@ -241,58 +265,68 @@ object HtmlPageGenerator {
     /**
      * Every IRI subject under [baseIri], split into those that get a page, with their kind, and the rest: the
      * shapes, parts, folders and anything else no rule pages.
+     *
+     * Read statement by statement, in every graph. One SPARQL query with an EXISTS test per subject read them
+     * before, and the test for a folder listing the subject walked every folder's entries for each subject: most of
+     * a run on a large model. Each test is now a set, found once. The result is the query's: the subjects ordered
+     * by IRI, as its `ORDER BY` ordered them; their types in statement order; the first label, name and image that
+     * is a literal.
      */
     private fun scanSubjects(conn: RepositoryConnection, baseIri: String, ns: Namespaces): Pair<Map<String, SubjectInfo>, List<String>> {
-        // The subjects are found once, in the subquery, so that the EXISTS tests run per subject rather than
-        // per statement.
-        val query = """
-            PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-            PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-            PREFIX schema: <$SCHEMA>
-            PREFIX dcterms: <$DCTERMS>
-            PREFIX arch: <${ns.core}>
-            SELECT ?subject ?type ?label ?name ?image ?isRel ?isMember ?isDoc ?isFormer WHERE {
-                {
-                    SELECT DISTINCT ?subject WHERE {
-                        ?subject ?p ?o .
-                        FILTER(isIRI(?subject))
-                        FILTER(STRSTARTS(STR(?subject), "$baseIri"))
-                    }
-                }
-                OPTIONAL { ?subject rdf:type ?type }
-                OPTIONAL { ?subject skos:prefLabel ?label }
-                # A name where there is no label: a documentation section's file, the converter of a run.
-                OPTIONAL { ?subject schema:name ?name }
-                OPTIONAL { ?subject schema:image ?image }
-                # Endpoints rather than type: a relationship is typed with its own class
-                # (uml:Message, a BPMN sequence flow), and whether arch:QualifiedRelationship is
-                # also asserted on the instance depends on the converter. Having an arch:source
-                # is what makes a resource a relationship in every notation.
-                BIND(EXISTS { ?subject arch:source ?endpoint } AS ?isRel)
-                # A member of a model, by its own statement or by a folder listing it.
-                BIND((EXISTS { ?subject arch:inModel ?model }
-                      || EXISTS { ?folder a arch:Folder ; schema:itemListElement ?entry . ?entry schema:item ?subject }
-                      || EXISTS { ?subject dcterms:isPartOf ?container . ?container a arch:Folder }) AS ?isMember)
-                BIND(EXISTS { ?about schema:subjectOf ?subject } AS ?isDoc)
-                BIND(EXISTS { ?subject dcterms:isReplacedBy ?successor } AS ?isFormer)
-            } ORDER BY ?subject
-        """.trimIndent()
-        val observed = linkedMapOf<String, Observed>()
-        conn.prepareTupleQuery(query).evaluate().use { res ->
-            while (res.hasNext()) {
-                val b = res.next()
-                val iri = (b.getValue("subject") as? IRI)?.stringValue() ?: continue
-                val o = observed.getOrPut(iri) { Observed(iri) }
-                (b.getValue("type") as? IRI)?.let { o.types.add(it) }
-                if (o.label == null) (b.getValue("label") as? Literal)?.stringValue()?.let { o.label = it }
-                if (o.name == null) (b.getValue("name") as? Literal)?.stringValue()?.let { o.name = it }
-                if (o.imageUrl == null) (b.getValue("image") as? Literal)?.stringValue()?.let { o.imageUrl = it }
-                fun flag(name: String) = (b.getValue(name) as? Literal)?.booleanValue() == true
-                o.isRelationship = o.isRelationship || flag("isRel")
-                o.isMember = o.isMember || flag("isMember")
-                o.isDocumentation = o.isDocumentation || flag("isDoc")
-                o.isFormerName = o.isFormerName || flag("isFormer")
+        val vf = conn.valueFactory
+        val type = vf.createIRI(RDF_TYPE)
+        val folder = vf.createIRI("${ns.core}Folder")
+        // Each statement with this predicate, in every graph.
+        fun each(predicate: String, visit: (Statement) -> Unit) =
+            conn.getStatements(null, vf.createIRI(predicate), null).use { result -> result.forEach(visit) }
+        fun subjectsOf(predicate: String) = HashSet<String>().also { set -> each(predicate) { st -> (st.subject as? IRI)?.let { set.add(it.stringValue()) } } }
+
+        // Endpoints rather than type: a relationship is typed with its own class (uml:Message, a BPMN sequence
+        // flow), and whether arch:QualifiedRelationship is also asserted on the instance depends on the converter.
+        // Having an arch:source is what makes a resource a relationship in every notation.
+        val relationships = subjectsOf("${ns.core}source")
+        // A member of a model, by its own statement or by a folder listing it: an entry of a folder's
+        // schema:itemListElement names it with schema:item, or it is dcterms:isPartOf a folder.
+        val members = subjectsOf("${ns.core}inModel")
+        val folders = HashSet<Resource>().also { set -> conn.getStatements(null, type, folder).use { result -> result.forEach { set.add(it.subject) } } }
+        val entries = HashSet<Value>().also { set -> each("${SCHEMA}itemListElement") { st -> if (st.subject in folders) set.add(st.`object`) } }
+        each("${SCHEMA}item") { st -> if (st.subject in entries) (st.`object` as? IRI)?.let { members.add(it.stringValue()) } }
+        each("${DCTERMS}isPartOf") { st -> if (st.`object` in folders) (st.subject as? IRI)?.let { members.add(it.stringValue()) } }
+        val documentation = HashSet<String>().also { set -> each("${SCHEMA}subjectOf") { st -> (st.`object` as? IRI)?.let { set.add(it.stringValue()) } } }
+        val formerNames = subjectsOf("${DCTERMS}isReplacedBy")
+
+        val subjects = java.util.TreeMap<String, IRI>()
+        conn.getStatements(null, null, null).use { result ->
+            result.forEach { st -> (st.subject as? IRI)?.takeIf { it.stringValue().startsWith(baseIri) }?.let { subjects.putIfAbsent(it.stringValue(), it) } }
+        }
+        val label = vf.createIRI("http://www.w3.org/2004/02/skos/core#prefLabel")
+        // A name where there is no label: a documentation section's file, the converter of a run.
+        val name = vf.createIRI("${SCHEMA}name")
+        val image = vf.createIRI("${SCHEMA}image")
+        // The least literal in the query's order: its rows were sorted on their values, so the first literal label,
+        // name and image read from them was the least.
+        fun leastLiteral(subject: IRI, predicate: IRI): String? = conn.getStatements(subject, predicate, null).use { result ->
+            var least: Literal? = null
+            for (st in result) {
+                val o = st.`object`
+                if (o is Literal && (least == null || QUERY_ORDER.compare(o, least) < 0)) least = o
             }
+            least?.stringValue()
+        }
+        val observed = linkedMapOf<String, Observed>()
+        for ((iri, subject) in subjects) {
+            val o = Observed(iri)
+            val types = mutableListOf<IRI>()
+            conn.getStatements(subject, type, null).use { result -> for (st in result) (st.`object` as? IRI)?.let(types::add) }
+            types.sortedWith(QUERY_ORDER).forEach { o.types.add(it) }
+            o.label = leastLiteral(subject, label)
+            o.name = leastLiteral(subject, name)
+            o.imageUrl = leastLiteral(subject, image)
+            o.isRelationship = iri in relationships
+            o.isMember = iri in members
+            o.isDocumentation = iri in documentation
+            o.isFormerName = iri in formerNames
+            observed[iri] = o
         }
 
         val pages = linkedMapOf<String, SubjectInfo>()
@@ -875,7 +909,18 @@ ${relRows.joinToString("\n")}
         val r = notation.renderer
         if (!r.hasLayout(viewIri)) return "" to emptySet()
         val hrefOf = { iri: String -> site.href(iri, back) }
-        val primary = r.render(viewIri, notation.defaultContext, back, hrefOf, withIds = true, idPrefix = "d0-") ?: return "" to emptySet()
+        // The view drawn for a context: by la-gram's renderer when the run draws with it (each context drawn already,
+        // its definitions' ids its own), else by the built-in one.
+        val laGram = drawings
+        val draw: (String?, Boolean, String) -> archi.linked.rdf2docs.notation.RenderedDiagram? = if (laGram == null) { context, withIds, idPrefix ->
+            r.render(viewIri, context, back, hrefOf, withIds = withIds, idPrefix = idPrefix)
+        } else { context, withIds, _ ->
+            // A view la-gram draws nothing of — its nodes neither elements nor figures it knows — has its shapes listed.
+            laGram[viewIri]?.firstOrNull { it.context == context && it.drawn.isNotEmpty() }?.let {
+                archi.linked.rdf2docs.notation.RenderedDiagram(LaGramRenderer.forPage(it.svg, hrefOf, withIds), it.drawn, 0.0, 0.0)
+            }
+        }
+        val primary = draw(notation.defaultContext, true, "d0-") ?: return "" to emptySet()
         File(dir, "diagram.svg").writeText("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n${primary.svg}")
 
         // The other contexts: a drawing for each that draws the view differently, else the one it draws alike.
@@ -885,7 +930,7 @@ ${relRows.joinToString("\n")}
         val choices = listOf<Pair<String?, String>>(null to notation.defaultLabel) + notation.contexts.map { it.iri to it.label }
         for ((context, label) in choices) {
             val index = if (context == notation.defaultContext) 0 else {
-                val drawn = r.render(viewIri, context, back, hrefOf, withIds = false, idPrefix = "d${variants.size}-")
+                val drawn = draw(context, false, "d${variants.size}-")
                 val key = drawn?.let { normalise(it.svg) }
                 val same = key?.let { normalised.indexOf(it) } ?: 0
                 if (drawn == null || same >= 0) maxOf(same, 0) else {
@@ -906,6 +951,8 @@ ${relRows.joinToString("\n")}
         }
         // The other drawings start hidden; the script shows one, by class, when its context is chosen.
         val svgs = variants.mapIndexed { i, s -> if (i == 0) s else s.replaceFirst("class=\"la-diagram\"", "class=\"la-diagram hidden\"") }
+        // Names on the lines to show or hide: la-gram's renderer draws a relationship's name only where the view says.
+        val namesToggle = if (laGram == null || svgs.any { "la-connection-label" in it }) "\n        <label><input type=\"checkbox\" class=\"names\"> Names on lines</label>" else ""
 
         val legend = legendHtml(viewIri, back)
         val html = """
@@ -914,8 +961,7 @@ ${relRows.joinToString("\n")}
       <div class="diagram-bar">$select
         <span class="seg"><button data-zoom="out" title="Zoom out (−)">−</button><button data-zoom="fit" title="The whole view (0)">Fit</button><button data-zoom="1" title="Actual size (1)">1:1</button><button data-zoom="in" title="Zoom in (+)">+</button></span>
         <span class="zoom">100%</span>
-        <button class="btn" data-zoom="full" title="Full screen">⛶</button>
-        <label><input type="checkbox" class="names"> Names on lines</label>
+        <button class="btn" data-zoom="full" title="Full screen">⛶</button>$namesToggle
         <span class="spacer" style="flex:1"></span>
         <button class="btn" data-download>Download SVG</button>
         <a href="diagram.svg">diagram.svg</a>

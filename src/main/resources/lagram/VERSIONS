@@ -1,0 +1,13 @@
+@linked.archi/kernel=0.1.7
+@linked.archi/la-gram-canvas=0.6.0-alpha
+abort-controller=3.0.0
+base64-js=1.5.1
+buffer=6.0.3
+events=3.3.0
+ieee754=1.2.1
+n3=2.13.12
+oxigraph=0.5.13
+process=0.11.10
+readable-stream=4.8.0
+safe-buffer=5.2.1
+string_decoder=1.4.0

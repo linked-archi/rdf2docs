@@ -129,12 +129,14 @@ your JDK.
 ./gradlew test
 ```
 
-To pack the shared SVG viewport for a browser host, stage it with Gradle and run npm pack.
+To pack `@linked.archi/diagram-viewport` for a browser host, stage it with Gradle and run npm pack.
 
 ```bash
 ./gradlew stageDiagramViewport
 npm pack ./build/diagram-viewport --pack-destination build
 ```
+
+The workspace installs the resulting `build/linked.archi-diagram-viewport-0.1.0.tgz` archive.
 
 ## Releasing a version
 

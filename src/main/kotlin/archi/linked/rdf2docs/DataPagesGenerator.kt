@@ -8,8 +8,10 @@ import org.eclipse.rdf4j.repository.RepositoryConnection
 import org.eclipse.rdf4j.rio.RDFFormat
 import org.eclipse.rdf4j.rio.Rio
 import org.eclipse.rdf4j.rio.helpers.BasicWriterSettings
+import org.eclipse.rdf4j.rio.turtle.TurtleWriter
 import java.io.File
 import java.io.StringWriter
+import java.io.Writer
 
 /**
  * The model as data: `model.trig`, the whole graph as TriG, and two pages that read it —
@@ -46,6 +48,7 @@ object DataPagesGenerator {
         model.forEach { st: Statement -> byGraph.getOrPut(st.context) { linkedMapOf() }.getOrPut(st.subject) { mutableListOf() }.add(st) }
         val graphs = byGraph.entries.sortedWith(compareBy({ it.key != null }, { it.key?.stringValue() ?: "" }))
 
+        val table = prefixTable(prefixes)
         val json = StringBuilder(model.size * 120)
         json.append("{\"title\":").append(SiteAssets.js(title)).append(",\"base\":").append(SiteAssets.js(site.baseIri)).append(",\"prefixes\":{")
         prefixes.entries.forEachIndexed { i, (p, ns) -> if (i > 0) json.append(','); json.append(SiteAssets.js(p)).append(':').append(SiteAssets.js(ns)) }
@@ -62,7 +65,7 @@ object DataPagesGenerator {
                 .append(",\"blocks\":[")
             bySubject.entries.sortedBy { it.key.stringValue() }.forEachIndexed { bi, (subject, stmts) ->
                 if (bi > 0) json.append(',')
-                json.append('[').append(SiteAssets.js(subject.stringValue())).append(',').append(SiteAssets.js(turtleBlock(stmts, prefixes))).append(']')
+                json.append('[').append(SiteAssets.js(subject.stringValue())).append(',').append(SiteAssets.js(turtleBlock(stmts, table))).append(']')
             }
             json.append("]}")
         }
@@ -95,21 +98,43 @@ object DataPagesGenerator {
     }
 
     /**
+     * A Turtle writer given the page's prefixes as a table. A writer made for each subject's block and given them
+     * one by one (`handleNamespace`) searched its whole table for each prefix it added: most of a run on a model with
+     * many prefixes. The table is the one registering them makes ([prefixTable]), so the blocks are written the same.
+     */
+    private class BlockWriter(out: Writer) : TurtleWriter(out) {
+        init {
+            writerConfig.set(BasicWriterSettings.PRETTY_PRINT, true)
+            writerConfig.set(BasicWriterSettings.INLINE_BLANK_NODES, false)
+        }
+
+        fun knowing(table: Map<String, String>) = namespaceTable.putAll(table)
+
+        fun table(): Map<String, String> = LinkedHashMap(namespaceTable)
+    }
+
+    /** The page's prefixes as a Turtle writer holds them, once each is registered: each namespace with its prefix. */
+    private fun prefixTable(prefixes: Map<String, String>): Map<String, String> = BlockWriter(StringWriter()).run {
+        startRDF()
+        prefixes.forEach { (p, ns) -> handleNamespace(p, ns) }
+        table()
+    }
+
+    private val DIRECTIVE = Regex("^\\s*(@prefix|@base|@version|PREFIX|BASE|VERSION)\\b", RegexOption.IGNORE_CASE)
+
+    /**
      * One subject's statements as Turtle, its directives left out: the prefixes are the page's, declared once, and
      * the RDF 1.2 `@version` the writer opens with may not stand inside a named graph's braces, where the SPARQL page
      * puts the block.
      */
-    private fun turtleBlock(stmts: List<Statement>, prefixes: Map<String, String>): String {
+    private fun turtleBlock(stmts: List<Statement>, table: Map<String, String>): String {
         val w = StringWriter()
-        val writer = Rio.createWriter(RDFFormat.TURTLE, w)
-        writer.writerConfig.set(BasicWriterSettings.PRETTY_PRINT, true)
-        writer.writerConfig.set(BasicWriterSettings.INLINE_BLANK_NODES, false)
+        val writer = BlockWriter(w)
         writer.startRDF()
-        prefixes.forEach { (p, ns) -> writer.handleNamespace(p, ns) }
+        writer.knowing(table)
         stmts.distinctBy { Triple(it.subject, it.predicate, it.`object`) }.forEach { writer.handleStatement(it) }
         writer.endRDF()
-        val directive = Regex("^\\s*(@prefix|@base|@version|PREFIX|BASE|VERSION)\\b", RegexOption.IGNORE_CASE)
-        return w.toString().lines().filterNot { directive.containsMatchIn(it) }.dropWhile { it.isBlank() }.joinToString("\n").trimEnd()
+        return w.toString().lines().filterNot { DIRECTIVE.containsMatchIn(it) }.dropWhile { it.isBlank() }.joinToString("\n").trimEnd()
     }
 
     /**
