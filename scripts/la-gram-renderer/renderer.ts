@@ -6,8 +6,9 @@
  *
  * The model is held as la-gram holds it: in the observable store, whose copy of the model graph answers the drawing's
  * reads without a crossing into Oxigraph. The metamodels come from the kernel's own assets first, then from the
- * notation rdf2docs keeps for the languages the kernel does not bundle, then from meta.linked.archi: offline unless a
- * language is in neither.
+ * notation rdf2docs keeps for the languages the kernel does not bundle, and from meta.linked.archi only for a language
+ * in neither: a site is drawn offline, and alike with a network and without one, unless its model's language is in
+ * neither.
  */
 import { OxigraphRdfStore } from '@linked.archi/kernel/rdf-engine/rdf-store.js';
 import { ObservableRdfStore } from '@linked.archi/kernel/rdf-engine/observable-store.js';
@@ -19,10 +20,11 @@ import {
   ChainedAssetSource,
   RemoteAssetSource,
   UploadedAssetSource,
+  type AssetSource,
 } from '@linked.archi/kernel/metamodel-manager/asset-sources.js';
 import { getBundledMetamodel } from '@linked.archi/kernel/metamodel-manager/bundled-assets.js';
 import { SparqlPaletteGenerator } from '@linked.archi/kernel/metamodel-manager/palette-generator.js';
-import type { PaletteDefinition } from '@linked.archi/kernel/metamodel-manager/interfaces.js';
+import type { MetamodelAssetStatus, PaletteDefinition } from '@linked.archi/kernel/metamodel-manager/interfaces.js';
 import { OxigraphViewManager } from '@linked.archi/kernel/model-manager/view-manager.js';
 import type { LinkInfo, NodeInfo } from '@linked.archi/kernel/model-manager/interfaces.js';
 import { labelOf } from '@linked.archi/kernel/model-manager/model-queries.js';
@@ -48,6 +50,11 @@ const META = 'https://meta.linked.archi/';
 const XLINK = 'http://www.w3.org/1999/xlink';
 /** What a shape's or a line's link to its concept's page names until rdf2docs, which knows the pages, puts the page in. */
 const PAGE = 'la-gram-page:';
+/**
+ * The parts of a metamodel no drawing reads: one that cannot be had (offline, say, for a language rdf2docs keeps only
+ * the notation of) is said in the log, not warned of.
+ */
+const NOT_DRAWN_FROM = new Set(['shapes', 'coreShapes', 'viewpoints', 'derivationRules', 'relationshipTables', 'referenceData', 'questions']);
 
 const errors: string[] = [];
 
@@ -76,11 +83,23 @@ async function main(): Promise<void> {
   const { quadCount } = new ModelIO(store).load(await text(job.model), job.name);
   await progress(`model read: ${quadCount} statements, ${since()}`);
 
+  // Each file of the pack is found by what it says it is, and by the document that name is in, which is what the
+  // loader asks for: `…/presentation-contexts#` for a manifest's `…/presentation-contexts#BackstagePresentationContexts`.
   const pack = new UploadedAssetSource();
-  pack.addFiles(await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) }))));
+  const files = await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) })));
+  for (const { path, documentIri, format } of pack.addFiles(files).documents) {
+    const hash = documentIri?.indexOf('#') ?? -1;
+    if (!documentIri || hash < 0 || hash === documentIri.length - 1) continue;
+    const document = documentIri.slice(0, hash + 1);
+    if (!(await pack.fetch(document))) pack.add(document, files.find((f) => f.path === path)!.text, format, path);
+  }
+  // The pack has what drawing needs of each language it keeps: the rest of such a language is not asked of the network.
+  const packed = [...new Set(job.pack.map((path) => `${META}${path.split('/')[0]}/`))];
+  const kept: AssetSource = { kind: 'uploaded', fetch: async () => null, claims: (iri) => packed.some((base) => iri.startsWith(base)) };
   const source = new ChainedAssetSource([
     new BundledAssetSource({ baseUrl: new URL('./', location.href).href }),
     pack,
+    kept,
     new RemoteAssetSource({ timeoutMs: 10_000 }),
   ]);
   const loader = new N3MetamodelLoader(new N3TtlParser(), store, { kind: 'chain', fetch: (iri: string) => source.fetch(iri) });
@@ -90,18 +109,22 @@ async function main(): Promise<void> {
     for (const q of store.getQuads(null, nn(CORE + predicate), null, null)) if (q.object.termType === 'NamedNode') declared.add(q.object.value);
   }
   const metamodels = [];
+  const unread = new Set<string>();
   for (const iri of declared) {
     try {
       const loaded = await loader.loadMetamodelByIri(getBundledMetamodel(iri)?.metamodelIri ?? iri);
       metamodels.push(loaded);
       for (const asset of loaded.assets) {
-        if (asset.outcome === 'error' || asset.outcome === 'unavailable') errors.push(`${iri}: ${asset.documentIri} ${asset.outcome}`);
+        if (asset.outcome !== 'error' && asset.outcome !== 'unavailable') continue;
+        if (notDrawnFrom(asset, packed)) unread.add(asset.documentIri);
+        else errors.push(`${iri}: ${asset.documentIri} ${asset.outcome}${asset.message ? `: ${asset.message}` : ''}`);
       }
     } catch (error) {
       errors.push(`${iri}: ${String(error)}`);
     }
   }
   await progress(`metamodels loaded: ${metamodels.length} of ${declared.size}, ${since()}`);
+  if (unread.size) await progress(`not loaded, and not drawn from: ${[...unread].sort().join(', ')}`);
   const palettes = new Map<string | null, PaletteDefinition>();
   for (const context of job.contexts) {
     palettes.set(context, new SparqlPaletteGenerator(store).generatePalette(undefined, {
@@ -153,6 +176,16 @@ async function main(): Promise<void> {
   }
   host.replaceChildren();
   await progress(`${job.views.length} views drawn, ${since()}`);
+}
+
+/**
+ * Whether a metamodel's document that was not loaded changes no drawing: a part no drawing reads, or a part of a language
+ * rdf2docs keeps the notation of, whose pack has what drawing needs of it, other than its notation and its contexts.
+ */
+function notDrawnFrom(asset: MetamodelAssetStatus, packed: readonly string[]): boolean {
+  if (asset.role && NOT_DRAWN_FROM.has(asset.role)) return true;
+  const kept = packed.some((base) => asset.documentIri.startsWith(base));
+  return kept && asset.role !== 'notation' && asset.role !== 'presentationContexts';
 }
 
 /**

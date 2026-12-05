@@ -33221,6 +33221,7 @@ var CORE3 = "https://meta.linked.archi/core#";
 var META = "https://meta.linked.archi/";
 var XLINK = "http://www.w3.org/1999/xlink";
 var PAGE = "la-gram-page:";
+var NOT_DRAWN_FROM = /* @__PURE__ */ new Set(["shapes", "coreShapes", "viewpoints", "derivationRules", "relationshipTables", "referenceData", "questions"]);
 var errors = [];
 async function text(path) {
   const response = await fetch(path);
@@ -33244,10 +33245,19 @@ async function main() {
   const { quadCount } = new ModelIO(store).load(await text(job.model), job.name);
   await progress(`model read: ${quadCount} statements, ${since()}`);
   const pack = new UploadedAssetSource();
-  pack.addFiles(await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) }))));
+  const files = await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) })));
+  for (const { path, documentIri, format } of pack.addFiles(files).documents) {
+    const hash = documentIri?.indexOf("#") ?? -1;
+    if (!documentIri || hash < 0 || hash === documentIri.length - 1) continue;
+    const document2 = documentIri.slice(0, hash + 1);
+    if (!await pack.fetch(document2)) pack.add(document2, files.find((f) => f.path === path).text, format, path);
+  }
+  const packed = [...new Set(job.pack.map((path) => `${META}${path.split("/")[0]}/`))];
+  const kept = { kind: "uploaded", fetch: async () => null, claims: (iri) => packed.some((base) => iri.startsWith(base)) };
   const source = new ChainedAssetSource([
     new BundledAssetSource({ baseUrl: new URL("./", location.href).href }),
     pack,
+    kept,
     new RemoteAssetSource({ timeoutMs: 1e4 })
   ]);
   const loader = new N3MetamodelLoader(new N3TtlParser(), store, { kind: "chain", fetch: (iri) => source.fetch(iri) });
@@ -33257,18 +33267,22 @@ async function main() {
     for (const q of store.getQuads(null, nn(CORE3 + predicate), null, null)) if (q.object.termType === "NamedNode") declared.add(q.object.value);
   }
   const metamodels = [];
+  const unread = /* @__PURE__ */ new Set();
   for (const iri of declared) {
     try {
       const loaded = await loader.loadMetamodelByIri(getBundledMetamodel(iri)?.metamodelIri ?? iri);
       metamodels.push(loaded);
       for (const asset of loaded.assets) {
-        if (asset.outcome === "error" || asset.outcome === "unavailable") errors.push(`${iri}: ${asset.documentIri} ${asset.outcome}`);
+        if (asset.outcome !== "error" && asset.outcome !== "unavailable") continue;
+        if (notDrawnFrom(asset, packed)) unread.add(asset.documentIri);
+        else errors.push(`${iri}: ${asset.documentIri} ${asset.outcome}${asset.message ? `: ${asset.message}` : ""}`);
       }
     } catch (error) {
       errors.push(`${iri}: ${String(error)}`);
     }
   }
   await progress(`metamodels loaded: ${metamodels.length} of ${declared.size}, ${since()}`);
+  if (unread.size) await progress(`not loaded, and not drawn from: ${[...unread].sort().join(", ")}`);
   const palettes = /* @__PURE__ */ new Map();
   for (const context of job.contexts) {
     palettes.set(context, new SparqlPaletteGenerator(store).generatePalette(void 0, {
@@ -33316,6 +33330,11 @@ async function main() {
   }
   host.replaceChildren();
   await progress(`${job.views.length} views drawn, ${since()}`);
+}
+function notDrawnFrom(asset, packed) {
+  if (asset.role && NOT_DRAWN_FROM.has(asset.role)) return true;
+  const kept = packed.some((base) => asset.documentIri.startsWith(base));
+  return kept && asset.role !== "notation" && asset.role !== "presentationContexts";
 }
 function publishable(svg, viewIri, context, prefix, nodes, links, palette, store, language) {
   for (const name of ["part", "role", "aria-label"]) svg.removeAttribute(name);

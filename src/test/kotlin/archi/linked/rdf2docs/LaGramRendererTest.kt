@@ -89,4 +89,25 @@ class LaGramRendererTest {
         assertTrue("""href="../../../../model/shop/element/web/index.html"""" in svg, "the shape does not open its element's page")
         assertTrue("""href="../../../../model/shop/relationship/r1/index.html"""" in svg, "the line does not open its relationship's page")
     }
+
+    @Test
+    fun `where Chrome has no sandbox, as in a container run as a user other than root, the renderer runs it without one`() {
+        val chrome = LaGramRenderer.findChrome(null)
+        assumeTrue(chrome != null && File("/bin/sh").canExecute(), "no Chrome or Chromium to run la-gram's renderer in")
+        // Stops as Chrome does where it has no sandbox, unless told to run without one; then is Chrome.
+        val noSandbox = File(out, "chrome-with-no-sandbox").apply {
+            writeText(
+                """
+                |#!/bin/sh
+                |case " ${'$'}* " in *" --no-sandbox "*) exec '$chrome' "${'$'}@" ;; esac
+                |echo '[ERROR:zygote_host_impl_linux.cc(130)] No usable sandbox! If this is a Debian system, …' >&2
+                |exit 1
+                |""".trimMargin(),
+            )
+            setExecutable(true)
+        }
+        val input = File(out, "shop.trig").apply { writeText(GRAPH) }
+        val html = generate(LaGramRenderer(noSandbox.path, input))
+        assertTrue("djs-element" in File(html, "model/shop/view/main/diagram.svg").readText(), "not la-gram's drawing")
+    }
 }

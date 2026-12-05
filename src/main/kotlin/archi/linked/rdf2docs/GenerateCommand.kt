@@ -55,11 +55,12 @@ class GenerateCommand : Runnable {
 
     @Option(
         names = ["--renderer"],
-        description = ["What draws the views: built-in, or la-gram — la-gram's own renderer, run in headless Chrome, so " +
-            "that a view looks as la-gram draws it. Default: built-in."],
-        defaultValue = "built-in",
+        description = ["What draws the views: la-gram — la-gram's own renderer, run in headless Chrome or Chromium, so " +
+            "that a view looks as la-gram draws it — or built-in. Default: la-gram, or built-in where no Chrome or " +
+            "Chromium is found."],
+        required = false,
     )
-    var renderer: String = "built-in"
+    var renderer: String? = null
 
     @Option(
         names = ["--chrome"],
@@ -84,12 +85,22 @@ class GenerateCommand : Runnable {
     override fun run() {
         val startTime = System.currentTimeMillis()
         require(input.exists() && input.isFile) { "Input file not found: ${input.absolutePath}" }
-        require(renderer == "built-in" || renderer == "la-gram") { "--renderer is built-in or la-gram, not $renderer" }
-        val drawer = if (renderer != "la-gram") null else {
-            val found = requireNotNull(LaGramRenderer.findChrome(chrome)) {
-                "la-gram's renderer runs in Chrome or Chromium, and none was found: give its path with --chrome or CHROME_PATH"
+        val wanted = renderer ?: "la-gram"
+        require(wanted == "built-in" || wanted == "la-gram") { "--renderer is la-gram or built-in, not $wanted" }
+        val drawer = if (wanted != "la-gram") null else {
+            val found = LaGramRenderer.findChrome(chrome)
+            when {
+                found != null -> LaGramRenderer(found, input)
+                // Asked for, it is needed; by default, the site is still made, its views drawn by the built-in renderer.
+                renderer != null -> throw IllegalArgumentException(
+                    "la-gram's renderer runs in Chrome or Chromium, and none was found: give its path with --chrome or CHROME_PATH",
+                )
+                else -> {
+                    log.warn("No Chrome or Chromium found for la-gram's renderer: the views are drawn by the built-in one " +
+                        "(give one with --chrome or CHROME_PATH, or choose --renderer built-in)")
+                    null
+                }
             }
-            LaGramRenderer(found, input)
         }
         outputDir.mkdirs()
 

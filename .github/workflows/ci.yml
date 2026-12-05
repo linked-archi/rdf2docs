@@ -33,10 +33,26 @@ jobs:
       - name: The jar runs
         run: java -jar build/libs/rdf2docs-*-all.jar --version
 
-      - name: The image builds and runs
+      # The image draws a model's views with la-gram's renderer in its Chromium, with no network: an ArchiMate 4 model
+      # needs nothing the image does not have. Run as root, as by default, and as the runner's user, for whom Chrome
+      # has no sandbox in a container. Every drawing on the site is la-gram's, and there is at least one.
+      - name: The image builds, and draws a model's views
         run: |
           docker build --tag rdf2docs:ci .
           docker run --rm rdf2docs:ci rdf2docs --version
+          mkdir -p smoke
+          curl -fsSL https://raw.githubusercontent.com/linked-archi/sample-models/main/archimate4/acme-shop/acme-shop.ttl \
+            -o smoke/acme-shop.ttl
+          for user in root "$(id -u):$(id -g)"; do
+            site="site-${user%%:*}"
+            docker run --rm --network none --user "$user" -v "$PWD/smoke:/work" rdf2docs:ci \
+              rdf2docs generate -i acme-shop.ttl -o "$site" --base https://example.org/acme/shop/
+            all=$(find "smoke/$site" -name diagram.svg | wc -l)
+            drawn=$(find "smoke/$site" -name diagram.svg -exec grep -l 'class="la-diagram"' {} + | wc -l)
+            echo "As $user, views drawn: $all, by la-gram's renderer: $drawn"
+            test "$all" -gt 0
+            test "$drawn" -eq "$all"
+          done
 
       - name: Test reports
         if: failure()

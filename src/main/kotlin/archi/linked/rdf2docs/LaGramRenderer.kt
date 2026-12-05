@@ -72,18 +72,24 @@ class LaGramRenderer(
         server.start()
         val profile = Files.createTempDirectory("rdf2docs-chrome").toFile()
         val url = "http://127.0.0.1:${server.address.port}/index.html"
-        val args = mutableListOf(
-            chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-            "--disable-background-networking", "--user-data-dir=${profile.absolutePath}",
-            // What the page writes to its console, and why a page crashed, for the error when the renderer stops.
-            "--enable-logging=stderr",
-        )
-        // Chrome will not run as root inside its sandbox, as a container's user often is.
-        if (System.getProperty("user.name") == "root") args.add("--no-sandbox")
-        args.add(url)
-        log.info("Drawing {} views with la-gram's renderer, in {}", views.size, chrome)
         val chromeLog = File(profile, "chrome.log")
-        val process = ProcessBuilder(args).redirectErrorStream(true).redirectOutput(chromeLog).start()
+        // Chrome will not run as root inside its sandbox, as a container's user often is.
+        var sandboxed = System.getProperty("user.name") != "root"
+        fun launch(): Process {
+            val args = mutableListOf(
+                chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+                "--disable-background-networking", "--user-data-dir=${File(profile, if (sandboxed) "user" else "user-unsandboxed").absolutePath}",
+                // What the page writes to its console, and why a page crashed, for the error when the renderer stops.
+                "--enable-logging=stderr",
+                // A container's /dev/shm is too small for Chrome's shared memory.
+                "--disable-dev-shm-usage",
+            )
+            if (!sandboxed) args.add("--no-sandbox")
+            args.add(url)
+            return ProcessBuilder(args).redirectErrorStream(true).redirectOutput(chromeLog).start()
+        }
+        log.info("Drawing {} views with la-gram's renderer, in {}", views.size, chrome)
+        var process = launch()
         try {
             val deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(timeoutMinutes)
             var errors: String? = null
@@ -91,6 +97,16 @@ class LaGramRenderer(
                 try {
                     errors = done.get(1, TimeUnit.SECONDS)
                 } catch (e: TimeoutException) {
+                    // Where Chrome has no sandbox to run in — a container run as a user other than root, whose
+                    // seccomp profile refuses it the user namespaces it needs — it runs without one. The page is
+                    // rdf2docs' own, served on 127.0.0.1 with the model.
+                    if (!process.isAlive && sandboxed && NO_SANDBOX in runCatching { chromeLog.readText() }.getOrDefault("")) {
+                        log.info("Chrome has no sandbox here: la-gram's renderer runs it without one")
+                        sandboxed = false
+                        heard.set(System.currentTimeMillis())
+                        process = launch()
+                        continue
+                    }
                     // A page that crashed leaves Chrome running: one silent for long has stopped.
                     val stopped = when {
                         !process.isAlive -> "Chrome stopped (exit ${process.exitValue()})"
@@ -168,6 +184,9 @@ class LaGramRenderer(
         /** How long the page may say nothing before it is taken as stopped: it reports after every hundred views. */
         private const val SILENCE_MS = 120_000L
 
+        /** What Chrome says when it cannot start inside its sandbox, and stops. */
+        private const val NO_SANDBOX = "No usable sandbox"
+
         private val PAGE_LINK = Regex("""((?:xlink:)?href)="la-gram-page:([^"]*)"""")
         private val FRAGMENT = Regex(""" data-frag="([^"]*)"""")
 
@@ -190,7 +209,10 @@ class LaGramRenderer(
                 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                 "/Applications/Chromium.app/Contents/MacOS/Chromium",
             ) + System.getenv("PATH").orEmpty().split(File.pathSeparator).filter { it.isNotEmpty() }.flatMap { dir ->
-                listOf("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome").map { File(dir, it).path }
+                listOf(
+                    "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome",
+                    "chromium-headless-shell", "chrome-headless-shell",
+                ).map { File(dir, it).path }
             }
             return candidates.firstOrNull { File(it).let { f -> f.isFile && f.canExecute() } }
         }
