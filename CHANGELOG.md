@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-06
+
 - `scripts/release.py` previews or publishes a release: it updates the version, changelog and examples, waits
   for CI on the release commit before pushing its tag, and watches the release and demo deployment.
 - **la-gram's renderer draws the views.** `@linked.archi/la-gram-canvas` 0.6.0, la-gram's own drawing code, on the

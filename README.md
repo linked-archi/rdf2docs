@@ -37,7 +37,7 @@ With Docker — the image has Java, rdf2docs and the Chromium la-gram's renderer
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/linked-archi/sample-models/main/archimate4/acme-shop/acme-shop.ttl
-docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.1 \
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.2 \
   rdf2docs generate --input acme-shop.ttl --output-dir site --base https://example.org/acme/shop/
 ```
 
@@ -45,7 +45,7 @@ Open `site/html/index.html`. With Java 25, and Chrome or Chromium for the drawin
 [release](https://github.com/linked-archi/rdf2docs/releases) does the same:
 
 ```bash
-java -jar rdf2docs-0.1.1-all.jar generate --input acme-shop.ttl --output-dir site --base https://example.org/acme/shop/
+java -jar rdf2docs-0.2.0-all.jar generate --input acme-shop.ttl --output-dir site --base https://example.org/acme/shop/
 ```
 
 ## In a pipeline

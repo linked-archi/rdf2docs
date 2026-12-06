@@ -29,9 +29,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # 0.1: the latest 0.1.x release — its fixes, never a change of behaviour. ghcr.io/linked-archi/rdf2docs:0.1.1
+    # 0.2: the latest 0.2.x release — its fixes, never a change of behaviour. ghcr.io/linked-archi/rdf2docs:0.2.0
     # pins one release; :latest follows every release.
-    container: ghcr.io/linked-archi/rdf2docs:0.1
+    container: ghcr.io/linked-archi/rdf2docs:0.2
     steps:
       - uses: actions/checkout@v4
 
