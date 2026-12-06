@@ -51,9 +51,10 @@ tasks.processResources {
     }
 }
 
+// The package has a NOTICE of its own: the repository's describes the jar, whose third-party code it does not carry.
 tasks.register<Sync>("stageDiagramViewport") {
     from(diagramViewportPackage)
-    from("LICENSE", "NOTICE")
+    from("LICENSE")
     into(layout.buildDirectory.dir("diagram-viewport"))
 }
 

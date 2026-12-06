@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Pan and zoom controls for an SVG architecture diagram.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/linked-archi/rdf2docs.git",
+    "directory": "packages/diagram-viewport"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
   "type": "commonjs",
   "main": "./diagram-viewport.js",
   "types": "./index.d.ts",

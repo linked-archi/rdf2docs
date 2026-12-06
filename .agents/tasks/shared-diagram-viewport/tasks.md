@@ -67,7 +67,26 @@ on 2026-12-05), so that the demo site draws ArchiSurance's notes and view refere
 - [x] 2026-12-06, with the renderer rebuilt: 41 tests; the container image, built from a clean context, passes CI's
   image step (acme-shop with no network, as root and as another user) and draws ArchiSurance's 70 views with no
   network and no warning; `docs/04-current-state.md` names canvas `0.6.0`.
-- [ ] CI and the demo site on GitHub with the change. ubuntu-latest has Google Chrome, so the demo site is drawn
-  by la-gram's renderer.
-- [ ] Released: `scripts/release.py 0.2.0 --dry-run`, then `--publish` (`docs/03-devops.md` › *Python release
-  helper*).
+- [x] 2026-12-06: CI and the demo site on GitHub with the change. CI on the push: the tests, the jar, and the image,
+  which drew acme-shop with no network as root and as the runner's user (Chrome without a sandbox, the fallback).
+  The demo site, run by hand from `main`, drew in the runner's Google Chrome (`/usr/bin/google-chrome`): 79 drawings,
+  every one la-gram's — ArchiSurance 70 of its 83 views, VIO 6 of 11, the order domain 2, acme-shop 1 of 2; the UML
+  shop's 3 PlantUML views have no layout to draw, and the payment platform has no views. VIO's one page skipped (an
+  IRI with a fragment) was skipped on 2026-12-02 too.
+- [x] 2026-12-06: released by `scripts/release.py 0.2.0 --publish`, after its dry run: CI on `Release v0.2.0`, the
+  tag `v0.2.0` (`54059e8`), then the release workflow (7 min): the GitHub release *rdf2docs 0.2.0* with
+  `rdf2docs-0.2.0-all.jar`; the image `0.2.0`, `0.2` and `latest`, each for `linux/amd64` and `linux/arm64`; the
+  demo site deployed from the tag. Checked after: the arm64 image, pulled anonymously, says `rdf2docs 0.2.0`, and
+  with no network draws acme-shop as root and as another user, and ArchiSurance's 70 views as another user, with no
+  warning; the live demo links its six samples, its drawings la-gram's and the same as the demo from `main`'s.
+
+## On npm
+
+Decision confirmed on 2026-12-06: the viewport goes to npm with the platform's view packages, on a version line of
+its own, published by hand from the archive Gradle stages.
+
+- [x] 2026-12-06: the manifest names the repository and public npm, and the package has a NOTICE of its own: the
+  repository's describes the jar, whose third-party code the package does not carry. Its script and types are byte
+  for byte those of the `0.1.0` archive the workspace installs (`c4d9a6bc…`).
+- [ ] `0.1.0` published, and the registry's copy compared with the archive packed from the pushed commit.
+- [ ] The workspace installs it from npm, and the README's packing section says so.
