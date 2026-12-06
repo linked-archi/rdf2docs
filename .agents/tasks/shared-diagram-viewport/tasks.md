@@ -88,5 +88,6 @@ its own, published by hand from the archive Gradle stages.
 - [x] 2026-12-06: the manifest names the repository and public npm, and the package has a NOTICE of its own: the
   repository's describes the jar, whose third-party code the package does not carry. Its script and types are byte
   for byte those of the `0.1.0` archive the workspace installs (`c4d9a6bc…`).
-- [ ] `0.1.0` published, and the registry's copy compared with the archive packed from the pushed commit.
-- [ ] The workspace installs it from npm, and the README's packing section says so.
+- [x] 2026-12-06: `0.1.0` published (`sha512-zbmhuc7v…`), the registry's copy byte for byte the archive packed
+  from `5950da3` (`b0b462b5…`); installed by name in a clean project, it exports `mountDiagramViewport`.
+- [x] 2026-12-06: the workspace installs it from npm; the README says how a version is released.

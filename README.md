@@ -139,14 +139,15 @@ The jar carries la-gram's renderer built: a page in `src/main/resources/lagram/`
 `@linked.archi/la-gram-canvas` and the Linked.Archi kernel. `scripts/la-gram-renderer/build.sh` builds it again,
 with Node 22 or later, when either has a new release ([Build and DevOps](docs/03-devops.md#la-grams-renderer)).
 
-To pack `@linked.archi/diagram-viewport` for a browser host, stage it with Gradle and run npm pack.
+The page's SVG viewport is also a package for browser hosts, `@linked.archi/diagram-viewport` on npm, on a
+version line of its own. To release a version, set it in `packages/diagram-viewport/package.json`, stage the
+package with Gradle, pack it, and publish that archive:
 
 ```bash
 ./gradlew stageDiagramViewport
 npm pack ./build/diagram-viewport --pack-destination build
+npm publish ./build/linked.archi-diagram-viewport-<version>.tgz --ignore-scripts --access public
 ```
-
-The workspace installs the resulting `build/linked.archi-diagram-viewport-0.1.0.tgz` archive.
 
 ## Releasing a version
 
