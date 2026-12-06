@@ -58,7 +58,7 @@ element it is, the ontology says (rdfs:subClassOf). A relationship
 type is a kind of its category, and an and- or or-junction a kind
 of junction (iso-thes:narrowerGeneric).'''@en ;
     dcterms:created               "2019-03-17"^^xsd:date ;
-    dcterms:modified              "2025-12-01"^^xsd:date ;
+    dcterms:modified              "2026-11-29"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionInfo               "3.2"@en ;
@@ -658,6 +658,16 @@ aspects, kept apart from their classification.
     arch:domainIncludes am:InternalBehaviorElement ;
     arch:rangeIncludes  am:ExternalBehaviorElement ;
     skos:memberList     ( am:Realization am:Serving am:Triggering am:Flow ) ;
+.
+
+:ActiveStructureServiceProposalOrder
+    a                   skos:OrderedCollection ;
+    skos:prefLabel      "Order of Proposal from Internal Active Structure to a Service"@en ;
+    skos:definition     "From an actor, a role, a collaboration, an application component, a node, a device, system software, equipment or a facility to a service, realization is proposed first — the element that provides the service, through the behaviour assigned to it — then serving and assignment."@en ;
+    skos:scopeNote      "Not from an interface: an interface is external active structure, assigned to the service it exposes, which a modeller may draw directly, so assignment is proposed first from an interface. From internal active structure to a service the tables permit each relationship only as the conclusion of a derivation."@en ;
+    arch:domainIncludes am:InternalActiveStructureElement ;
+    arch:rangeIncludes  am:ExternalBehaviorElement ;
+    skos:memberList     ( am:Realization am:Serving am:Assignment ) ;
 .
 
 :StrategyBehaviorProposalOrder

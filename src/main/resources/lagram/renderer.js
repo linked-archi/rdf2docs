@@ -14584,6 +14584,7 @@ var ObservableRdfStore = class {
     this.writeListeners.clear();
     this.stamper = null;
     this.model = new N3Store();
+    this.namedCopy = void 0;
     this.inner.dispose?.();
   }
   // ── Observation ────────────────────────────────────────────────────────
@@ -14788,10 +14789,26 @@ var ObservableRdfStore = class {
     return this.namedList;
   }
   namedList;
-  /** A named graph may have been written to: its list is to be read again. */
+  /** A named graph may have been written to: its list, and its copy, are to be read again. */
   namedChanged() {
     this.namedList = void 0;
+    this.namedCopy = void 0;
   }
+  /**
+   * The named graphs — the metamodels — read into an n3 store, to read from as the palette does, never to write to
+   * (KD-34). One copy until a named graph is written to: each palette made its own, some 0.4 s for ArchiSurance's
+   * 111,161 metamodel quads, at every presentation switch. Held weakly, since the metamodels' quads in JavaScript are
+   * some 100 MB: the collector may take it between palettes, and it is then made again.
+   */
+  namedGraphStore() {
+    const held = this.namedCopy?.deref();
+    if (held) return held;
+    const copy = new N3Store();
+    copy.addQuads(this.namedGraphQuads());
+    this.namedCopy = new WeakRef(copy);
+    return copy;
+  }
+  namedCopy;
   /** Every quad of the named graphs: the metamodels. */
   namedGraphQuads() {
     const quads = [];
@@ -15413,6 +15430,10 @@ function namespaceOf(iri) {
   const at2 = Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/"));
   return at2 === -1 ? iri : iri.slice(0, at2 + 1);
 }
+function documentOf(iri) {
+  const hash = iri.indexOf("#");
+  return hash === -1 || hash === iri.length - 1 ? null : iri.slice(0, hash + 1);
+}
 function baseOf(iri) {
   const hash = iri.indexOf("#");
   const document2 = hash === -1 ? iri : iri.slice(0, hash);
@@ -15530,6 +15551,7 @@ var UploadedAssetSource = class {
         format,
         documentIri,
         names: new Set(names.map(uploadKey)),
+        documents: new Set(names.flatMap((name) => documentOf(name) ?? []).map(uploadKey)),
         typed: /* @__PURE__ */ new Set(),
         namespaces: /* @__PURE__ */ new Set()
       };
@@ -15646,11 +15668,14 @@ var UploadedAssetSource = class {
       location: file.path
     };
   }
-  /** The file an IRI stands for: by what files say they are, then what they type, then its namespace (KD-27). */
+  /**
+   * The file an IRI stands for: by what files say they are, then the documents those names are in, then what they
+   * type, then its namespace (KD-27).
+   */
   find(iri) {
     const key = uploadKey(iri);
     const newestFirst = [...this.batchList].reverse();
-    for (const level of ["names", "typed", "namespaces"]) {
+    for (const level of ["names", "documents", "typed", "namespaces"]) {
       for (const batch of newestFirst) {
         const file = batch.files.find((f) => f[level].has(key));
         if (file) return file;
@@ -19130,10 +19155,8 @@ var SparqlPaletteGenerator = class {
    */
   snapshot() {
     const observed = this.store;
-    if (observed.modelGraph && observed.namedGraphQuads) {
-      const named = new N3Store();
-      named.addQuads(observed.namedGraphQuads());
-      return unionOf(named, observed.modelGraph());
+    if (observed.modelGraph && observed.namedGraphStore) {
+      return unionOf(observed.namedGraphStore(), observed.modelGraph());
     }
     const graph = new N3Store();
     for (const q of this.store.getQuads()) {
@@ -19633,6 +19656,7 @@ var VIEW_KIND_CLASS = {
   Catalog: IRI.Catalog,
   Matrix: IRI.Matrix
 };
+var byIri = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var DEFAULT_BOUNDS = { x: 0, y: 0, width: 120, height: 55 };
 var OxigraphViewManager = class {
   constructor(store) {
@@ -19935,6 +19959,7 @@ var OxigraphViewManager = class {
       const info = this.readNode(q.subject);
       if (info) nodes.push(info);
     }
+    nodes.sort((a, b) => byIri(a.nodeIri, b.nodeIri));
     this.remember(viewIri, { nodes });
     return nodes.slice();
   }
@@ -20043,6 +20068,7 @@ var OxigraphViewManager = class {
       const info = this.readLink(q.subject);
       if (info) links.push(info);
     }
+    links.sort((a, b) => byIri(a.linkIri, b.linkIri));
     const ordered = endsFirst(links);
     this.remember(viewIri, { links: ordered });
     return ordered.slice();
@@ -21484,11 +21510,11 @@ var OxigraphRelationshipManager = class {
       }
     `
     );
-    const byIri = /* @__PURE__ */ new Map();
+    const byIri2 = /* @__PURE__ */ new Map();
     for (const row of rows) {
       const iri = row["rel"]?.value;
       if (!iri) continue;
-      let record = byIri.get(iri);
+      let record = byIri2.get(iri);
       if (!record) {
         record = {
           iri,
@@ -21498,7 +21524,7 @@ var OxigraphRelationshipManager = class {
           domainTypes: [],
           rangeTypes: []
         };
-        byIri.set(iri, record);
+        byIri2.set(iri, record);
       } else {
         record.label ??= row["label"]?.value;
         record.iconUrl ??= row["icon"]?.value;
@@ -21509,7 +21535,7 @@ var OxigraphRelationshipManager = class {
       const range = row["range"]?.value;
       if (range && !record.rangeTypes.includes(range)) record.rangeTypes.push(range);
     }
-    return Array.from(byIri.values()).filter((record) => !this.isAbstractClass(record.iri));
+    return Array.from(byIri2.values()).filter((record) => !this.isAbstractClass(record.iri));
   }
   /** Whether a class carries `arch:isAbstractClass true`, in any graph. */
   isAbstractClass(iri) {
@@ -33245,13 +33271,7 @@ async function main() {
   const { quadCount } = new ModelIO(store).load(await text(job.model), job.name);
   await progress(`model read: ${quadCount} statements, ${since()}`);
   const pack = new UploadedAssetSource();
-  const files = await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) })));
-  for (const { path, documentIri, format } of pack.addFiles(files).documents) {
-    const hash = documentIri?.indexOf("#") ?? -1;
-    if (!documentIri || hash < 0 || hash === documentIri.length - 1) continue;
-    const document2 = documentIri.slice(0, hash + 1);
-    if (!await pack.fetch(document2)) pack.add(document2, files.find((f) => f.path === path).text, format, path);
-  }
+  pack.addFiles(await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) }))));
   const packed = [...new Set(job.pack.map((path) => `${META}${path.split("/")[0]}/`))];
   const kept = { kind: "uploaded", fetch: async () => null, claims: (iri) => packed.some((base) => iri.startsWith(base)) };
   const source = new ChainedAssetSource([

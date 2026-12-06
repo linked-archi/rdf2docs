@@ -4,9 +4,10 @@ This page describes the state of `rdf2docs` after validating the issues recorded
 [`todo/UPSTREAM-ISSUES.md`](../todo/UPSTREAM-ISSUES.md). It distinguishes current behavior from
 legacy converter behavior and records what has been implemented, verified, and left open.
 
-**Status date:** 2026-11-25  
-**Application version:** `0.1.0`  
-**Implementation status:** present in the current working tree; not necessarily released or committed
+**Status date:** 2026-11-25; la-gram's renderer, the container image's Chromium and the faster subject scan,
+2026-12-05  
+**Application version:** `0.1.1`, released on 2026-12-03  
+**Implementation status:** the 2026-12-05 changes are unreleased
 
 ## Summary
 
@@ -17,8 +18,9 @@ legacy converter behavior and records what has been implemented, verified, and l
   for each resource in its own right, chosen by type, a shape as a fragment of its view's page, a part on
   its owner's page;
 - shows where each resource came from, read from the converters' PROV statements;
-- draws each view in its language's visual notation, from a notation pack of the Linked.Archi languages carried
-  in the jar, with a switch between the language's presentation contexts, zoomed and panned in its viewport;
+- draws each view with la-gram's renderer, la-gram's own drawing code, in headless Chrome or Chromium — where there
+  is none, with its port of la-gram's notation, from a notation pack of the Linked.Archi languages carried in the
+  jar — with a switch between the language's presentation contexts, zoomed and panned in its viewport;
 - shows the model tree on the left of the index and every resource's page, built as la-gram's Model Explorer is,
   and the *Models* and *Folders* menus in every page's header;
 - shows the notation's icons, glyphs and pictures where meta.linked.archi publishes them: none is copied;
@@ -30,11 +32,12 @@ legacy converter behavior and records what has been implemented, verified, and l
 - isolates per-resource HTML failures instead of aborting an entire run;
 - reports skipped resources and AI-context partitions in `generation-stats.md`;
 - uses RDF4J 6.0.0, matching `converters/linked-archi-converters`;
-- requires JDK 25 to build and run;
+- requires JDK 25 to build and run, and Chrome or Chromium to draw with la-gram's renderer, which the container
+  image has;
 - ignores `bin/`, which is generated IDE output rather than source.
 
-The tool still identifies itself as version `0.1.0`. The changes documented here are unreleased
-working-tree changes until they are committed and included in a release.
+The last release is `0.1.1`. la-gram's renderer, the image's Chromium and the faster subject scan are
+unreleased.
 
 ## Build and runtime baseline
 
@@ -47,7 +50,9 @@ working-tree changes until they are committed and included in a release.
 | RDF4J | 6.0.0, managed through the RDF4J BOM |
 | CLI library | Picocli 4.7.7 |
 | Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`) |
-| Fat JAR | `build/libs/rdf2docs-0.1.0-all.jar` |
+| Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
+| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.6.0` on `@linked.archi/kernel` `0.1.8`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
+| Building la-gram's renderer again | Node 22 or later (`scripts/la-gram-renderer/build.sh`) |
 
 Build with:
 
@@ -58,7 +63,7 @@ Build with:
 Run with a Java 25 runtime:
 
 ```bash
-java -jar build/libs/rdf2docs-0.1.0-all.jar generate \
+java -jar build/libs/rdf2docs-<version>-all.jar generate \
   --input model.trig \
   --output-dir output \
   --base https://example.org/architecture/
@@ -292,9 +297,34 @@ Recorded 2026-11-25:
 - **Cytoscape's PNG export** cannot include pictures from another site, which a browser keeps out of a canvas:
   with meta.linked.archi's pictures on its nodes, *Export PNG* says so rather than saving.
 
+### la-gram's renderer
+
+Recorded 2026-12-05:
+
+- **A bare `arch-vis:Node` is not drawn.** la-gram draws a node that places an element, and a figure it knows: a
+  group (`ContainerNode`), a note (`LabelNode`), a reference to a view (`ViewReferenceNode`), a shape. A node of no
+  kind is left out of the drawing and listed under *Shapes not drawn*, and a view of nothing else has no diagram.
+  Earlier ArchiMate conversions wrote an exchange file's notes and references to views so; the built-in renderer
+  draws such a node as an empty box. sample-models' ArchiSurance, its ArchiMate part converted again on
+  2026-12-05, has none: its 70 views with a layout are all drawn.
+- **BPMN pools cover the tasks in them.** A converted BPMN view places its pools, lanes and tasks side by side, not
+  nested, and no converter writes a drawing order yet. Drawn by IRI (DD-45), a pool or a lane whose DI id sorts
+  after a task's covers it: ArchiSurance's *Handle Claim* shows two of its tasks. The converters are to write the
+  file's order as the drawing order.
+- **Crossing lines** are drawn in the order the kernel reads them: by IRI (kernel `0.1.8`), whichever store holds
+  the model; so is the placement of an element placed twice that keeps the element's IRI.
+- **The drawings take most of the time.** ArchiSurance's 70 views, for 9 presentation contexts: the model read in
+  0.2 s, the metamodels in 0.2 s, a palette for each context in 0.9 s — kernel `0.1.8` reads the metamodels once for
+  them all, where each palette copied them, 4.2 s — and the drawings in 4.0 s; Chrome starts in half a second, and
+  the whole site takes 11.6 s.
+- **Chrome or Chromium is needed** for la-gram's drawings. Without one, the default draws with the built-in
+  renderer, and says so.
+- **The renderer is a build of la-gram's packages**, kept in the jar: a new la-gram-canvas or kernel reaches the
+  drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)).
+
 ### Version and release state
 
-The version is `0.1.0`, in `gradle.properties`; nothing has been released yet. A release is a tag `v<version>`
+The version is `0.1.1`, in `gradle.properties`, released on 2026-12-03. A release is a tag `v<version>`
 pushed to [github.com/linked-archi/rdf2docs](https://github.com/linked-archi/rdf2docs): the release workflow
 builds the jar at the tag's version, attaches it to a GitHub release, pushes the image
 `ghcr.io/linked-archi/rdf2docs` and publishes the demo site ([Build and DevOps](03-devops.md)). The demo site and
@@ -365,6 +395,19 @@ relationship's line, drawn character for character as la-gram draws it; the tree
 playground sites link-checked again, and Chrome driving a view's diagram: five wheel steps zoom to 246%, a drag
 pans it and opens nothing, the page's view is selected in the tree and the concepts it draws are marked.
 
+The la-gram renderer work of 2026-12-05 was verified with:
+
+1. `LaGramRendererTest`: a drawing's links and fragments on its page; a view's page with the drawer's drawing, every
+   view with a layout drawn for every context; a view drawn of nothing, its shapes listed; and, where Chrome or
+   Chromium is found, la-gram's renderer drawing a view, each shape and line opening its page, once as usual and
+   once without Chrome's sandbox. With `SubjectScanTest` and `HtmlPageGeneratorTest`, which hold the subject scan to
+   the results and order of the query it replaced: 41 tests;
+2. the sample models' sites generated before and after the subject scan and the data pages' change: the same pages,
+   blank-node labels aside;
+3. the container image on ArchiSurance with a network and without one: the same 49 drawings, byte for byte, and no
+   warning; VIO Group, the BPMN, UML and ArchiMate samples without one; as root and as another user;
+4. the notation pack refreshed from linked-archi-meta: the six samples' sites unchanged with either renderer.
+
 ## Sources of truth
 
 Use these files when behavior and documentation disagree:
@@ -381,5 +424,8 @@ Use these files when behavior and documentation disagree:
 | The graph, SPARQL and RDF pages | `GraphPageGenerator.kt`, `DataPagesGenerator.kt`, `src/main/resources/site/js/` |
 | The model tree and the header | `TreeDataGenerator.kt`, `PageLayout.kt`, `src/main/resources/site/js/tree.js` |
 | The diagram's zoom and pan | `src/main/resources/site/js/diagram.js` |
+| la-gram's renderer: the run | `src/main/kotlin/archi/linked/rdf2docs/LaGramRenderer.kt` |
+| la-gram's renderer: the page | `scripts/la-gram-renderer/renderer.ts`, built into `src/main/resources/lagram/` by `scripts/la-gram-renderer/build.sh` |
+| The container image | `Dockerfile`, `docker/rdf2docs` |
 | Detailed issue evidence | `todo/UPSTREAM-ISSUES.md` |
 | User-facing output contracts | `docs/02-output-format.md` |

@@ -29,7 +29,7 @@ element/relationship ontologies, SHACL shapes, alignment axioms, and diagram
 interchange modules into a single discoverable resource. Derived from the
 OMG BPMN 2.0.2 specification XMI.'''@en ;
     dcterms:created               "2026-04-16"^^xsd:date ;
-    dcterms:modified              "2026-09-05"^^xsd:date ;
+    dcterms:modified              "2026-12-03"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     owl:versionIRI                <https://meta.linked.archi/bpmn/metamodel/0.1.0#> ;
     owl:versionInfo               "0.1.0"@en ;
@@ -111,9 +111,10 @@ templates, reference data, and presentation contexts can be added later.'''@en ;
     ## and a consumer checking that each declared shapes namespace resolves to at least one
     ## shape would find none under bpmn/suite-shapes.
 
-    ## Cross-language mappings — BPMN ↔ ArchiMate 3.2, BPMN ↔ ArchiMate 4.0
-    ## File: bpmn-crossmappings.ttl
-    arch:crossLanguageMappings    <https://meta.linked.archi/bpmn/crossmappings#> ;
+    ## Cross-language mappings — generated from crossmappings/, do not edit by hand
+    ## File: ../../crossmappings/bpmn-archimate.ttl
+    arch:crossLanguageMappings    <https://meta.linked.archi/crossmappings/bpmn-archimate#> ;
+    ## End of the generated cross-language mappings
 
     ## Viewpoints
     ## File: bpmn-viewpoints.ttl

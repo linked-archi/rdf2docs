@@ -43,13 +43,13 @@ and domain/range (arch:domainIncludes). See the skos:scopeNote for the full comp
 This is not an official OMG document. It is a Linked.Archi interpretation of the UML
 specification for semantic architecture modeling.'''@en ;
     dcterms:created               "2025-12-01"^^xsd:date ;
-    dcterms:modified              "2026-11-22"^^xsd:date ;
+    dcterms:modified              "2026-11-27"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en,
                                   <https://linked.archi> ;
     bibo:status                   "draft" ;
-    owl:versionIRI                <https://meta.linked.archi/uml/onto/0.4.0#> ;
-    owl:versionInfo               "0.4.0"@en ;
-    owl:priorVersion              <https://meta.linked.archi/uml/onto/0.3.0#> ;
+    owl:versionIRI                <https://meta.linked.archi/uml/onto/0.5.0#> ;
+    owl:versionInfo               "0.5.0"@en ;
+    owl:priorVersion              <https://meta.linked.archi/uml/onto/0.4.0#> ;
     dcterms:source  <https://www.omg.org/spec/UML/2.5.1/>,
                                   <https://www.omg.org/spec/ODM/1.1/>,
                                   <https://www.omg.org/spec/MOF/2.5.1/> ;
@@ -68,7 +68,12 @@ specification for semantic architecture modeling.'''@en ;
     machine-readable metamodel (242 metaclasses), https://www.omg.org/spec/UML/20161101/
   ODM 1.1 (OMG formal/14-09-02) — informative reference for the MOF↔OWL principles (UML-DD-1),
     https://www.omg.org/spec/ODM/1.1/; its UML profiles and model libraries for OWL and RDF are not used'''@en ;
-    skos:historyNote              '''0.4.0: Dependencies aligned with the core's (core 0.7.0, DD-44). :dependsOn is a
+    skos:historyNote              '''0.5.0: Multiplicity on association ends. :sourceMultiplicity and :targetMultiplicity,
+subproperties of the core's arch:sourceMultiplicity and arch:targetMultiplicity (core 0.8.0, DD-46), give the
+multiplicity of each end of an Association, and so of an Aggregation and a Composition, in UML's notation
+(§7.5.4). :lower and :upper stay the bounds of a Property's multiplicity. See UML-DD-15.
+
+0.4.0: Dependencies aligned with the core's (core 0.7.0, DD-44). :dependsOn is a
 subproperty of arch:dependsOn, and :uses of :dependsOn, as Usage is a Dependency (§7.7): from the client
 to the supplier it needs.
 
@@ -1562,6 +1567,40 @@ umlsh:NamedElementShape while an unlabelled transition failed it.'''@en ;
     arch:unqualifiedForm :associatedWith ;
 .
 
+:sourceMultiplicity
+    a                    owl:DatatypeProperty ;
+    rdfs:subPropertyOf   arch:sourceMultiplicity ;
+    skos:prefLabel       "Source Multiplicity"@en ;
+    skos:definition      '''The multiplicity of an Association's source end: how many instances of the source Classifier
+one instance of the target Classifier may be linked to. Maps to UML 2.5.1 §11.5 Association::memberEnd, the
+end's MultiplicityElement::lower and ::upper (§7.5).'''@en ;
+    skos:scopeNote       '''Written in UML's multiplicity notation (§7.5.4): n, exactly n; *, any number; n..m, from n to
+m; n..*, n or more. The lower bound is a non-negative integer and the upper bound not less than it, which the
+core's shape checks. An Association here has two ends, its arch:source and arch:target, so each end's
+multiplicity is on the relationship resource, not on a Property for the end. The same multiplicity on a
+Property, an attribute, is :lower and :upper: lower 1 and upper -1 is "1..*". Whether an end is ordered or
+unique is not given here. A constraint on the instances of the Classifiers, generated from the model when it is
+the source of a schema, never written into it (DD-46).'''@en ;
+    skos:example         '''An order has one or more line items, and a line item belongs to exactly one order: the
+association from the order to the line item has uml:sourceMultiplicity "1" and uml:targetMultiplicity "1..*".'''@en ;
+    arch:domainIncludes  :Association ;
+    rdfs:range           xsd:string ;
+    dcterms:source       <https://www.omg.org/spec/UML/2.5.1/> ;
+.
+
+:targetMultiplicity
+    a                    owl:DatatypeProperty ;
+    rdfs:subPropertyOf   arch:targetMultiplicity ;
+    skos:prefLabel       "Target Multiplicity"@en ;
+    skos:definition      '''The multiplicity of an Association's target end: how many instances of the target Classifier
+one instance of the source Classifier may be linked to. Maps to UML 2.5.1 §11.5 Association::memberEnd, the
+end's MultiplicityElement::lower and ::upper (§7.5).'''@en ;
+    skos:scopeNote       '''Written as :sourceMultiplicity is: n, *, n..m or n..* (§7.5.4).'''@en ;
+    arch:domainIncludes  :Association ;
+    rdfs:range           xsd:string ;
+    dcterms:source       <https://www.omg.org/spec/UML/2.5.1/> ;
+.
+
 
 ## ── Aggregation (UML 2.5.1 §11.5 — shared aggregation) ──
 
@@ -2044,6 +2083,7 @@ not a string.'''@en ;
     a               owl:DatatypeProperty ;
     skos:prefLabel  "Lower Bound"@en ;
     skos:definition "The lower bound of the multiplicity interval. Maps to UML 2.5.1 §7.5 MultiplicityElement::lower."@en ;
+    skos:scopeNote  "The multiplicity of a Property, an attribute. An association end's is :sourceMultiplicity or :targetMultiplicity on the Association, in UML's notation: lower 0 and upper 1 is \"0..1\" (UML-DD-15)."@en ;
     arch:domainIncludes :Property ;
     rdfs:range      xsd:integer ;
 .
@@ -2052,6 +2092,7 @@ not a string.'''@en ;
     a               owl:DatatypeProperty ;
     skos:prefLabel  "Upper Bound"@en ;
     skos:definition "The upper bound of the multiplicity interval. Use -1 for unlimited (*). Maps to UML 2.5.1 §7.5 MultiplicityElement::upper."@en ;
+    skos:scopeNote  "The multiplicity of a Property, an attribute. An association end's is :sourceMultiplicity or :targetMultiplicity on the Association, in UML's notation: upper -1 is * (UML-DD-15)."@en ;
     arch:domainIncludes :Property ;
     rdfs:range      xsd:integer ;
 .

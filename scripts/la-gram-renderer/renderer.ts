@@ -83,16 +83,11 @@ async function main(): Promise<void> {
   const { quadCount } = new ModelIO(store).load(await text(job.model), job.name);
   await progress(`model read: ${quadCount} statements, ${since()}`);
 
-  // Each file of the pack is found by what it says it is, and by the document that name is in, which is what the
-  // loader asks for: `…/presentation-contexts#` for a manifest's `…/presentation-contexts#BackstagePresentationContexts`.
+  // Each file of the pack is found by every IRI it can be referred to by, the document its name is in among them:
+  // `…/presentation-contexts#` for a manifest's `…/presentation-contexts#BackstagePresentationContexts` (the kernel's
+  // KReq 3.6).
   const pack = new UploadedAssetSource();
-  const files = await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) })));
-  for (const { path, documentIri, format } of pack.addFiles(files).documents) {
-    const hash = documentIri?.indexOf('#') ?? -1;
-    if (!documentIri || hash < 0 || hash === documentIri.length - 1) continue;
-    const document = documentIri.slice(0, hash + 1);
-    if (!(await pack.fetch(document))) pack.add(document, files.find((f) => f.path === path)!.text, format, path);
-  }
+  pack.addFiles(await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) }))));
   // The pack has what drawing needs of each language it keeps: the rest of such a language is not asked of the network.
   const packed = [...new Set(job.pack.map((path) => `${META}${path.split('/')[0]}/`))];
   const kept: AssetSource = { kind: 'uploaded', fetch: async () => null, claims: (iri) => packed.some((base) => iri.startsWith(base)) };

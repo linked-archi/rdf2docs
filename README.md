@@ -13,10 +13,12 @@ documented at every push.
 1. **AI Context Document**: Generates a Markdown document optimized for AI chatbot agents to answer architectural questions with concrete IRI references
 2. **HTML Pages**: Generates a static HTML page at the IRI of each resource in the graph, so that the site,
    served at the base IRI, answers the IRIs themselves
-3. **Diagrams in their notation**: each view drawn in its language's visual notation — shapes, colours, badges,
-   line styles and end decorations, from the Linked.Archi notation of ArchiMate 3.2 and 4, BPMN, C4, UML, LeanIX,
-   Backstage or Basic — with the view's own look over it, and a switch between the language's presentation
-   contexts; zoomed with the wheel or a pinch and panned by dragging
+3. **Diagrams in their notation**: each view drawn by la-gram's own renderer, as la-gram draws it, in its
+   language's visual notation — shapes, colours, badges, line styles and end decorations, from the Linked.Archi
+   notation of ArchiMate 3.2 and 4, BPMN, C4, UML, LeanIX, Backstage or Basic — with the view's own look over it,
+   and a switch between the language's presentation contexts; zoomed with the wheel or a pinch and panned by
+   dragging. The renderer runs in headless Chrome or Chromium; where there is none, rdf2docs' built-in renderer
+   draws the views
 4. **The model tree**: on the left of every page, the model as la-gram's Model Explorer shows it — views,
    elements and relationships by type, or in the model's own folders
 5. **Graph**: the architecture as a graph, drawn by D3 with its forces on sliders or by Cytoscape.js with each node
@@ -31,7 +33,7 @@ from its notation, with its end decorations.
 
 ## Quick start
 
-With Docker — the image has Java and rdf2docs:
+With Docker — the image has Java, rdf2docs and the Chromium la-gram's renderer draws in:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/linked-archi/sample-models/main/archimate4/acme-shop/acme-shop.ttl
@@ -39,7 +41,7 @@ docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.1 \
   rdf2docs generate --input acme-shop.ttl --output-dir site --base https://example.org/acme/shop/
 ```
 
-Open `site/html/index.html`. With Java 25, the jar attached to each
+Open `site/html/index.html`. With Java 25, and Chrome or Chromium for the drawings, the jar attached to each
 [release](https://github.com/linked-archi/rdf2docs/releases) does the same:
 
 ```bash
@@ -67,6 +69,10 @@ rdf2docs generate --input model.ttl --output-dir output --base https://example.o
 - `--html-pages`: Generate HTML pages (default: true)
 - `--presentation-context`: The presentation context the diagrams open in, such as `ArchitectContext` (default:
   the language's own notation)
+- `--renderer`: What draws the views: `la-gram`, la-gram's own renderer in headless Chrome or Chromium (default),
+  or `built-in`
+- `--chrome`: The Chrome or Chromium la-gram's renderer runs in (default: `CHROME_PATH`, else where Chrome or
+  Chromium is usually installed)
 - `--graph-config`: YAML file for the graph page: the types hidden at first, and the groups of its type filter
 
 All options: [CLI usage](docs/00-cli.md).
@@ -129,6 +135,10 @@ your JDK.
 ./gradlew test
 ```
 
+The jar carries la-gram's renderer built: a page in `src/main/resources/lagram/`, made from
+`@linked.archi/la-gram-canvas` and the Linked.Archi kernel. `scripts/la-gram-renderer/build.sh` builds it again,
+with Node 22 or later, when either has a new release ([Build and DevOps](docs/03-devops.md#la-grams-renderer)).
+
 To pack `@linked.archi/diagram-viewport` for a browser host, stage it with Gradle and run npm pack.
 
 ```bash
@@ -174,4 +184,5 @@ line for it to `playground/samples.txt`, push both, and run the demo by hand (`g
 ## Licence
 
 Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE), which lists what the jar and the sites it
-generates carry: D3, Cytoscape.js and Oxigraph, and the Linked.Archi notation (CC BY 4.0).
+generates carry: D3, Cytoscape.js and Oxigraph, la-gram's renderer with the packages it bundles, and the
+Linked.Archi notation (CC BY 4.0).

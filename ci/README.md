@@ -41,7 +41,9 @@ docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.1 \
 
 `site/html/` is the site: copy it to any static host. Every link in it is relative, so it works under any path,
 and opened from disk. Without Docker, the jar attached to each [release](https://github.com/linked-archi/rdf2docs/releases)
-runs on Java 25: `java -jar rdf2docs-0.1.1-all.jar generate …`.
+runs on Java 25: `java -jar rdf2docs-0.1.1-all.jar generate …`. It draws the views in the runner's Chrome or
+Chromium, as GitHub's Ubuntu runners have; with none, it draws them with its built-in renderer and says so.
 
-The pages show the notation's icons from <https://meta.linked.archi/>, and a run asks it which pictures it
-serves. Without access to it, the run still succeeds, and the pages show no icons.
+The image draws the views with la-gram's renderer in its own Chromium, alike with a network and without one. The
+pages show the notation's icons from <https://meta.linked.archi/>, and a run asks it which pictures it serves.
+Without access to it, the run still succeeds, and the pages show no icons until they are online.

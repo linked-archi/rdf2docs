@@ -1,7 +1,7 @@
 Licences of the packages bundled in renderer.js and web_bg.wasm, as each ships them.
 
 ==============================================================================
-@linked.archi/kernel 0.1.7 (Apache-2.0)
+@linked.archi/kernel 0.1.8 (Apache-2.0)
 ==============================================================================
 
 --- LICENSE
@@ -223,7 +223,7 @@ The metamodel files under assets/ are copies of Linked.Archi's published definit
 most, Attribution-ShareAlike for a few.
 
 ==============================================================================
-@linked.archi/la-gram-canvas 0.6.0-alpha (Apache-2.0)
+@linked.archi/la-gram-canvas 0.6.0 (Apache-2.0)
 ==============================================================================
 
 --- LICENSE
@@ -755,7 +755,7 @@ IN THE SOFTWARE.
 Inside @linked.archi/la-gram-canvas
 ==============================================================================
 
-la-gram 0.6.0-alpha — the licences of the open-source packages in this build
+la-gram 0.6.0 — the licences of the open-source packages in this build
 
 This build includes code from the 16 packages below. Each is listed with its version, the
 licence its package.json declares, and the text of each licence and notice file it ships, as it ships it.

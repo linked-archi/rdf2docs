@@ -24,13 +24,33 @@ Provides vocabulary for diagram interchange (nodes, links, bounds) and visual st
 (colors, fonts, shapes, icons). Used both at the instance level (diagram elements) and
 at the type level (default notation for model concepts via NotationSet).'''@en ;
     dcterms:issued       "2019-03-17"^^xsd:date ;
-    dcterms:modified     "2026-11-20"^^xsd:date ;
+    dcterms:modified     "2026-12-04"^^xsd:date ;
     dcterms:publisher    <https://linked.archi> ;
     dcterms:publisher    "Linked.Archi"@en ;
     dcterms:title        "Core Linked.Archi Ontology for Diagrams and Visual Notation"@en ;
-    owl:versionInfo "0.9"@en ;
+    owl:versionInfo "0.11"@en ;
     rdfs:seeAlso    <https://meta.linked.archi/core-vis-shapes#> ;
-    skos:historyNote '''0.9: A diagram may hold a reference to another view. arch-vis:ViewReferenceNode is
+    skos:historyNote '''0.11: Looks to share, and a concept's own. arch-vis:StyleSet is a named set of styles — a team's
+or an organisation's standard looks, such as "To retire" or "Strategic" — each a Style that says it is in it
+(arch-vis:inStyleSet) and has a name (skos:prefLabel), kept in a model or in a document of its own that a model
+names with arch-vis:usesStyleSet. A named style is for every presentation context, and may look otherwise to one
+audience: its look for that context is another style of the set, for the context (core's arch:inPresentationContext),
+based on it — so the set is complete for each audience. A diagram element takes a named style by basing its own
+style on it (arch-vis:basedOn): it is drawn with the named style's values — its look for the context shown, then its
+look for every context — wherever its own style sets none, and follows the named style as it changes.
+arch-vis:conceptStyle gives a model concept a look of its own the same way: one for every presentation context and
+one for each, as names and pictures for an audience are given. It is kept for the concept's diagram elements to
+take, drawn where one's style is based on its look for every context, so that a system keeps a look of its own and
+its diagram elements are drawn as its type is until one is given it. Before, a look could only be given to each
+diagram element, so a team's standard colours were retyped on every one and a change to them reached none.
+
+0.10: Which node is drawn above which. arch-vis:zOrder, an integer on a node, orders it
+among the nodes drawn in the same place — the view's top level, or inside the same container — the higher above
+the lower, the same in the order of their IRIs; absent, 0. A diagram's drawing order was nowhere in its data:
+a tool drew the nodes in whatever order it read them, so two overlapping nodes could swap after a save and a
+load, and the order a converted file gave its nodes was lost. What is nested stays above its container.
+
+0.9: A diagram may hold a reference to another view. arch-vis:ViewReferenceNode is
 the appearance of a view on another diagram, as an ArchNode is an element's: a node that opens the view
 its arch-vis:referencesView names, such as an index view's entry for each view it lists, or the way from
 an element's box to the view that details it. The ArchiMate exchange format writes one as a Label node
@@ -384,12 +404,30 @@ its own (see arch-vis:nestedEnd).'''@en ;
     rdfs:range   arch-vis:Node ;
 .
 
+arch-vis:zOrder
+    a            owl:DatatypeProperty,
+                 owl:FunctionalProperty ;
+    rdfs:label   "zOrder"@en ;
+    rdfs:comment '''Where a node is drawn among the nodes drawn in the same place — the view's top level, or
+inside the same container (arch-vis:inNode): above those with a lower zOrder, below those with a higher.
+Absent, it is 0. Nodes with the same zOrder are drawn in the order of their IRIs (by code point), the
+later above, so that every tool draws them alike. Only the order counts, not the numbers: bringing a node
+to the front gives it one more than the highest beside it, sending it to the back one less than the
+lowest. A nested node is drawn above its container, whatever either's zOrder; where lines go is the
+tool's. The ArchiMate exchange format draws a view's nodes in the order its file lists them, the last
+above: a converter keeps that order as zOrder.'''@en ;
+    rdfs:domain  arch-vis:Node ;
+    rdfs:range   xsd:integer ;
+.
+
 # Style
 
 arch-vis:Style
     a            owl:Class ;
     rdfs:label   "Style"@en ;
-    rdfs:comment "Visual style applied to a diagram element (fill, line, font)."@en ;
+    rdfs:comment '''A look — fill, line, font, figure: a diagram element's own (arch-vis:style), a concept type's
+in its notation (arch-vis:defaultStyle), one of a StyleSet's named styles (arch-vis:inStyleSet), or a model
+concept's own (arch-vis:conceptStyle).'''@en ;
 .
 
 arch-vis:style
@@ -398,8 +436,86 @@ arch-vis:style
     rdfs:comment '''How a diagram element looks. It has at most one style for every presentation context — one
 without core's arch:inPresentationContext — and at most one for each context. Drawn for a context, it
 takes its style for every context, overlaid value by value by its style for that context; drawn for none,
-its style for every context alone. A diagram element with one style looks the same to everyone.'''@en ;
+its style for every context alone. A diagram element with one style looks the same to everyone.
+
+Each of its styles may be based on another (arch-vis:basedOn) — a StyleSet's style, or its concept's own look, for
+every context — whose values it takes where it sets none: drawn for a context, the look for that context of the
+style based on first, then its look for every context. Value by value, a diagram element drawn for a context takes
+the first that says it:
+1. its style for that context; then the style that one is based on, its look for that context, then for every
+   context;
+2. its style for every context; then the style that one is based on, its look for that context, then for every
+   context;
+3. its concept's notation: that of the notation set the context is drawn with, then the default.
+Drawn for no context: its style for every context, then the style that one is based on, for every context; then 3.
+A concept's own look (arch-vis:conceptStyle) is drawn where one of these styles is based on it, never by itself.'''@en ;
     rdfs:domain  arch-vis:DiagElement ;
+    rdfs:range   arch-vis:Style ;
+.
+
+arch-vis:StyleSet
+    a            owl:Class ;
+    rdfs:label   "StyleSet"@en ;
+    rdfs:comment '''A named set of styles to apply: a team's or an organisation's standard looks, such as "To retire"
+or "Strategic". Its name is its skos:prefLabel. Each of its styles says it is in it (arch-vis:inStyleSet), has a
+name of its own (skos:prefLabel) and may say what it is for (skos:definition); it is for every presentation
+context, and based on no other style. A style may look otherwise to one audience: its look for that presentation
+context is another style of the set, for that context (core's arch:inPresentationContext) and based on it
+(arch-vis:basedOn), at most one for each context. So the set is complete for each audience, what a look for one
+does not set being the style's for every context. A set is kept in the model whose diagrams use it, or in a
+document of its own, published, that models name (arch-vis:usesStyleSet). A diagram element takes one of its
+styles by basing its own style on the style for every context: a change to a named style, or to its look for a
+context, changes every diagram element based on it.'''@en ;
+.
+
+arch-vis:inStyleSet
+    a            owl:ObjectProperty,
+                 owl:FunctionalProperty ;
+    rdfs:label   "inStyleSet"@en ;
+    rdfs:comment "Links a Style to the StyleSet it is one of the named styles of, or, for one presentation context, the look of one of them."@en ;
+    rdfs:domain  arch-vis:Style ;
+    rdfs:range   arch-vis:StyleSet ;
+.
+
+arch-vis:usesStyleSet
+    a            owl:ObjectProperty ;
+    rdfs:label   "usesStyleSet"@en ;
+    rdfs:comment '''The style sets a model's diagrams take styles from: kept in the model, or published in a
+document of their own and read with the model, as the metamodels it conforms to are.'''@en ;
+    rdfs:domain  arch:Model ;
+    rdfs:range   arch-vis:StyleSet ;
+.
+
+arch-vis:basedOn
+    a            owl:ObjectProperty,
+                 owl:FunctionalProperty ;
+    rdfs:label   "basedOn"@en ;
+    rdfs:comment '''The style a Style takes its values from wherever it sets none of its own, following it as it
+changes. On a diagram element's style: a StyleSet's style for every presentation context (arch-vis:inStyleSet), or
+the diagram element's concept's look for every presentation context (arch-vis:conceptStyle); drawn for a context,
+the look for that context of the style based on comes first — the set's style for that context based on it, the
+concept's look for that context. On a StyleSet's style for one context: the set's style for every context whose
+look it is there. The style based on is based on none, so the values come from one place. Where the style based on
+is not there — a set the model no longer uses, a copy pasted into another model — its values are written on the
+style instead, and its looks for each context on the diagram element's style for that context.'''@en ;
+    rdfs:domain  arch-vis:Style ;
+    rdfs:range   arch-vis:Style ;
+.
+
+arch-vis:conceptStyle
+    a            owl:ObjectProperty ;
+    rdfs:label   "conceptStyle"@en ;
+    rdfs:comment '''A model concept's own look — an element's, a relationship's, a view's — as distinct from its
+type's notation (arch-vis:defaultStyle) and from a diagram element's own (arch-vis:style). A concept has at most
+one for every presentation context and one for each context (core's arch:inPresentationContext), as names and
+pictures for an audience are given: together, a style of its own, complete for each audience, as a StyleSet's
+style and its looks for each context are. It is kept for the concept's diagram elements to take, never drawn by
+itself: a diagram element whose style is based on the concept's look for every context (arch-vis:basedOn) is drawn
+with it — for a context, the concept's look for that context first (arch-vis:style lists the order). Its look for
+every context is what is based on, and may set nothing where only an audience's look is given. So a system keeps a
+look of its own, and its diagram elements are drawn as its type is until one is given it. A concept's look is based
+on no other style, and is in no StyleSet.'''@en ;
+    arch:domainIncludes arch:ModelConcept ;
     rdfs:range   arch-vis:Style ;
 .
 

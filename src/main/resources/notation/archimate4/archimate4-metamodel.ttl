@@ -39,7 +39,7 @@ viewpoints, and future SHACL shapes — into a single arch:Metamodel instance.
 This is the entry point for tools that need to discover all resources that make up
 the ArchiMate 4.0 modeling language definition.'''@en ;
     dcterms:created               "2026-04-19"^^xsd:date ;
-    dcterms:modified              "2026-04-29"^^xsd:date ;
+    dcterms:modified              "2026-12-03"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionIRI                <https://meta.linked.archi/archimate4/metamodel/4.0#> ;
@@ -104,6 +104,23 @@ into a single discoverable resource.'''@en ;
     ## File: archimate4-onto.ttl
     arch:modelConcepts            <https://meta.linked.archi/archimate4/onto#> ;
 
+    ## Cross-language mappings — generated from crossmappings/, do not edit by hand
+    ## Files: ../../../crossmappings/archimate3-archimate4.ttl
+    ##        ../../../crossmappings/backstage-archimate.ttl
+    ##        ../../../crossmappings/bpmn-archimate.ttl
+    ##        ../../../crossmappings/leanix-archimate.ttl
+    ##        ../../../crossmappings/time-archimate.ttl
+    ##        ../../../crossmappings/togaf-archimate.ttl
+    ##        ../../../crossmappings/uaf-archimate.ttl
+    arch:crossLanguageMappings    <https://meta.linked.archi/crossmappings/archimate3-archimate4#>,
+                                  <https://meta.linked.archi/crossmappings/backstage-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/bpmn-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/leanix-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/time-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/togaf-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/uaf-archimate#> ;
+    ## End of the generated cross-language mappings
+
     ## Concept classification — SKOS taxonomy (by domain, by aspect)
     ## File: archimate4-tax.ttl
     arch:conceptClassification    <https://meta.linked.archi/archimate4/tax#> ;
@@ -118,7 +135,8 @@ into a single discoverable resource.'''@en ;
     ## and those for the kinds of element they name
     ## File: archimate4-tax.ttl
     arch:relationshipProposalOrder am4tax:ProposalOrder, am4tax:BehaviorProposalOrder,
-                                   am4tax:BehaviorServiceProposalOrder, am4tax:StrategyBehaviorProposalOrder,
+                                   am4tax:BehaviorServiceProposalOrder, am4tax:ActiveStructureServiceProposalOrder,
+                                   am4tax:StrategyBehaviorProposalOrder,
                                    am4tax:CapabilityProposalOrder, am4tax:CollaborationProposalOrder,
                                    am4tax:MotivationProposalOrder, am4tax:MeaningValueProposalOrder,
                                    am4tax:CompositeProposalOrder ;

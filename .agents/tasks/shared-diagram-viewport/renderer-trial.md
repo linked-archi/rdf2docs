@@ -75,6 +75,12 @@ canvas package was built from la-gram `0.6.0-alpha` (`a05be02` and the change th
 
 ## Cost
 
+These timings are the trial's own: the model in a bare `OxigraphRdfStore`, one drawing a view. The renderer as built
+holds the model in the kernel's observable store, as la-gram does, and draws each view for every context:
+ArchiSurance's 70 views for 9 contexts took 9 s in the page on kernel `0.1.7`, 4.2 s of it the palettes, and 16 s for
+the whole site; on kernel `0.1.8`, 5.3 s, 0.9 s of it the palettes, and 11.6 s (2026-12-05,
+[current state](../../../docs/04-current-state.md#la-grams-renderer)).
+
 - **Generation needs more tools:** Node, the kernel, la-gram-canvas and a headless Chrome. The trial's page is about
   100 lines and its driver 120.
 - **About 6 s more for a site of ArchiSurance's size,** 11 s with Chrome's start, most of it loading. The drawings

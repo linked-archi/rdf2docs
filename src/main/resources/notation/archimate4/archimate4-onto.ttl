@@ -39,7 +39,7 @@ the 4.0 tables write as g too, keeps the c of the 3.2 tables. This is not an off
 document.'''@en ;
     dcterms:created               "2026-04-19"^^xsd:date ;
     dcterms:issued                "2026-04-29"^^xsd:date ;
-    dcterms:modified              "2026-11-22"^^xsd:date ;
+    dcterms:modified              "2026-11-27"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     dcterms:source                <https://pubs.opengroup.org/architecture/archimate4-doc/> ;
@@ -56,7 +56,11 @@ Event, Service). Per-layer collaborations and roles merged into Common Domain. R
 elements: Interaction, Contract, Representation, Gap, ImplementationEvent, Constraint.
 New namespace archimate4/onto# introduced for breaking metamodel changes. Aligned to
 Linked.Archi core ontology conventions and the qualified relationship pattern.'''@en ;
-    skos:changeNote               '''2026-11-22: serves is a subproperty of the core's arch:dependencyOf (core 0.7.0):
+    skos:changeNote               '''2026-11-27: sourceMultiplicity and targetMultiplicity give the multiplicity a
+relationship may have on each end (Section 5.6), in the specification's notation. They are subproperties of
+the core's arch:sourceMultiplicity and arch:targetMultiplicity (core 0.8.0, DD-46).
+
+2026-11-22: serves is a subproperty of the core's arch:dependencyOf (core 0.7.0):
 what an element serves depends on it (DD-44).
 
 2026-10-10: the kinds of access are subclasses of Access — ReadAccess, WriteAccess and
@@ -1514,4 +1518,42 @@ accessType attribute to these classes.'''@en ;
     skos:definition '''Specifies the strength or sign of an influence (e.g., +, ++, -, --).'''@en ;
     rdfs:domain     :Influence ;
     rdfs:range      xsd:string ;
+.
+
+:sourceMultiplicity
+    a                   owl:DatatypeProperty ;
+    rdfs:subPropertyOf  arch:sourceMultiplicity ;
+    skos:prefLabel      "Source Multiplicity"@en ;
+    skos:definition     '''Specifies how many instances are allowed at the source end of a relationship.'''@en ;
+    skos:scopeNote      '''Written as the specification writes it: a positive integer n, exactly n instances;
+* (the same as 0..*), any number; or n..m, from n to m instances, m greater than n, or n..* for n or more.
+An end whose multiplicity is * or 0..m is optional; n or n..m, n positive, mandatory. Not given on an end
+connected to a junction. It is an attribute of the relationship, so it is on the relationship resource, not
+on the direct triple. The core's arch:sourceMultiplicity, narrowed to the specification's notation: a
+multiplicity states what the relationship requires of what the elements stand for, and nothing in the model
+is checked against it (DD-46).'''@en ;
+    skos:example        '''A claim is related to exactly one insurance policy, and an insurance policy to any number of claims:
+the association from the claim to the policy has am4:sourceMultiplicity "*" and am4:targetMultiplicity "1".'''@en ;
+    arch:domainIncludes :Composition, :Aggregation, :Assignment, :Realization, :Serving, :Access, :Influence,
+                        :Association, :Triggering, :Flow, :Specialization ;
+    rdfs:range          xsd:string ;
+    dcterms:source      <https://pubs.opengroup.org/architecture/archimate4-doc/chap05.html#sec-Cardinalities> ;
+    rdfs:seeAlso        <https://pubs.opengroup.org/architecture/archimate4-doc/chap05.html#sec-Cardinalities>,
+                        <https://pubs.opengroup.org/architecture/archimate4-doc.singlepage/#sec-Cardinalities> ;
+.
+
+:targetMultiplicity
+    a                   owl:DatatypeProperty ;
+    rdfs:subPropertyOf  arch:targetMultiplicity ;
+    skos:prefLabel      "Target Multiplicity"@en ;
+    skos:definition     '''Specifies how many instances are allowed at the target end of a relationship.'''@en ;
+    skos:scopeNote      '''Written as am4:sourceMultiplicity is: n, *, n..m or n..*. Not given on an end
+connected to a junction. The core's arch:targetMultiplicity, narrowed to the specification's notation
+(DD-46).'''@en ;
+    arch:domainIncludes :Composition, :Aggregation, :Assignment, :Realization, :Serving, :Access, :Influence,
+                        :Association, :Triggering, :Flow, :Specialization ;
+    rdfs:range          xsd:string ;
+    dcterms:source      <https://pubs.opengroup.org/architecture/archimate4-doc/chap05.html#sec-Cardinalities> ;
+    rdfs:seeAlso        <https://pubs.opengroup.org/architecture/archimate4-doc/chap05.html#sec-Cardinalities>,
+                        <https://pubs.opengroup.org/architecture/archimate4-doc.singlepage/#sec-Cardinalities> ;
 .

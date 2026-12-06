@@ -13,5 +13,15 @@ The jar, and every site it generates, also carry:
 
 The jar carries the Linked.Archi notation, ontologies, presentation contexts and taxonomies it draws with
 (src/main/resources/notation/), as published at https://meta.linked.archi/ under the Creative Commons
-Attribution 4.0 International licence (https://creativecommons.org/licenses/by/4.0/). The notation's icons are not
-in the jar: the generated pages show them at https://meta.linked.archi/.
+Attribution 4.0 International licence (https://creativecommons.org/licenses/by/4.0/). The generated pages show the
+notation's icons at https://meta.linked.archi/: none is copied into a site.
+
+The jar also carries la-gram's renderer, which draws the views (src/main/resources/lagram/):
+
+- @linked.archi/kernel and @linked.archi/la-gram-canvas, Apache-2.0 — https://linked.archi — bundled with n3,
+  Oxigraph's WebAssembly, diagram-js, Preact and the other packages they need, each listed with its licence in
+  src/main/resources/lagram/THIRD-PARTY.txt;
+- the kernel's copy of the Linked.Archi metamodels it draws with, their icons and line-end markers among them
+  (src/main/resources/lagram/assets/), under the same Creative Commons Attribution 4.0 International licence.
+
+The generated sites carry none of it: only the drawings it makes.

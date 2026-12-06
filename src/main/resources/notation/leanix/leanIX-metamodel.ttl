@@ -34,7 +34,7 @@ presentation contexts can be added later.
 Also the home of the version-free arch:Framework individual for SAP LeanIX,
 which the v3 manifest at leanix/v3/metamodel# points at as well.'''@en ;
     dcterms:created               "2026-04-16"^^xsd:date ;
-    dcterms:modified              "2026-11-16"^^xsd:date ;
+    dcterms:modified              "2026-12-03"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     owl:versionIRI                <https://meta.linked.archi/leanix/metamodel/0.2.0#> ;
     owl:versionInfo               "0.2.0"@en ;
@@ -104,9 +104,10 @@ language version on the arch:Metamodel individual for exactly this reason.'''@en
     ## File: leanIX-shapes.ttl
     arch:formalRules              <https://meta.linked.archi/leanix/shapes#> ;
 
-    ## Cross-language mappings — LeanIX v4 ↔ ArchiMate 3.2, LeanIX v4 ↔ ArchiMate 4.0
-    ## File: leanIX-crossmappings.ttl
-    arch:crossLanguageMappings    <https://meta.linked.archi/leanix/crossmappings#> ;
+    ## Cross-language mappings — generated from crossmappings/, do not edit by hand
+    ## File: ../../crossmappings/leanix-archimate.ttl
+    arch:crossLanguageMappings    <https://meta.linked.archi/crossmappings/leanix-archimate#> ;
+    ## End of the generated cross-language mappings
 
     ## Viewpoints
     ## File: leanIX-viewpoints.ttl

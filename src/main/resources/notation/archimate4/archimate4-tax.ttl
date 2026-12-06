@@ -58,7 +58,7 @@ ontology says (rdfs:subClassOf). A relationship type is a kind of
 its category, and an and- or or-junction a kind of junction
 (iso-thes:narrowerGeneric).'''@en ;
     dcterms:created               "2026-04-19"^^xsd:date ;
-    dcterms:modified              "2026-04-29"^^xsd:date ;
+    dcterms:modified              "2026-11-29"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionInfo               "4.0"@en ;
@@ -174,7 +174,7 @@ domains, kept apart from their classification.
     skos:prefLabel "Technology Domain"@en ;
     skos:definition "The technology domain, physical technology included: nodes, devices, system software, networks, equipment, facilities, artifacts and materials."@en ;
     skos:scopeNote "Model infrastructure and physical assets in a single domain. Nodes represent compute resources, devices represent hardware, system software represents platforms, and equipment/facilities represent physical assets. The 3.x Physical layer elements are now part of this domain."@en ;
-    skos:changeNote "4.0: The physical elements, an extension of the 3.2 Technology Layer, are part of the Technology Domain. TechnologyCollaboration, TechnologyFunction, TechnologyProcess, TechnologyInteraction, TechnologyEvent, TechnologyService moved to Common Domain as generic elements. Path moved to Common Domain. Aggregation from Path to technology internal active structure element replaced by realization from active structure element to Path. Relationships can now have multiplicity."@en ;
+    skos:changeNote "4.0: The physical elements, an extension of the 3.2 Technology Layer, are part of the Technology Domain. TechnologyCollaboration, TechnologyFunction, TechnologyProcess, TechnologyInteraction, TechnologyEvent, TechnologyService moved to Common Domain as generic elements. Path moved to Common Domain. Aggregation from Path to technology internal active structure element replaced by realization from active structure element to Path. Relationships can now have multiplicity: am4:sourceMultiplicity and am4:targetMultiplicity."@en ;
     skos:broader   :Domain ;
     iso-thes:broaderGeneric :Domain ;
     skos:inScheme  <https://meta.linked.archi/archimate4/tax#> ;
@@ -683,6 +683,16 @@ relationship categories, kept apart from their classification.
     arch:domainIncludes am4:InternalBehaviorElement ;
     arch:rangeIncludes  am4:ExternalBehaviorElement ;
     skos:memberList     ( am4:Realization am4:Serving am4:Triggering am4:Flow ) ;
+.
+
+:ActiveStructureServiceProposalOrder
+    a                   skos:OrderedCollection ;
+    skos:prefLabel      "Order of Proposal from Internal Active Structure to a Service"@en ;
+    skos:definition     "From an actor, a role, a collaboration, an application component, a node, a device, system software, equipment or a facility to a service, realization is proposed first — the element that provides the service, through the behaviour assigned to it — then serving and assignment."@en ;
+    skos:scopeNote      "Not from an interface: an interface is external active structure, assigned to the service it exposes, which a modeller may draw directly, so assignment is proposed first from an interface. From internal active structure to a service the tables permit each relationship only as the conclusion of a derivation."@en ;
+    arch:domainIncludes am4:InternalActiveStructureElement ;
+    arch:rangeIncludes  am4:ExternalBehaviorElement ;
+    skos:memberList     ( am4:Realization am4:Serving am4:Assignment ) ;
 .
 
 :StrategyBehaviorProposalOrder

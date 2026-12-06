@@ -57,10 +57,14 @@ queried together.
 
 ## The container image
 
-`ghcr.io/linked-archi/rdf2docs` is Java 25's runtime (Eclipse Temurin) with the jar, run as `rdf2docs`, for
-`linux/amd64` and `linux/arm64`. It has no entrypoint of its own, so that a CI job's script runs in its shell.
-`RDF2DOCS_JAVA_OPTS` passes options to the JVM, such as `-Xmx4g` for a large model. Each release is tagged with its
-version (`0.1.1`), its minor version (`0.1`, the latest of its fixes) and `latest`.
+`ghcr.io/linked-archi/rdf2docs` is Java 25's runtime (Eclipse Temurin) with the jar, run as `rdf2docs`, and
+Chromium's headless shell, which la-gram's renderer draws the views in, for `linux/amd64` and `linux/arm64`. It is
+built on Debian (`debian:trixie-slim`), which packages Chromium for both; the Java image's own system, Ubuntu,
+packages it as a snap, which a container cannot run. Its fonts include Liberation Sans, which has Arial's metrics,
+so a name wraps where it does in la-gram. `CHROME_PATH` names the headless shell. It has no entrypoint of its own,
+so that a CI job's script runs in its shell. `RDF2DOCS_JAVA_OPTS` passes options to the JVM, such as `-Xmx4g` for a
+large model. Each release is tagged with its version (`0.1.1`), its minor version (`0.1`, the latest of its fixes)
+and `latest`.
 
 ```bash
 docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.1 \
@@ -68,6 +72,10 @@ docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.1 \
 ```
 
 On Linux, add `--user "$(id -u):$(id -g)"` so that what it writes is yours rather than root's.
+
+It draws without a network: every language it draws is in the kernel or in the notation pack. Chrome runs without
+its sandbox in it: as root, as by default, Chrome will not use one, and as another user, Docker's seccomp profile
+refuses Chrome the user namespaces its sandbox needs ([Drawing the views](01-architecture.md#drawing-the-views)).
 
 The `Dockerfile` copies a built jar rather than building one, so the image runs the jar the release attaches. By
 hand: `./gradlew clean shadowJar && docker build --tag rdf2docs .`.
@@ -78,7 +86,7 @@ Three GitHub Actions workflows, in `.github/workflows/`:
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | every push to `main`, every pull request | the tests, the jar, and the image built from it and run |
+| `ci.yml` | every push to `main`, every pull request | the tests, the jar, and the image built from it, which draws a sample model's views with no network, as root and as the runner's user |
 | `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version, attached to a GitHub release with generated notes; the image pushed to GHCR; then the demo site |
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
 
@@ -170,11 +178,39 @@ do; the JDK has one:
 jwebserver -d "$PWD/playground/out/acme-shop/html" -p 8000   # http://localhost:8000/
 ```
 
+## la-gram's renderer
+
+The jar draws the views with a page it carries, built, in `src/main/resources/lagram/`:
+
+- `renderer.js`, the page's script: `scripts/la-gram-renderer/renderer.ts` bundled with
+  `@linked.archi/la-gram-canvas` and `@linked.archi/kernel`, and `index.html`;
+- `web_bg.wasm`, Oxigraph's WebAssembly, which the kernel's store runs on;
+- `assets/`, the kernel's own copy of the metamodels it bundles, laid out as meta.linked.archi publishes them;
+- `VERSIONS`, every package bundled and its version, and `THIRD-PARTY.txt`, their licences.
+
+It is kept in the repository, so that building the jar needs no Node. Build it again after a release of
+la-gram-canvas or of the kernel, with Node 22 or later:
+
+```bash
+scripts/la-gram-renderer/build.sh                 # la-gram-canvas at the version versions.txt names
+scripts/la-gram-renderer/build.sh 0.6.1           # another version, from npm
+scripts/la-gram-renderer/build.sh linked.archi-la-gram-canvas-0.6.1.tgz   # a packed build of la-gram's
+```
+
+The kernel is the version `scripts/la-gram-renderer/package.json` pins, the one la-gram-canvas names as its peer;
+change it there and in its lock (`npm install --package-lock-only`). A packed la-gram-canvas comes from la-gram's
+repository: `npm run build:canvas`, then `npm pack ./dist/canvas`.
+
+`LaGramRendererTest` draws a view in the Chrome or Chromium it finds, once as usual and once as a container would
+run it, without Chrome's sandbox; where there is neither, those two tests are skipped.
+
 ## The notation pack
 
 `src/main/resources/notation/` holds the languages the diagrams, icons and graph are drawn with — their Turtle
-files, laid out as `https://meta.linked.archi/` is published, with `packs.txt` listing each language's files. It is a
-copy of linked-archi-meta's files; refresh it from a checkout of it rather than editing it:
+files, laid out as `https://meta.linked.archi/` is published, with `packs.txt` listing each language's files. The
+built-in renderer and the icons read all of it; la-gram's renderer reads the languages the kernel does not bundle,
+and asks meta.linked.archi for nothing more of them. It is a copy of linked-archi-meta's files; refresh it from a
+checkout of it rather than editing it:
 
 ```bash
 scripts/sync-notation.sh /path/to/linked-archi-meta
@@ -185,9 +221,10 @@ for the core, `core-onto`, `core-vis-onto` and `core-notation`. A language added
 model whose IRIs are under `https://meta.linked.archi/{language}/`.
 
 No icon is copied: the pages show the notation's glyphs, pictures and decoration symbols at their IRIs, where
-meta.linked.archi publishes them. A run reads the decoration symbols there to draw the lines' ends, and asks
-whether each picture and glyph is served, leaving out one that is not; without a network it draws the ends from
-their built-in geometry, links the pictures unchecked, and the pages show no icons until they are online.
+meta.linked.archi publishes them. A run asks whether each picture and glyph is served, leaving out one that is not,
+and the built-in renderer reads the decoration symbols there to draw the lines' ends; la-gram's renderer draws them
+from the kernel's copies. Without a network, a run links the pictures unchecked, the built-in renderer draws the
+ends from their built-in geometry, and the pages show no icons until they are online.
 
 ## The libraries the pages carry
 

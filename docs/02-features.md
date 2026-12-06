@@ -106,10 +106,13 @@ written to `diagram.svg` as well. Requires `archvis:bounds-*` on nodes and `arch
 `archvis:target` on links. Each shape has its fragment as `id`, so `{view}#node-{id}` opens the page at the
 node. A view without geometry lists its shapes in a table instead, each row with the same `id`.
 
-Each element is drawn in its language's notation — its shape, fill, line, glyph and label placement — with its own
-look in the view over it; each line in its notation's line style and end decorations, docked on the outlines
-drawn; nested shapes inside their containers. The languages are those of the notation pack: ArchiMate 3.2 and 4,
-BPMN, BPMN Lite, C4, UML, LeanIX, Backstage and Basic. A view's page switches between its language's
+The views are drawn by la-gram's own renderer, as la-gram draws them, in headless Chrome or Chromium; without
+one, or with `--renderer built-in`, by rdf2docs' port of la-gram's notation ([Drawing the
+views](01-architecture.md#drawing-the-views)). Each element is drawn in its language's notation — its shape, fill,
+line, glyph and label placement — with its own look in the view over it; each line in its notation's line style and
+end decorations, docked on the outlines drawn; nested shapes inside their containers. The languages are ArchiMate
+3.2 and 4, BPMN, BPMN Lite, C4, UML, LeanIX, Backstage and Basic; a run needs no network to draw them, since the
+kernel bundles some and the notation pack holds the others. A view's page switches between its language's
 presentation contexts, zooms with the wheel or a pinch and pans by dragging, shows the names on the lines, and points out the shapes of a type from
 its legend; clicking a shape opens its concept's page. See [The diagram](02-output-format.md#the-diagram).
 

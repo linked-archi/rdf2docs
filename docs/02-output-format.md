@@ -205,7 +205,8 @@ is named by its ends, `Customer → Place order`.
 
 ### The diagram
 
-Drawn in the notation of the view's language, from the notation pack ([The notation](01-architecture.md#the-notation)):
+Drawn by la-gram's renderer, as la-gram draws the view, or by the built-in renderer
+([Drawing the views](01-architecture.md#drawing-the-views)), in the notation of the view's language:
 
 - **An element** in its notation's shape, fill and line — a core shape, or the notation's own drawn from its path
   templates (ArchiMate's 3D box, C4's person) — as a box with its glyph as a badge, as its glyph alone, or as its
@@ -216,10 +217,15 @@ Drawn in the notation of the view's language, from the notation pack ([The notat
   alternatives that its `arch-vis:style` sets.
 - **A figure** with no element behind it: a group with its name in a tab at its top left, a note folded at its
   top right with its text from the top left, a shape in its core shape, a reference to another view marked with a
-  small view and linked to it. The converters' `arch-vis:Node`, an Archi group, is a group.
+  small view and linked to it. A node of no kind, a bare `arch-vis:Node` — as earlier ArchiMate conversions wrote
+  an exchange file's groups and notes — is a group to the built-in renderer; la-gram's renderer draws none, and the
+  page lists it under *Shapes not drawn*.
 - **A line** in its notation's line style, with its end decorations drawn from core-vis's published symbols; from
   each end's centre through its bend points, docked where it meets the outline drawn; above every shape. Its name,
-  when it has one, shows with *Names on lines*.
+  when it has one, shows with *Names on lines*; la-gram's renderer draws a name where the view shows it, and the
+  toolbar offers *Names on lines* when a drawing has one.
+- **What is above what** (la-gram's renderer): a nested shape inside its container, above it; shapes in one place
+  by their drawing order (`arch-vis:zOrder`), the same by IRI, the later above (meta's DD-45).
 
 **Zoom and pan.** The drawing fills a viewport as tall as it needs, within the window. The wheel, or a pinch on a
 trackpad or a touch screen, zooms at the pointer, from 5% to 800%; dragging anywhere pans — over a shape too,

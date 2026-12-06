@@ -34,13 +34,20 @@ Trademarked names (UML, BPMN, ArchiMate, TOGAF, etc.) referenced herein are prop
     '''@en ;
     dcterms:created                                         "2019-03-17"^^xsd:date ;
     dcterms:issued                                          "2019-03-17"^^xsd:date ;
-    dcterms:modified                                        "2026-11-22"^^xsd:date ;
+    dcterms:modified                                        "2026-12-04"^^xsd:date ;
     dcterms:publisher                                            "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                                             "draft" ;
     owl:versionIRI                                          <https://meta.linked.archi/core#> ;
-    owl:versionInfo                                         "0.7.0"@en ;
-    owl:priorVersion                                        <https://meta.linked.archi/core/0.6.0#> ;
-    skos:historyNote                                        '''0.7.0 — a dependency type of the core's own.
+    owl:versionInfo                                         "0.8.0"@en ;
+    owl:priorVersion                                        <https://meta.linked.archi/core/0.7.0#> ;
+    skos:historyNote                                        '''0.8.0 — multiplicity on a relationship's ends.
+arch:sourceMultiplicity and arch:targetMultiplicity: how many concepts may be related at each end of a
+qualified relationship, written as n, *, n..m or n..*. A language whose specification defines
+multiplicity, or a custom metamodel, declares its own as subproperties and narrows them in its shapes. A
+model states multiplicity as data on the relationship; OWL or SHACL constraints on data conforming to the
+model are generated from it, never written into the model. See DD-46.
+
+0.7.0 — a dependency type of the core's own.
 arch:DependsOn, with its predicate arch:dependsOn and the inverse arch:dependencyOf: from a model
 concept to one it needs, so that a change to the second may affect the first. Like the core's other
 relationship types, it is offered between two concepts no loaded language relates. It is not
@@ -135,6 +142,9 @@ governance state, and can themselves be the source or target of other relationsh
 Each QualifiedRelationship carries:
 * [source](#source) — the source element
 * [target](#target) — the target element
+
+and may carry how many concepts may be at each end:
+* [sourceMultiplicity](#sourceMultiplicity) and [targetMultiplicity](#targetMultiplicity)
 
 The unqualified predicate is determined from:
 * the class definition via [unqualifiedForm](#unqualifiedForm) (schema-level)
@@ -814,7 +824,7 @@ what is recorded about them, how sound the description is, and what its views sh
     skos:inScheme   :QuestionStageScheme ;
     skos:notation   "analysis" ;
     skos:prefLabel  "Analysis"@en ;
-    skos:definition "Dependencies, traceability, realisation and the impact of change."@en ;
+    skos:definition "Dependencies, traceability, realization and the impact of change."@en ;
 .
 
 :EnrichmentStage
@@ -980,6 +990,39 @@ In the PROV-O pattern, the qualified node is reached from the influenced entity;
 here, target points to the element at which the relationship arrives.''' ;
     rdfs:domain        :QualifiedRelationship ;
     rdfs:range         :ModelConcept ;
+.
+
+:sourceMultiplicity
+    a                  owl:DatatypeProperty ;
+    skos:prefLabel     "source multiplicity" ;
+    skos:definition    '''How many concepts may be at the source end of a qualified relationship, related to one concept at
+its target end.'''@en ;
+    skos:scopeNote     '''The multiplicity at the source end, not of the source: on a relationship from A to B, how many
+A one B may be related to. Written in the common notation: n, a non-negative integer, exactly n; * (the
+same as 0..*), any number; n..m, from n to m, m not less than n; n..*, n or more. An end whose lower bound
+is 0 is optional, otherwise mandatory. A language whose specification defines multiplicity, or a custom
+metamodel, declares its own as a subproperty and narrows the notation in its shapes.
+
+A model states multiplicity as data: a constraint on what conforms to the model, which nothing in the model
+itself is checked against. Constraints on conforming data — SHACL shapes, OWL restrictions, a database
+schema — are generated from it, never written into the model. A derived relationship has none of its own.
+See DD-46.'''@en ;
+    skos:example       '''A claim is related to exactly one insurance policy, and an insurance policy to any number of
+claims: the relationship from the claim to the policy has arch:sourceMultiplicity "*" and
+arch:targetMultiplicity "1".'''@en ;
+    rdfs:domain        :QualifiedRelationship ;
+    rdfs:range         xsd:string ;
+.
+
+:targetMultiplicity
+    a                  owl:DatatypeProperty ;
+    skos:prefLabel     "target multiplicity" ;
+    skos:definition    '''How many concepts may be at the target end of a qualified relationship, related to one concept at
+its source end.'''@en ;
+    skos:scopeNote     '''The multiplicity at the target end, not of the target: on a relationship from A to B, how many
+B one A may be related to. Written as arch:sourceMultiplicity is: n, *, n..m or n..*. See DD-46.'''@en ;
+    rdfs:domain        :QualifiedRelationship ;
+    rdfs:range         xsd:string ;
 .
 
 :domainIncludes
@@ -1464,7 +1507,7 @@ A baseline architecture describes the implemented, operational reality.'''@en ;
     skos:prefLabel  "Target"@en ;
     skos:altLabel   "To-Be"@en, "Future State"@en ;
     skos:definition '''The desired future state of the architecture — how the system should
-exist after planned changes are realised.'''@en ;
+exist after planned changes are realized.'''@en ;
 .
 
 :Transitional
@@ -1972,13 +2015,16 @@ metamodel's own concepts rather than relating them to another language.
 
 Mappings are editorial judgements, not derivations. Use skos:closeMatch rather than
 skos:exactMatch unless the two concepts genuinely coincide in scope, and expect the weaker
-skos:relatedMatch to be the common case across frameworks whose abstractions differ.'''@en ;
-    skos:example    '''togaf:TOGAFMetamodel
-    arch:crossLanguageMappings <https://meta.linked.archi/togaf/crossmappings#> .
+skos:relatedMatch to be the common case across frameworks whose abstractions differ.
 
-## in togaf-crossmappings.ttl
-togaf:ApplicationComponent skos:closeMatch am4:ApplicationComponent .
-togaf:Capability           skos:relatedMatch am4:Capability .'''@en ;
+Each pair of languages has one mapping document, and the metamodels of both languages link
+to it: the correspondences are written once and found from either side.'''@en ;
+    skos:example    '''togafmm:TOGAF10  arch:crossLanguageMappings <https://meta.linked.archi/crossmappings/togaf-archimate#> .
+am4mm:ArchiMate4 arch:crossLanguageMappings <https://meta.linked.archi/crossmappings/togaf-archimate#> .
+
+## in crossmappings/togaf-archimate.ttl
+togaf:LogicalApplicationComponent skos:closeMatch am4:ApplicationComponent .
+togaf:Capability                  skos:closeMatch am4:Capability .'''@en ;
     rdfs:domain     :Metamodel ;
     rdfs:range      owl:Ontology ;
     skos:broader    :MetamodelingCategory ;

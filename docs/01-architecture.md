@@ -11,6 +11,10 @@ flowchart LR
     N[(Notation pack\nresources/notation)] --> S[NotationSupport\npack, styles, renderer, type looks]
     C --> S
     S --> E
+    LP[(la-gram's renderer\nresources/lagram)] --> L[LaGramRenderer\nheadless Chrome]
+    N --> L
+    A --> L
+    L -->|drawings| E
     E --> GP[GraphPageGenerator]
     E --> DP[DataPagesGenerator]
     D --> F[ai-context.md]
@@ -28,21 +32,28 @@ sequenceDiagram
     participant Repo as SailRepository (RDF4J)
     participant AI as AiContextGenerator
     participant HTML as HtmlPageGenerator
+    participant LG as LaGramRenderer
 
-    User->>CLI: generate --input model.ttl --output-dir out --base-iri ...
+    User->>CLI: generate --input model.ttl --output-dir out --base ...
+    CLI->>CLI: find Chrome or Chromium (--renderer la-gram, the default)
     CLI->>Repo: load RDF (format inferred from extension)
     CLI->>AI: generate(repo, baseIri, ai-context.md)
     AI-->>CLI: Markdown written
-    CLI->>HTML: generate(repo, baseIri, html/)
+    CLI->>HTML: generate(repo, baseIri, html/, drawer)
+    HTML->>LG: draw(views with a layout, presentation contexts)
+    LG-->>HTML: each view's drawing for each context
     HTML-->>CLI: HTML pages written
     CLI-->>User: exit 0
 ```
 
 ## What each generator queries
 
-Both generators start from the same subject query, `HtmlPageGenerator.querySubjects`: every IRI subject
+Both generators start from the same subject scan, `HtmlPageGenerator.querySubjects`: every IRI subject
 under `--base`, with its types, its label and the few statements that decide what it is (an `arch:source`,
-an `arch:inModel`, a folder listing it, a `schema:subjectOf` pointing at it, a `dcterms:isReplacedBy`).
+an `arch:inModel`, a folder listing it, a `schema:subjectOf` pointing at it, a `dcterms:isReplacedBy`). It reads
+the repository statement by statement, each of those tests a set built once, and orders the subjects by IRI as a
+SPARQL `ORDER BY` would. It was one query with a test per subject, and the test for a folder listing the subject
+walked every folder's entries for each subject: most of a run, on a large model.
 Each subject is then a view, relationship, element, model, documentation section, provenance record or
 former name, or gets no page at all; the rules are in
 [Which resources get a page](02-output-format.md#which-resources-get-a-page).
@@ -104,16 +115,77 @@ the filters. The page's script, `_assets/js/graph.js`, draws it with D3 or with 
 ### DataPagesGenerator
 
 Writes `model.trig`, the whole graph, and `_assets/data/model.js`: the prefixes, and each named graph's statements
-by subject, a Turtle block each; where each page is, its name and its icon; and example queries. `sparql.html`
+by subject, a Turtle block each, written with the prefixes known once rather than declared again for each block; where each page is, its name and its icon; and example queries. `sparql.html`
 loads the blocks into Oxigraph as TriG; `rdf.html` shows and filters them.
+
+## Drawing the views
+
+A view with a layout is drawn by la-gram's renderer, `@linked.archi/la-gram-canvas`: la-gram's own drawing code,
+published as a package, so that a view documented here looks as la-gram draws it. It runs in headless Chrome or
+Chromium, started by `LaGramRenderer` for the run.
+
+```mermaid
+sequenceDiagram
+    participant HTML as HtmlPageGenerator
+    participant LG as LaGramRenderer
+    participant Page as renderer page in Chrome
+
+    HTML->>LG: draw(views with a layout, presentation contexts)
+    LG->>LG: serve the page, the model and the notation pack on 127.0.0.1
+    LG->>Page: open it in headless Chrome
+    Page->>LG: GET job.json, the model, the pack's files
+    Page->>Page: the model in the kernel's store, its metamodels, a palette per context
+    loop every view, for every context
+        Page->>Page: renderDiagramPreview
+        Page->>LG: POST /drawing (the shapes and lines drawn, the SVG)
+    end
+    Page->>LG: POST /done (what went wrong, if anything)
+    LG-->>HTML: each view's drawings
+```
+
+1. **What is drawn.** Before writing a page, `HtmlPageGenerator` gives `LaGramRenderer` every view that has a
+   layout, and the presentation contexts to draw each for: the language's own notation, then each context the
+   notation pack names.
+2. **The page.** `LaGramRenderer` serves, on 127.0.0.1 at a free port, the renderer page the jar carries
+   (`src/main/resources/lagram/`), the model file, and the notation pack's files for the languages the kernel does
+   not bundle. It opens the page in headless Chrome, with a profile of its own, and stops both when the drawings are
+   in. The page, `scripts/la-gram-renderer/renderer.ts`, is bundled with the kernel and la-gram-canvas.
+3. **The model and its metamodels.** The page reads the model into the kernel's observable store, as la-gram holds
+   a model, and loads the metamodels the model declares: first from the kernel's own assets (the core, ArchiMate 3.2
+   and 4, Basic, decision records, architecture processes), then from the notation pack (BPMN, BPMN Lite, C4, UML,
+   LeanIX, Backstage). Only a language neither has is asked of meta.linked.archi. Of a language the pack has, the
+   rest — shapes, viewpoints, reference data — is not asked for at all, since no drawing reads it, so a site is drawn
+   the same with a network and without one.
+4. **The drawings.** For each context the kernel's palette generator gives the types' notation, as la-gram's
+   palette has it, and `renderDiagramPreview` draws each view for it. Each drawing goes back as soon as it is made,
+   with the IRIs of the shapes and lines in it. The page marks each shape and line with its fragment
+   (`{view}#node-…`), links it to its concept's page, and names the notation's pictures by their IRIs at
+   meta.linked.archi, as the built-in renderer does.
+5. **On the view's page.** `HtmlPageGenerator` puts the drawings in the page where the built-in renderer's would be:
+   the links made relative to the page, the fragments as ids on the drawing shown first, a context that draws the
+   view alike sharing its drawing. A view la-gram draws nothing of — its nodes neither elements nor figures la-gram
+   knows — has no diagram, and its shapes are listed; a shape a drawing leaves out is listed under *Shapes not
+   drawn*.
+
+The log says how far it has got: the model read, the metamodels loaded, the palettes made, and every hundred views
+drawn, at `INFO`. Parts of a metamodel that were not loaded and that no drawing reads are named in one `INFO` line;
+anything else that went wrong is a warning. The run stops with an error, with the last lines of Chrome's log, when
+Chrome stops, when the page has said nothing for two minutes, or when the drawing has taken thirty minutes.
+
+Chrome runs inside its sandbox where it can. As root it is started without one, since Chrome will not run as root
+inside it; and where it reports that it has no sandbox — in a container run as another user, whose seccomp profile
+refuses Chrome the user namespaces its sandbox needs — it is started again without one. The page is rdf2docs' own,
+served with the model alone.
 
 ## The notation
 
 The diagrams, the type icons, the graph's figures and the lists' groups come from the visual notation of the
 model's languages — the `arch-vis:` vocabulary of the Linked.Archi metamodels, read as the
-[Visual Notation Guide](https://meta.linked.archi/docs/guide/visual-notation-guide/) has it. The code in
-`src/main/kotlin/archi/linked/rdf2docs/notation/` is a port of the notation layer la-gram draws with, so that a view
-documented here looks as it does there:
+[Visual Notation Guide](https://meta.linked.archi/docs/guide/visual-notation-guide/) has it. la-gram's renderer
+draws the views with la-gram's own code ([Drawing the views](#drawing-the-views)). The code in
+`src/main/kotlin/archi/linked/rdf2docs/notation/` is a port of the notation layer la-gram draws with: it gives every
+run its type icons, the graph's figures and the lists' groups, and it is the built-in renderer, which draws the
+views with `--renderer built-in` or where no Chrome or Chromium is found:
 
 | Kotlin | Ported from | What it does |
 |---|---|---|
@@ -127,7 +199,8 @@ documented here looks as it does there:
 The **notation pack** is the languages' Turtle files, in `src/main/resources/notation/`, laid out as
 `https://meta.linked.archi/` is published: for each language its manifest, ontology, notation, presentation
 contexts and taxonomy. A run loads the core and the languages the model's IRIs are in, the model's own
-metamodels first. `scripts/sync-notation.sh` refreshes the pack from linked-archi-meta.
+metamodels first. la-gram's renderer takes from it the languages the kernel does not bundle. `scripts/sync-notation.sh`
+refreshes the pack from linked-archi-meta.
 
 **The notation's pictures are meta.linked.archi's.** A glyph (`arch-vis:iconSymbol`), a type's picture
 (`arch:prefVisNotation`) and a decoration's symbol (`arch-vis:decorSymbol`) are IRIs under

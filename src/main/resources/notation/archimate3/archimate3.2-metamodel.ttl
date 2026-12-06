@@ -40,7 +40,7 @@ reference models, and presentation contexts — into a single arch:Metamodel ins
 This is the entry point for tools that need to discover all resources that make up
 the ArchiMate modeling language definition.'''@en ;
     dcterms:created               "2022-11-14"^^xsd:date ;
-    dcterms:modified              "2025-12-01"^^xsd:date ;
+    dcterms:modified              "2026-12-03"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionIRI                <https://meta.linked.archi/archimate3/metamodel/3.2#> ;
@@ -107,6 +107,23 @@ contexts into a single discoverable resource.'''@en ;
     ## File: archimate3.2-onto.ttl
     arch:modelConcepts            <https://meta.linked.archi/archimate3/onto#> ;
 
+    ## Cross-language mappings — generated from crossmappings/, do not edit by hand
+    ## Files: ../../../crossmappings/archimate3-archimate4.ttl
+    ##        ../../../crossmappings/backstage-archimate.ttl
+    ##        ../../../crossmappings/bpmn-archimate.ttl
+    ##        ../../../crossmappings/leanix-archimate.ttl
+    ##        ../../../crossmappings/time-archimate.ttl
+    ##        ../../../crossmappings/togaf-archimate.ttl
+    ##        ../../../crossmappings/uaf-archimate.ttl
+    arch:crossLanguageMappings    <https://meta.linked.archi/crossmappings/archimate3-archimate4#>,
+                                  <https://meta.linked.archi/crossmappings/backstage-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/bpmn-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/leanix-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/time-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/togaf-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/uaf-archimate#> ;
+    ## End of the generated cross-language mappings
+
     ## Viewpoints — viewpoint individuals and their properties
     ## File: archimate3.2-viewpoints.ttl
     arch:architectureViewpoints   <https://meta.linked.archi/archimate3/viewpoints#> ;
@@ -143,7 +160,8 @@ contexts into a single discoverable resource.'''@en ;
     ## and those for the kinds of element they name
     ## File: archimate3.2-tax.ttl
     arch:relationshipProposalOrder amtax:ProposalOrder, amtax:BehaviorProposalOrder,
-                                   amtax:BehaviorServiceProposalOrder, amtax:StrategyBehaviorProposalOrder,
+                                   amtax:BehaviorServiceProposalOrder, amtax:ActiveStructureServiceProposalOrder,
+                                   amtax:StrategyBehaviorProposalOrder,
                                    amtax:CapabilityProposalOrder, amtax:CollaborationProposalOrder,
                                    amtax:MotivationProposalOrder, amtax:MeaningValueProposalOrder,
                                    amtax:CompositeProposalOrder ;

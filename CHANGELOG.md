@@ -4,6 +4,23 @@
 
 - `scripts/release.py` previews or publishes a release: it updates the version, changelog and examples, waits
   for CI on the release commit before pushing its tag, and watches the release and demo deployment.
+- **la-gram's renderer draws the views.** `@linked.archi/la-gram-canvas` 0.6.0, la-gram's own drawing code, on the
+  Linked.Archi kernel 0.1.8, runs in headless Chrome or Chromium while the site is generated, so that a view looks as la-gram draws it: a nested shape
+  inside its container and above it, overlapping shapes in their drawing order (`arch-vis:zOrder`, else by IRI),
+  every line above every shape. `--renderer la-gram` is the default and `--renderer built-in` the port rdf2docs drew
+  with until now; `--chrome`, else `CHROME_PATH`, names the browser. With none found, the run says so and draws with
+  the built-in renderer. A view of nodes la-gram does not draw, such as bare `arch-vis:Node`s, has no diagram, its
+  shapes listed.
+- **Drawn the same without a network.** The kernel's own metamodels and the notation pack hold every language the
+  renderer draws; meta.linked.archi is asked only for a language neither has.
+- **The container image** has Chromium's headless shell, and fonts with Arial's metrics, on Debian
+  (`debian:trixie-slim`) with Eclipse Temurin's Java 25 runtime. It draws as root and as any other user, without a
+  network; CI draws a sample model in it both ways.
+- **Faster on large models.** Which resources get a page is decided in one pass over the statements, each test a
+  set, where a query walked every folder's entries for each subject; the data pages' Turtle blocks share one prefix
+  table. The pages are the same.
+- **The notation pack** refreshed from linked-archi-meta: core 0.8.0 with core-vis 0.11, the manifests'
+  cross-language mappings, ArchiMate 4's relationship multiplicity, the taxonomies' ordered collections.
 
 ## 0.1.1 — 2026-12-03
 

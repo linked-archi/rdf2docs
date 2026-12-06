@@ -39,7 +39,7 @@ own. It stays in the manifest under arch:referenceData because that is still wha
 data for the metamodel — but a consumer looking for the lifecycle or type value sets should follow
 arch:modelConcepts, not this property.'''@en ;
     dcterms:created               "2026-04-16"^^xsd:date ;
-    dcterms:modified              "2026-08-24"^^xsd:date ;
+    dcterms:modified              "2026-12-03"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     owl:versionIRI                <https://meta.linked.archi/backstage/metamodel/0.2.0#> ;
     owl:versionInfo               "0.2.0"@en ;
@@ -116,9 +116,12 @@ viewpoints, deliverable templates, reference data, and presentation contexts.'''
     ## File: backstage-onto.ttl
     arch:modelConcepts            <https://meta.linked.archi/backstage/onto#> ;
 
-    ## Cross-language mappings — Backstage ↔ ArchiMate 3.2, Backstage ↔ ArchiMate 4.0
-    ## File: backstage-crossmappings.ttl
-    arch:crossLanguageMappings    <https://meta.linked.archi/backstage/crossmappings#> ;
+    ## Cross-language mappings — generated from crossmappings/, do not edit by hand
+    ## Files: ../../crossmappings/backstage-archimate.ttl
+    ##        ../../crossmappings/time-backstage.ttl
+    arch:crossLanguageMappings    <https://meta.linked.archi/crossmappings/backstage-archimate#>,
+                                  <https://meta.linked.archi/crossmappings/time-backstage#> ;
+    ## End of the generated cross-language mappings
 
     ## Viewpoints
     ## File: backstage-viewpoints.ttl

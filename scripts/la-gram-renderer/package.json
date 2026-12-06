@@ -4,7 +4,7 @@
   "description": "la-gram's renderer for rdf2docs, built into src/main/resources/lagram/ by build.sh",
   "type": "module",
   "devDependencies": {
-    "@linked.archi/kernel": "0.1.7",
+    "@linked.archi/kernel": "0.1.8",
     "esbuild": "0.28.2",
     "n3": "2.13.12"
   }
