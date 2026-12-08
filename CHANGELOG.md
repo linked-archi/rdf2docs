@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The model tree has faster search and filters for types, view membership, and RDF and custom properties.
+- The model tree, graph controls, node details, and named-graph panels can be resized, hidden, and restored.
+- Resource links and searchable properties start collapsed above diagrams. View headings use the asserted
+  `View` label for resources typed as both core `View` and `Diagram`.
+- Each resource has a syntax-highlighted Turtle preview with search, copy, and full-screen controls. Select
+  or deselect any graph, including Semantic, to search and copy just the selected facts.
+
 ## 0.2.0 — 2026-12-06
 
 - `scripts/release.py` previews or publishes a release: it updates the version, changelog and examples, waits
