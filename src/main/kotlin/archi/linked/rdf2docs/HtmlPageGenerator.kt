@@ -438,26 +438,28 @@ object HtmlPageGenerator {
 
     private fun generateResourceDir(conn: RepositoryConnection, info: SubjectInfo, site: Site, outputDir: File) {
         val subjectIri = info.iri
-        val baseIri = site.baseIri
         val vf = conn.valueFactory
-
-        // The resource's own statements, once each: a TriG input can state one triple in several graphs.
-        val allStmts = statementsAbout(conn, vf.createIRI(subjectIri))
+        val subject = vf.createIRI(subjectIri)
 
         val label = info.label ?: subjectIri.substringAfterLast('/')
-        val dir = File(outputDir, PagePaths.diskDir(subjectIri, baseIri))
+        val dir = File(outputDir, PagePaths.diskDir(subjectIri, site.baseIri))
         dir.mkdirs()
 
-        val depth = PagePaths.depth(subjectIri, baseIri)
+        val depth = PagePaths.depth(subjectIri, site.baseIri)
         val back = "../".repeat(depth)
 
         // facts.ttl: the resource, and what is shown on its page without a page of its own: its parts and, for a
         // view, its shapes. A shape is a fragment of the view's page, so the view's document describes it.
-        val facts = allStmts + site.partsOf(subjectIri).flatMap { statementsAbout(conn, vf.createIRI(it)) }
-        val ttlWriter = StringWriter()
-        Rio.write(facts, ttlWriter, RDFFormat.TURTLE)
-        val factsTurtle = ttlWriter.toString()
+        val facts = ResourceFacts(readStatements(conn, subject) + site.partsOf(subjectIri).flatMap { readStatements(conn, vf.createIRI(it)) })
+        val factsTurtle = StringWriter().also { Rio.write(facts.statements, it, RDFFormat.TURTLE) }.toString()
         File(dir, "facts.ttl").writeText(factsTurtle)
+        val factsGraphData = facts.graphData { graph ->
+            if (graph is IRI) {
+                val name = graph.localName.ifEmpty { graph.stringValue() }.replaceFirstChar { it.titlecase() }
+                DataPagesGenerator.graphLabel(notation, graph.stringValue(), name)
+            } else graph.toString()
+        }
+        val allStmts = facts.statements.filter { it.subject == subject }
 
         // The relationships an element takes part in are on its Relationships tab; their unqualified triples and
         // the qualified links to them are left out of its details.
@@ -530,14 +532,16 @@ object HtmlPageGenerator {
         }
 
         val notice = if (info.kind == ResourceKind.FORMER_NAME) formerNameNotice(conn, site, subjectIri, back) else ""
-        File(dir, "index.html").writeText(pageHtml(conn, info, label, subjectIri, back, mainRows, propRows, factsTurtle,
+        File(dir, "index.html").writeText(pageHtml(conn, info, label, subjectIri, back, mainRows, propRows, factsTurtle, factsGraphData,
             extraTabs, diagramHtml, notice, site))
     }
 
+    private fun readStatements(conn: RepositoryConnection, subject: Resource): List<Statement> =
+        conn.getStatements(subject, null, null, true).use { res -> res.toList() }
+
     /** The statements about [subject], one per triple whatever graphs state it. */
     private fun statementsAbout(conn: RepositoryConnection, subject: Resource): List<Statement> =
-        conn.getStatements(subject, null, null, true).use { res -> res.toList() }
-            .distinctBy { Triple(it.subject, it.predicate, it.`object`) }
+        readStatements(conn, subject).distinctBy { Triple(it.subject, it.predicate, it.`object`) }
 
     private fun predicateHtml(predicate: IRI) =
         "<a href=\"${escapeHtml(predicate.stringValue())}\" target=\"_blank\">${escapeHtml(predicate.localName)}</a>"
@@ -1054,7 +1058,7 @@ $rows
             .use { res -> res.firstOrNull()?.`object` as? IRI }?.stringValue()
 
     private fun pageHtml(conn: RepositoryConnection, info: SubjectInfo, label: String, iri: String, back: String, mainRows: String,
-                         propRows: String, factsTurtle: String,
+                         propRows: String, factsTurtle: String, factsGraphData: String,
                          extraTabs: List<Pair<String, String>> = emptyList(), diagramHtml: String = "", notice: String = "", site: Site): String {
         val sb = StringBuilder(2048)
         extraTabs.forEachIndexed { i, (name, content) ->
@@ -1156,13 +1160,25 @@ $tabsBlock
           <button type="button" class="btn" data-facts-fullscreen>Full screen</button>
           <form method="dialog"><button type="submit" class="btn">Close</button></form>
         </div>
+        <details class="turtle-graphs" data-facts-graph-picker hidden>
+          <summary>Graphs <span class="count" data-facts-graph-count></span></summary>
+          <div class="turtle-graph-controls">
+            <div class="turtle-graph-actions">
+              <button type="button" class="btn" data-facts-graphs-all>Select all</button>
+              <button type="button" class="btn" data-facts-graphs-none>Deselect all</button>
+            </div>
+            <div class="turtle-graph-list" role="group" aria-label="Graphs in this resource"></div>
+          </div>
+        </details>
         <div class="toolbar turtle-search">
           <input type="search" aria-label="Search Turtle" placeholder="Find in Turtle…" autocomplete="off" autofocus>
           <button type="button" class="btn" data-match-step="-1" disabled>Previous</button>
           <button type="button" class="btn" data-match-step="1" disabled>Next</button>
           <span class="status" role="status" data-match-status></span>
         </div>
+        <script type="application/json" data-facts-graph-data>$factsGraphData</script>
         <pre class="code" tabindex="0" aria-label="Turtle source"><code>${escapeHtml(factsTurtle)}</code></pre>
+        <p class="turtle-empty empty" role="status" hidden>Select at least one graph to see its Turtle.</p>
       </div>
     </dialog>
 </main>

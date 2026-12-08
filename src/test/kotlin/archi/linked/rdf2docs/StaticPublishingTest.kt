@@ -167,6 +167,26 @@ class StaticPublishingTest {
     }
 
     @Test
+    fun `the Turtle preview keeps graph membership for shared facts and view shapes`() {
+        val data = page("model/shop/view/main")
+            .substringAfter("""<script type="application/json" data-facts-graph-data>""", "")
+            .substringBefore("</script>")
+        val labels = listOf(
+            """{"label":"Default graph","iri":null}""",
+            """{"label":"Semantic","iri":"${BASE}model/shop/graph/semantic"}""",
+            """{"label":"Views","iri":"${BASE}model/shop/graph/views"}""",
+        )
+        assertTrue(data.startsWith(labels.joinToString(",", "{\"graphs\":[", "],\"blocks\":[")), data)
+        val default = data.substringAfter("""{"graphs":[0],"text":""").substringBefore("},{")
+        val shared = data.substringAfter("""{"graphs":[1,2],"text":""").substringBefore("},{")
+        val views = data.substringAfter("""{"graphs":[2],"text":""").substringBefore("},{")
+        assertTrue("A description in the default graph." in default, default)
+        assertTrue("skos/core#prefLabel" in shared && "Main" in shared, shared)
+        assertTrue("view/main#node-n1" in views && "skos/core#prefLabel" !in views, views)
+        assertTrue("view/sketch#node-web" !in data, data)
+    }
+
+    @Test
     fun `an element's page says where it came from, through its graph`() {
         val web = page("model/shop/element/web")
         assertTrue(">Provenance</button>" in web)
@@ -260,6 +280,8 @@ class StaticPublishingTest {
             @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
             @base <https://example.org/la/> .
 
+            <model/shop/view/main> dcterms:description "A description in the default graph." .
+
             <model/shop/graph/model> {
                 <model/shop/model> a arch:Model ; skos:prefLabel "Shop"@en ;
                     vann:preferredNamespaceUri "https://example.org/la/model/shop/" ;
@@ -271,6 +293,7 @@ class StaticPublishingTest {
             }
 
             <model/shop/graph/semantic> {
+                <model/shop/view/main> skos:prefLabel "Main"@en .
                 <model/shop/element/web> a am:ApplicationComponent, arch:Element, arch:ModelConcept ;
                     skos:prefLabel "Web Shop"@en ; arch:inModel <model/shop/model> ;
                     schema:additionalProperty <model/shop/element/web/property/aa11> ;

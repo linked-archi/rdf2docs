@@ -56,7 +56,10 @@ object DataPagesGenerator {
         graphs.forEachIndexed { gi, (graph, bySubject) ->
             if (gi > 0) json.append(',')
             val iri = graph?.stringValue()
-            val label = iri?.let { graphLabel(notation, it, site.baseIri) } ?: "Default graph"
+            val label = iri?.let {
+                val fallback = if (it.startsWith(site.baseIri)) it.removePrefix(site.baseIri).trimStart('/') else it
+                graphLabel(notation, it, fallback)
+            } ?: "Default graph"
             val page = iri?.let { site.href(it, "") }
             json.append("{\"iri\":").append(if (iri == null) "null" else SiteAssets.js(iri))
                 .append(",\"label\":").append(SiteAssets.js(label))
@@ -88,13 +91,13 @@ object DataPagesGenerator {
         File(outputDir, "rdf.html").writeText(rdfHtml())
     }
 
-    /** A named graph's name: its label, else its path under the base, else its IRI's last segment. */
-    private fun graphLabel(notation: NotationSupport, iri: String, base: String): String {
+    /** A named graph's declared label, if any. */
+    internal fun graphLabel(notation: NotationSupport, iri: String, fallback: String): String {
         val s = archi.linked.rdf2docs.notation.iri(iri)
         for (p in listOf(SKOS + "prefLabel", "http://www.w3.org/2000/01/rdf-schema#label", "http://purl.org/dc/terms/title")) {
-            notation.t.objects(s, p).filterIsInstance<Literal>().firstOrNull()?.let { return it.stringValue() }
+            notation.t.objects(s, p).filterIsInstance<Literal>().firstOrNull { it.label.isNotBlank() }?.let { return it.label }
         }
-        return if (iri.startsWith(base)) iri.removePrefix(base).trimStart('/') else iri
+        return fallback
     }
 
     /**

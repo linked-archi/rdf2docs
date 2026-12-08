@@ -188,7 +188,7 @@ selected class is core `Diagram` and the resource also explicitly declares core 
 
 | Section | Condition | Content |
 |---|---|---|
-| Resource links | always | Copy the resource's IRI, open `facts.ttl`, or preview its syntax-highlighted Turtle with search, copy and full-screen controls. Concepts and models also link to a SPARQL `DESCRIBE`. |
+| Resource links | always | Copy the resource's IRI, open `facts.ttl`, or preview its syntax-highlighted Turtle with graph filters, search, copy and full-screen controls. The preview copies the Turtle for the selected graphs. Concepts and models also link to a SPARQL `DESCRIBE`. |
 | Properties | the resource has properties | Searchable RDF and custom properties, with predicate links, type icons, and inline tables for parts |
 | Diagram | a view whose shapes have bounds | The diagram in its notation, as inline SVG, each shape with its fragment as `id` and linked to its concept's page, zoomed and panned in its viewport; a toolbar (presentation context, zoom, full screen, names on lines, the SVG to download); a legend of the types it shows, each pointing out its shapes; a link to `diagram.svg` |
 | Shapes | a view with shapes the diagram does not draw | A table of them, each row with the shape's fragment as `id` |

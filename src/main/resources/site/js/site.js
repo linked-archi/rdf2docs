@@ -253,11 +253,15 @@
     var content = dialog.querySelector('.turtle-dialog-content');
     var pane = dialog.querySelector('pre');
     var code = dialog.querySelector('code');
-    var text = code.textContent;
+    var fullText = code.textContent, text = fullText;
+    var graphData = dialog.querySelector('[data-facts-graph-data]');
+    var picker = dialog.querySelector('[data-facts-graph-picker]');
+    var empty = dialog.querySelector('.turtle-empty');
     var input = dialog.querySelector('input[type=search]');
     var steps = dialog.querySelectorAll('[data-match-step]');
     var status = dialog.querySelector('[data-match-status]');
     var copyStatus = dialog.querySelector('[data-copy-status]');
+    var copyButton = dialog.querySelector('[data-copy-facts]');
     var fullButton = dialog.querySelector('[data-facts-fullscreen]');
     var query = null, matches = [], active = -1, timer;
 
@@ -304,23 +308,76 @@
       else if (bounds.bottom > bottom) pane.scrollTop += bounds.bottom - bottom;
       status.textContent = (active + 1) + ' of ' + matches.length;
     }
-    function search() {
+    function search(refresh) {
       clearTimeout(timer);
       var term = input.value.trim();
-      if (term === query) return false;
+      if (!refresh && term === query) return false;
       query = term;
       var match = query ? new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
       code.innerHTML = highlight(text, match);
       matches = code.querySelectorAll('mark');
       active = -1;
       steps.forEach(function (b) { b.disabled = matches.length < 2; });
-      status.textContent = query && !matches.length ? 'No matches' : '';
+      status.textContent = text && query && !matches.length ? 'No matches' : '';
       selectMatch(0);
       return true;
     }
 
+    function initGraphPicker() {
+      if (!graphData) return;
+      var source = JSON.parse(graphData.textContent);
+      graphData = null;
+      if (!source.graphs.length) return;
+      var list = picker.querySelector('.turtle-graph-list');
+      var count = picker.querySelector('[data-facts-graph-count]');
+      var all = picker.querySelector('[data-facts-graphs-all]');
+      var none = picker.querySelector('[data-facts-graphs-none]');
+      var boxes = source.graphs.map(function (graph) {
+        var label = document.createElement('label');
+        var name = document.createElement('span');
+        var box = document.createElement('input');
+        name.textContent = graph.label;
+        if (graph.iri) label.title = graph.iri;
+        box.type = 'checkbox';
+        box.checked = true;
+        label.append(box, name);
+        list.append(label);
+        return box;
+      });
+
+      function updateSelection() {
+        var selected = new Set();
+        boxes.forEach(function (box, index) { if (box.checked) selected.add(index); });
+        var size = selected.size;
+        count.textContent = size + '/' + boxes.length;
+        var next = size === boxes.length ? fullText : source.blocks.filter(function (block) {
+          return block.graphs.some(function (graph) { return selected.has(graph); });
+        }).map(function (block) { return block.text; }).join('\n');
+        if (next === text) return;
+        text = next;
+        pane.hidden = !text;
+        empty.hidden = !!text;
+        copyButton.disabled = !text;
+        copyStatus.textContent = '';
+        pane.scrollTop = 0;
+        search(true);
+      }
+
+      function setAll(checked) {
+        boxes.forEach(function (box) { box.checked = checked; });
+        updateSelection();
+      }
+
+      list.addEventListener('change', updateSelection);
+      all.addEventListener('click', function () { setAll(true); });
+      none.addEventListener('click', function () { setAll(false); });
+      picker.hidden = false;
+      count.textContent = boxes.length + '/' + boxes.length;
+    }
+
     opener.addEventListener('click', function () {
       if (dialog.open) return;
+      initGraphPicker();
       dialog.showModal();
       copyStatus.textContent = '';
       search();
@@ -355,8 +412,10 @@
         if (!search()) selectMatch(active + Number(b.dataset.matchStep));
       });
     });
-    dialog.querySelector('[data-copy-facts]').addEventListener('click', async function () {
-      copyStatus.textContent = await copyText(text, content) ? 'Copied' : 'Could not copy. Select the Turtle text to copy it.';
+    copyButton.addEventListener('click', async function () {
+      var selectedText = text;
+      var copied = await copyText(selectedText, content);
+      if (text === selectedText) copyStatus.textContent = copied ? 'Copied' : 'Could not copy. Select the Turtle text to copy it.';
     });
   }
 
