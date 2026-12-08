@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-08
+
 - The model tree has faster search and filters for types, view membership, and RDF and custom properties.
 - The model tree, graph controls, node details, and named-graph panels can be resized, hidden, and restored.
 - Resource links and searchable properties start collapsed above diagrams. View headings use the asserted

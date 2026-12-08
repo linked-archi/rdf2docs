@@ -15,10 +15,10 @@ variables:
   RDF2DOCS_OPTIONS: ''                           # more options, such as --presentation-context ArchitectContext
 
 pages:
-  # 0.2: the latest 0.2.x release — its fixes, never a change of behaviour. :0.2.0 pins one release; :latest
+  # 0.3: the latest 0.3.x release — its fixes, never a change of behaviour. :0.3.0 pins one release; :latest
   # follows every release.
   image:
-    name: ghcr.io/linked-archi/rdf2docs:0.2
+    name: ghcr.io/linked-archi/rdf2docs:0.3
     entrypoint: ['']
   script:
     - rdf2docs generate --input "$RDF2DOCS_MODEL" --output-dir rdf2docs-out --base "$RDF2DOCS_BASE" $RDF2DOCS_OPTIONS

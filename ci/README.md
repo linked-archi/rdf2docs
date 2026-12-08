@@ -27,21 +27,21 @@ job shows.
 **Setting it up on GitLab:** copy `gitlab/rdf2docs.gitlab-ci.yml` beside `.gitlab-ci.yml`, include it from there
 as the file's header shows, and set the values. Push; the site is at the address under *Deploy → Pages*.
 
-**The version.** The templates run `:0.2`, the latest 0.2.x release: its fixes, never a change of behaviour.
-`:0.2.0` pins one release; `:latest` follows every release.
+**The version.** The templates run `:0.3`, the latest 0.3.x release: its fixes, never a change of behaviour.
+`:0.3.0` pins one release; `:latest` follows every release.
 
 ## Any other CI
 
 The image runs anywhere a container does. `rdf2docs` is on its `PATH`, and it has no entrypoint of its own:
 
 ```bash
-docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.2 \
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.3 \
   rdf2docs generate --input model.ttl --output-dir site --base https://example.org/la/
 ```
 
 `site/html/` is the site: copy it to any static host. Every link in it is relative, so it works under any path,
 and opened from disk. Without Docker, the jar attached to each [release](https://github.com/linked-archi/rdf2docs/releases)
-runs on Java 25: `java -jar rdf2docs-0.2.0-all.jar generate …`. It draws the views in the runner's Chrome or
+runs on Java 25: `java -jar rdf2docs-0.3.0-all.jar generate …`. It draws the views in the runner's Chrome or
 Chromium, as GitHub's Ubuntu runners have; with none, it draws them with its built-in renderer and says so.
 
 The image draws the views with la-gram's renderer in its own Chromium, alike with a network and without one. The
