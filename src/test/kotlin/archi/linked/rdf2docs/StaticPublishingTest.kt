@@ -83,6 +83,10 @@ class StaticPublishingTest {
     @Test
     fun `a view's page draws its shapes inline, each with its fragment as id`() {
         val view = page("model/shop/view/main")
+        val properties = view.indexOf("""<details class="group" id="properties">""")
+        val resourceLinks = view.indexOf("""<details class="group" id="resource-links">""")
+        val diagram = view.indexOf("""<div class="diagram-wrap">""")
+        assertTrue(properties in 0 until diagram && resourceLinks in 0 until diagram, "view details should start folded above the diagram")
         assertTrue("<svg" in view, "the diagram is not in the page")
         assertFalse("<img src=\"diagram.svg\"" in view, "the diagram is an image, whose inside cannot be a target")
         listOf("node-n1", "node-n2", "link-l1", "link-l1-point-0", "link-l1-point-1").forEach { fragment ->
@@ -120,7 +124,13 @@ class StaticPublishingTest {
     @Test
     fun `a property pair with an IRI is shown on its owner's page`() {
         val web = page("model/shop/element/web")
-        assertTrue("<td>costCentre</td><td>CC-42</td>" in web, "the pair is not on the page")
+        assertTrue("""<th scope="row">costCentre</th><td>CC-42</td>""" in web, "the pair is not on the page")
+        assertTrue("""<details class="group" open id="properties">""" in web && "data-property-filter" in web)
+        val filterData = File(html, "_assets/data/tree-search.js").readText()
+        val webValues = filterData.substringAfter(""""${BASE}model/shop/element/web":{""").substringBefore('}')
+        assertTrue("\"costCentre\"" in filterData && "\"CC-42\"" in webValues)
+        val shown = filterData.substringAfter(""""inViews":[""").substringBefore(']')
+        assertTrue("${BASE}model/shop/relationship/r1" in shown, "a relationship placement is missing from filter data")
     }
 
     @Test

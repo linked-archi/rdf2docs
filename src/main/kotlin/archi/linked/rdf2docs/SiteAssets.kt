@@ -28,6 +28,7 @@ object SiteAssets {
         "site/style.css" to "style.css",
         "site/js/site.js" to "$DIR/js/site.js",
         "site/js/tree.js" to "$DIR/js/tree.js",
+        "site/js/tree-filter.js" to "$DIR/js/tree-filter.js",
         "site/js/diagram-viewport.js" to "$DIR/js/diagram-viewport.js",
         "site/js/diagram.js" to "$DIR/js/diagram.js",
         "site/js/graph.js" to "$DIR/js/graph.js",

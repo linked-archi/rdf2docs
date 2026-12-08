@@ -447,36 +447,17 @@ object HtmlPageGenerator {
         Rio.write(facts, ttlWriter, RDFFormat.TURTLE)
         File(dir, "facts.ttl").writeText(ttlWriter.toString())
 
-        val hasPropPred = "${SCHEMA}additionalProperty"
         // The relationships an element takes part in are on its Relationships tab; their unqualified triples and
         // the qualified links to them are left out of its details.
-        val mainStmts = allStmts.filter { stmt ->
-            val localName = stmt.predicate.localName
-            val isRelationship = localName.startsWith("qualified") ||
-                localName in setOf("accesses", "realizes", "serves", "flows", "triggers", "influences", "assigned", "assignedTo", "composition", "aggregation", "specialization", "association")
-            stmt.predicate.stringValue() != hasPropPred && !isRelationship
-        }
-        // A pair is a part with an IRI, `{owner}/property/{digest}`, from converters that write no blank nodes,
-        // and a blank node from those that do.
-        val pairs = allStmts.filter { it.predicate.stringValue() == hasPropPred }.mapNotNull { it.`object` as? Resource }
-
-        data class Prop(val key: String, val value: String)
-        val props = pairs.flatMap { pair ->
-            val stmts = statementsAbout(conn, pair)
-            val key = stmts.find { it.predicate.localName == "name" && it.predicate.namespace == SCHEMA }?.`object`?.stringValue() ?: return@flatMap emptyList()
-            val value = stmts.find { it.predicate.localName == "value" && it.predicate.namespace == SCHEMA }?.`object`?.stringValue() ?: ""
-            listOf(Prop(key, value))
-        }.sortedBy { it.key }
-
+        val mainStmts = allStmts.filter { ResourceProperties.isDetail(it.predicate) }
         val mainRows = detailsRows(conn, site, mainStmts, back, subjectIri)
-        val propRows = props.joinToString("") { p -> "            <tr><td>${escapeHtml(p.key)}</td><td>${escapeHtml(p.value)}</td></tr>\n" }
+        val propRows = ResourceProperties.custom(conn, allStmts).joinToString("") { (name, values) ->
+            val html = values.joinToString("<br>") { valueHtml(conn, site, it, "value", back, subjectIri) }
+            "            <tr><th scope=\"row\">${escapeHtml(name)}</th><td>$html</td></tr>\n"
+        }
 
         val extraTabs = mutableListOf<Pair<String, String>>()
         val isView = info.kind == ResourceKind.VIEW
-
-        if (propRows.isNotEmpty()) {
-            extraTabs.add("Properties" to propRows)
-        }
 
         if (info.kind in CONCEPT_KINDS) {
             // Add Views tab - but not for Views themselves
@@ -537,7 +518,7 @@ object HtmlPageGenerator {
         }
 
         val notice = if (info.kind == ResourceKind.FORMER_NAME) formerNameNotice(conn, site, subjectIri, back) else ""
-        File(dir, "index.html").writeText(pageHtml(conn, info, label, subjectIri, back, mainRows, extraTabs, diagramHtml, notice, site))
+        File(dir, "index.html").writeText(pageHtml(conn, info, label, subjectIri, back, mainRows, propRows, extraTabs, diagramHtml, notice, site))
     }
 
     /** The statements about [subject], one per triple whatever graphs state it. */
@@ -553,20 +534,6 @@ object HtmlPageGenerator {
         val best = notation.prefixes.entries.filter { iri.startsWith(it.value) && it.value.isNotEmpty() }.maxByOrNull { it.value.length }
         return if (best != null) "${best.key}:${iri.removePrefix(best.value)}" else iri
     }
-
-    /** A predicate's local name as words: `prefLabel` is "Pref label", `modelConformsToMetamodel` "Model conforms to metamodel". */
-    private fun humanize(name: String): String {
-        val words = name.replace(Regex("([a-z0-9])([A-Z])"), "$1 $2").replace('_', ' ').replace('-', ' ').trim().lowercase()
-        return words.replaceFirstChar { it.uppercase() }
-    }
-
-    /** What a predicate is called in the details table, where a plainer word says it better than its local name. */
-    private val PREDICATE_NAMES = mapOf(
-        RDF_TYPE to "Type", "http://www.w3.org/2004/02/skos/core#prefLabel" to "Name", "http://www.w3.org/2004/02/skos/core#altLabel" to "Also called",
-        "http://www.w3.org/2004/02/skos/core#definition" to "Definition", "http://www.w3.org/2004/02/skos/core#notation" to "Identifier",
-        "${SCHEMA}name" to "Name", "${SCHEMA}description" to "Description", "${DCTERMS}description" to "Description", "${DCTERMS}title" to "Title",
-        "http://www.w3.org/2000/01/rdf-schema#label" to "Label", "http://www.w3.org/2000/01/rdf-schema#comment" to "Comment",
-    )
 
     /** The order the details table lists predicates in: what it is, what it is called, what it says, then the rest. */
     private fun predicateRank(p: String) = when (p) {
@@ -585,7 +552,7 @@ object HtmlPageGenerator {
         val sb = StringBuilder()
         for ((predicate, list) in byPredicate.entries.sortedWith(compareBy({ predicateRank(it.key.stringValue()) }, { it.key.localName.lowercase() }))) {
             val p = predicate.stringValue()
-            val name = PREDICATE_NAMES[p] ?: humanize(predicate.localName)
+            val name = ResourceProperties.label(predicate)
             val values = list.map { it.`object` }.sortedBy { it.stringValue() }.map { o ->
                 if (p == RDF_TYPE && o is IRI) {
                     val type = o.stringValue()
@@ -599,7 +566,7 @@ object HtmlPageGenerator {
                 } else valueHtml(conn, site, o, predicate.localName, back, page)
             }
             val joined = if (values.size == 1) values[0] else values.joinToString("") { "<div>$it</div>" }
-            sb.append("            <tr><td>${escapeHtml(name)}<span class=\"pred\"><a href=\"${escapeHtml(p)}\" target=\"_blank\">${escapeHtml(prefixed(p))}</a></span></td><td>$joined</td></tr>\n")
+            sb.append("            <tr><th scope=\"row\">${escapeHtml(name)}<span class=\"pred\"><a href=\"${escapeHtml(p)}\" target=\"_blank\">${escapeHtml(prefixed(p))}</a></span></th><td>$joined</td></tr>\n")
         }
         return sb.toString()
     }
@@ -1070,26 +1037,23 @@ $rows
         conn.getStatements(conn.valueFactory.createIRI(iri), conn.valueFactory.createIRI(ns.core, "inModel"), null, true)
             .use { res -> res.firstOrNull()?.`object` as? IRI }?.stringValue()
 
-    private fun pageHtml(conn: RepositoryConnection, info: SubjectInfo, label: String, iri: String, back: String, mainRows: String,
+    private fun pageHtml(conn: RepositoryConnection, info: SubjectInfo, label: String, iri: String, back: String, mainRows: String, propRows: String,
                          extraTabs: List<Pair<String, String>> = emptyList(), diagramHtml: String = "", notice: String = "", site: Site): String {
         val sb = StringBuilder(2048)
         extraTabs.forEachIndexed { i, (name, content) ->
             val active = if (i == 0) " active" else ""
             // How many rows a list tab holds: its rows, less its tables' header rows.
             val rows = Regex("<tr[ >]").findAll(content).count() - Regex("<thead><tr").findAll(content).count()
-            val n = if (name == "Properties" || name.endsWith("view") || name == "Relationships" || name == "Views") rows else 0
+            val n = if (name.endsWith("view") || name == "Relationships" || name == "Views") rows else 0
             sb.append("        <button class=\"tab-btn").append(active)
               .append("\" onclick=\"showTab(this,'tab-").append(i).append("')\">").append(name).append(if (n > 0) " ($n)" else "").append("</button>\n")
         }
         val tabButtons = sb.toString()
 
         sb.clear()
-        extraTabs.forEachIndexed { i, (name, content) ->
+        extraTabs.forEachIndexed { i, (_, content) ->
             val display = if (i == 0) "" else " style=\"display:none\""
-            val body = if (name == "Properties") """<table class="sortable"><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody>
-$content
-    </tbody></table>""" else content
-            sb.append("    <div id=\"tab-").append(i).append("\" class=\"tab-panel\"").append(display).append(">").append(body).append("</div>\n")
+            sb.append("    <div id=\"tab-").append(i).append("\" class=\"tab-panel\"").append(display).append(">").append(content).append("</div>\n")
         }
         val tabPanels = sb.toString()
         val tabsBlock = if (extraTabs.isEmpty()) "" else """
@@ -1097,11 +1061,22 @@ $content
 $tabButtons
     </div>
 $tabPanels"""
-        val mainTable = if (mainRows.isBlank()) "" else """
-    <h2>Details</h2>
-    <table class="details-table"><tbody>
-$mainRows
-    </tbody></table>"""
+        val hasDiagram = diagramHtml.contains("diagram-wrap")
+        val properties = if (mainRows.isBlank() && propRows.isBlank()) "" else {
+            val declared = if (mainRows.isBlank()) "" else """<table class="details-table"><tbody>$mainRows</tbody></table>"""
+            val custom = if (propRows.isBlank()) "" else """
+                <table class="details-table sortable">
+                  <caption>Custom properties</caption><thead><tr><th>Property</th><th>Value</th></tr></thead>
+                  <tbody>$propRows</tbody>
+                </table>"""
+            group("Properties", """
+                <div class="property-search">
+                  <input type="search" aria-label="Search properties" placeholder="Search property names and values…" data-property-filter>
+                  <span class="status" role="status"></span>
+                </div>
+                <div class="property-tables">$declared$custom</div>
+            """.trimIndent(), open = !hasDiagram, id = "properties")
+        }
         val rel = info.kind == ResourceKind.RELATIONSHIP
         val look = if (info.kind in CONCEPT_KINDS) notation.lookOf(iri, rel) else null
         val icon = look?.let { "<span class=\"h1-icon\">${it.iconHtml}</span>" } ?: ""
@@ -1115,6 +1090,10 @@ $mainRows
         }
         val describe = if (info.kind in CONCEPT_KINDS || info.kind == ResourceKind.MODEL)
             " <a href=\"${escapeHtml(sparqlLink(back, "DESCRIBE <$iri>"))}\">Query in SPARQL</a>" else ""
+        val source = group("Resource links", """
+            <p class="iri"><span>${escapeHtml(iri)}</span><button class="copy" data-copy="${escapeHtml(iri)}" title="Copy the IRI">Copy</button></p>
+            <p class="meta-links"><a href="facts.ttl">facts.ttl</a>$describe</p>
+        """.trimIndent(), open = !hasDiagram, id = "resource-links")
         return """
 <!DOCTYPE html>
 <html lang="en">
@@ -1131,15 +1110,17 @@ ${PageLayout.TREE_PANEL}
 <main class="page">
     <div class="breadcrumb">$crumb</div>
     <h1>$icon${escapeHtml(label)} $badge$groupBadge</h1>
-    <p class="iri"><span>${escapeHtml(iri)}</span><button class="copy" data-copy="${escapeHtml(iri)}" title="Copy the IRI">copy</button></p>$notice
-    <p class="meta-links">📄 <a href="facts.ttl">facts.ttl</a>$describe</p>
-$mainTable
+    $notice
+    <div class="resource-sections">
+      $source
+      $properties
+    </div>
 $diagramHtml
 $tabsBlock
 </main>
 </div>
-${PageLayout.scripts(back, *(if (diagramHtml.contains("diagram-wrap"))
-    arrayOf("${SiteAssets.DIR}/js/diagram-viewport.js", "${SiteAssets.DIR}/js/diagram.js") else emptyArray()))}
+${PageLayout.scripts(back, *(if (hasDiagram)
+    arrayOf("${SiteAssets.DIR}/js/diagram-viewport.js", "${SiteAssets.DIR}/js/diagram.js") else emptyArray()), tree = true)}
 </body></html>""".trimIndent()
     }
 
@@ -1343,7 +1324,7 @@ $byType
     </div>
 </main>
 </div>
-${PageLayout.scripts(back)}
+${PageLayout.scripts(back, tree = true)}
 </body></html>""".trimIndent())
     }
 

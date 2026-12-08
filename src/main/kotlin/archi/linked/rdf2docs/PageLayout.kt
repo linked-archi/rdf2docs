@@ -10,7 +10,7 @@ internal object PageLayout {
     /** The header. [tree] adds the button that shows or hides the model tree; [extra] goes at its right. */
     fun header(back: String, current: String, tree: Boolean = false, extra: String = ""): String = buildString {
         append("<header class=\"site-header\">")
-        if (tree) append("<button type=\"button\" id=\"tree-toggle\" class=\"tree-toggle\" title=\"Show or hide the model tree\">☰</button>")
+        if (tree) append(panelToggle("model-tree", "Model tree", "☰", id = "tree-toggle"))
         append("<a class=\"brand\" href=\"${back}index.html\">Architecture</a><nav>")
         for ((key, label) in listOf("index" to "Index", "graph" to "Graph", "sparql" to "SPARQL", "rdf" to "RDF")) {
             append("<a href=\"$back$key.html\"${if (key == current) " class=\"current\"" else ""}>$label</a>")
@@ -23,11 +23,30 @@ internal object PageLayout {
         "<body data-root=\"${esc(back)}\"" + (iri?.let { " data-iri=\"${esc(it)}\"" } ?: "") + (cls?.let { " class=\"$it\"" } ?: "") + ">"
 
     /** The model tree's panel, which `tree.js` fills. */
-    const val TREE_PANEL = "<aside class=\"tree-panel\" id=\"model-tree\" aria-label=\"Model tree\"></aside>"
+    val TREE_PANEL = """<aside class="tree-panel" id="model-tree" aria-label="Model tree" data-panel></aside>""" +
+        panelResize("model-tree", "Model tree")
+
+    fun panelToggle(panel: String, label: String, text: String = label, id: String? = null, available: Boolean = true): String =
+        buildString {
+            append("<button type=\"button\" class=\"btn panel-toggle\"")
+            if (id != null) append(" id=\"$id\"")
+            append(" data-panel-toggle=\"$panel\" aria-controls=\"$panel\" aria-label=\"$label\" title=\"$label\"")
+            if (!available) append(" disabled")
+            append(">$text</button>")
+        }
+
+    fun panelResize(panel: String, label: String, leftEdge: Boolean = false) =
+        """<div class="panel-resize" data-panel-resize="$panel"${if (leftEdge) """ data-left-edge""" else ""} role="separator" aria-controls="$panel" aria-orientation="vertical" aria-label="Resize $label" tabindex="0" title="Drag to resize. Double-click to reset."></div>"""
 
     /** The scripts every page with the header loads: the tree's data, the shared behaviour, the tree and the menus. */
-    fun scripts(back: String, vararg more: String): String =
-        (listOf("${SiteAssets.DIR}/data/tree.js", "${SiteAssets.DIR}/js/site.js", "${SiteAssets.DIR}/js/tree.js") + more)
+    fun scripts(back: String, vararg more: String, tree: Boolean = false): String =
+        buildList {
+            add("${SiteAssets.DIR}/data/tree.js")
+            add("${SiteAssets.DIR}/js/site.js")
+            if (tree) add("${SiteAssets.DIR}/js/tree-filter.js")
+            add("${SiteAssets.DIR}/js/tree.js")
+            addAll(more)
+        }
             .joinToString("\n") { "<script src=\"$back$it\"></script>" }
 
     private fun esc(s: String) = s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")

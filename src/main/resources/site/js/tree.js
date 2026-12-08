@@ -20,7 +20,7 @@
   var body = document.body, ROOT = body.getAttribute('data-root') || '', CURRENT = body.getAttribute('data-iri') || '';
   var KINDS = ['view', 'element', 'relationship'];
   var KIND_FOLDER_NAMES = { view: 'Views', element: 'Elements', relationship: 'Relationships' };
-  var GROUPING_KEY = 'rdf2docs-tree-grouping', STATE_KEY = 'rdf2docs-tree-state', HIDDEN_KEY = 'rdf2docs-tree-hidden';
+  var GROUPING_KEY = 'rdf2docs-tree-grouping', STATE_KEY = 'rdf2docs-tree-state';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function get(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
   function set(store, key, value) { try { window[store].setItem(key, value); } catch (e) { /* not remembered */ } }
@@ -214,28 +214,14 @@
       { nodes: nodes, counts: counts });
   }
 
-  function hasFolders() { return T.models.some(function (m) { return m.folders.length > 0; }); }
+  var hasFolders = T.models.some(function (m) { return m.folders.length > 0; });
 
   function buildTree() {
-    var folders = grouping === 'folders' && hasFolders();
+    var folders = grouping === 'folders' && hasFolders;
     return T.models.map(function (m) {
       return { id: m.iri || 'model:other', iri: m.iri, kind: 'model', label: m.label, href: m.href,
         children: folders && m.folders.length ? folderGroups(m) : typeGroups(m) };
     });
-  }
-
-  /** Rows whose label or detail matches, with their ancestors; a folder that matches keeps its whole subtree. */
-  function filterTree(nodes, query) {
-    var q = query.trim().toLowerCase();
-    if (!q) return nodes;
-    function visit(node) {
-      var self = node.label.toLowerCase().indexOf(q) >= 0 || (node.detail || '').toLowerCase().indexOf(q) >= 0;
-      if (self && node.kind === 'folder') return node;
-      var children = node.children.map(visit).filter(Boolean);
-      if (self || children.length) return Object.assign({}, node, { children: children });
-      return null;
-    }
-    return nodes.map(visit).filter(Boolean);
   }
 
   // ── State ──────────────────────────────────────────────────────────────
@@ -245,35 +231,44 @@
   // As la-gram starts: Relationships folded, the rest open, each folder folded.
   var collapsed = new Set(saved ? saved.collapsed : ['folder:relationships']);
   var expanded = new Set(saved ? saved.expanded : []);
-  var query = '';
+  var filterCollapsed = new Set();
   var placed = new Set();
   function saveState() { set('sessionStorage', STATE_KEY, JSON.stringify({ collapsed: Array.from(collapsed), expanded: Array.from(expanded) })); }
-  function isFolded(node) {
-    if (query) return false;
+  function isFolded(node, searching) {
+    if (searching) return filterCollapsed.has(node.id);
     return node.folded ? !expanded.has(node.id) : collapsed.has(node.id);
   }
-  function toggle(node) {
+  function toggle(node, searching) {
+    if (searching) {
+      if (filterCollapsed.has(node.id)) filterCollapsed.delete(node.id); else filterCollapsed.add(node.id);
+      render();
+      return;
+    }
     if (node.folded) { if (expanded.has(node.id)) expanded.delete(node.id); else expanded.add(node.id); }
     else { if (collapsed.has(node.id)) collapsed.delete(node.id); else collapsed.add(node.id); }
     saveState();
+    normalDirty = true;
     render();
   }
 
   /** Unfold the way to the row of this page, so that it shows. */
   function reveal(nodes) {
+    if (!CURRENT) return;
     function visit(node, path) {
       if (node.iri && node.iri === CURRENT && node.kind !== 'model') {
         path.forEach(function (p) { if (p.folded) expanded.add(p.id); else collapsed.delete(p.id); });
         return true;
       }
-      for (var i = 0; i < node.children.length; i++) if (visit(node.children[i], path.concat([node]))) return true;
+      if (!node.children.length) return false;
+      var parents = path.concat([node]);
+      for (var i = 0; i < node.children.length; i++) if (visit(node.children[i], parents)) return true;
       return false;
     }
     nodes.forEach(function (n) { visit(n, []); });
   }
 
   // ── Rendering ──────────────────────────────────────────────────────────
-  var byId = new Map();
+  var PAGE_SIZE = 200;
   function iconOf(node) {
     if (node.kind === 'model') return '<span class="ti mark">◆</span>';
     if (node.typeKey && T.types[node.typeKey]) return T.types[node.typeKey][1];
@@ -282,70 +277,111 @@
     if (node.kind === 'relationship') return '<span class="ti mark">→</span>';
     return '<span class="ti none"></span>';
   }
-  function renderNode(node) {
-    byId.set(node.id, node);
-    var folded = isFolded(node), has = node.children.length > 0;
-    var selected = node.iri && node.iri === CURRENT;
-    var label = node.href ? '<a class="label" href="' + esc(ROOT + node.href) + '">' + esc(node.label) + '</a>' : '<span class="label">' + esc(node.label) + '</span>';
-    if (node.sec && !node.href) label = '<span class="label">' + esc(node.label) + '</span>';
-    return '<li><div class="row ' + node.kind + (selected ? ' selected' : '') + (node.active ? ' active' : '') + '" data-id="' + esc(node.id) + '" title="' + esc(node.iri || node.label) + '">' +
-      '<span class="toggle">' + (has ? (folded ? '▶' : '▼') : '') + '</span>' + iconOf(node) + label +
-      (node.iri && placed.has(node.iri) ? '<span class="placed" title="In this view"></span>' : '') +
-      (node.detail && node.kind !== 'view' ? '<span class="detail">' + esc(node.detail) + '</span>' : '') + '</div>' +
-      (has && !folded ? '<ul>' + node.children.map(renderNode).join('') + '</ul>' : '') + '</li>';
-  }
-  var tree = buildTree();
-  var revealed = false;
-  function render() {
-    byId.clear();
-    var shown = filterTree(tree, query);
-    var folders = hasFolders();
-    var g = folders ? grouping : 'types';
-    panel.querySelector('.grouping').innerHTML =
-      '<button type="button" data-grouping="folders" aria-pressed="' + (g === 'folders') + '"' + (folders ? ' title="In the model\'s own folders"' : ' disabled title="This model has no folders"') + '>Folders</button>' +
-      '<button type="button" data-grouping="types" aria-pressed="' + (g === 'types') + '" title="By kind and type">Types</button>';
-    panel.querySelector('.tree-scroll').innerHTML = shown.length ? '<ul class="tree">' + shown.map(renderNode).join('') + '</ul>'
-      : '<div class="empty">' + (query ? 'Nothing matches.' : 'No model.') + '</div>';
-    if (!revealed) {
-      revealed = true;
-      var row = panel.querySelector('.row.selected');
-      if (row) row.scrollIntoView({ block: 'center' });
+  function renderRows(nodes, rows, searching, limit) {
+    rows.length = 0;
+    var overflow = false;
+    function list(items) {
+      var html = '<ul>';
+      for (var i = 0; i < items.length; i++) {
+        if (rows.length >= limit) { overflow = true; break; }
+        var node = items[i], index = rows.push(node) - 1;
+        var folded = isFolded(node, searching), has = node.children.length > 0;
+        var selected = node.iri && node.iri === CURRENT;
+        var label = node.href ? '<a class="label" href="' + esc(ROOT + node.href) + '">' + esc(node.label) + '</a>'
+          : '<span class="label">' + esc(node.label) + '</span>';
+        var caret = has ? '<button type="button" class="toggle" aria-expanded="' + !folded + '" aria-label="' + esc(node.label) +
+          '">' + (folded ? '▶' : '▼') + '</button>' : '<span class="toggle"></span>';
+        html += '<li><div class="row ' + node.kind + (selected ? ' selected' : '') + (node.active ? ' active' : '') +
+          '" data-index="' + index + '" title="' + esc(node.iri || node.label) + '">' + caret + iconOf(node) + label +
+          (node.iri && placed.has(node.iri) ? '<span class="placed" title="In this view"></span>' : '') +
+          (node.detail && node.kind !== 'view' ? '<span class="detail">' + esc(node.detail) + '</span>' : '') + '</div>' +
+          (has && !folded ? list(node.children) : '') + '</li>';
+      }
+      return html + '</ul>';
     }
+    var html = list(nodes);
+    return html + (overflow ? '<button class="btn tree-more" type="button">Show more results</button>' : '');
   }
 
   panel.innerHTML = '<div class="explorer-header"><span>Model</span><span class="grouping" role="group" aria-label="Group the model"></span>' +
-    '<button type="button" class="tree-hide" title="Hide the tree">«</button></div>' +
-    '<input class="filter-input" type="search" placeholder="Filter by name or type…"><div class="tree-scroll"></div>';
+    '<button type="button" class="tree-hide" data-panel-close="model-tree" aria-label="Hide the model tree" title="Hide the model tree">«</button></div>' +
+    '<div class="tree-filters"></div><div class="tree-status" role="status" hidden></div>' +
+    '<div class="tree-scroll"><div class="normal-tree"></div><div class="search-tree" hidden></div></div>';
+  var scroll = panel.querySelector('.tree-scroll'), status = panel.querySelector('.tree-status');
+  var normalTree = scroll.querySelector('.normal-tree'), searchTree = scroll.querySelector('.search-tree');
+  var normalRows = [], searchRows = [], normalDirty = true, searchLimit = PAGE_SIZE;
+  var tree = buildTree(), shown;
+  var filter = window.rdf2docsTreeFilter(panel.querySelector('.tree-filters'), T, ROOT + '_assets/data/tree-search.js', filterChanged);
+
+  function renderGrouping() {
+    var g = hasFolders ? grouping : 'types';
+    panel.querySelector('.grouping').innerHTML =
+      '<button type="button" data-grouping="folders" aria-pressed="' + (g === 'folders') + '"' +
+      (hasFolders ? ' title="In the model\'s own folders"' : ' disabled title="This model has no folders"') + '>Folders</button>' +
+      '<button type="button" data-grouping="types" aria-pressed="' + (g === 'types') + '" title="By kind and type">Types</button>';
+  }
+  function render() {
+    normalTree.hidden = shown.active;
+    searchTree.hidden = !shown.active;
+    status.hidden = !shown.active;
+    if (shown.active) {
+      status.textContent = shown.count ? shown.count.toLocaleString() + (shown.count === 1 ? ' result' : ' results') : 'Nothing matches.';
+      searchTree.innerHTML = renderRows(shown.nodes, searchRows, true, searchLimit);
+    } else if (normalDirty) {
+      normalTree.innerHTML = tree.length ? renderRows(tree, normalRows, false, Infinity) : '<div class="empty">No model.</div>';
+      normalDirty = false;
+    }
+  }
+  function filterChanged() {
+    shown = filter.apply(tree);
+    filterCollapsed.clear();
+    searchLimit = PAGE_SIZE;
+    render();
+    scroll.scrollTop = 0;
+  }
+
   panel.addEventListener('click', function (e) {
     var b = e.target.closest('[data-grouping]');
-    if (b && !b.disabled) {
+    if (b && !b.disabled && b.getAttribute('aria-pressed') !== 'true') {
       grouping = b.getAttribute('data-grouping');
       set('localStorage', GROUPING_KEY, grouping);
-      tree = buildTree(); reveal(tree); render();
+      tree = buildTree();
+      reveal(tree);
+      normalDirty = true;
+      renderGrouping();
+      panel.querySelector('[data-grouping="' + grouping + '"]').focus();
+      filterChanged();
       return;
     }
-    if (e.target.closest('.tree-hide')) { setHidden(true); return; }
-    var row = e.target.closest('.row');
+    if (e.target.closest('.tree-more')) {
+      var previous = searchRows.length;
+      searchLimit += PAGE_SIZE;
+      render();
+      var next = searchTree.querySelector('[data-index="' + previous + '"]');
+      if (next) {
+        var focus = next.querySelector('button,a');
+        if (focus) focus.focus({ preventScroll: true });
+        scroll.scrollTop += next.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+      }
+      return;
+    }
+    var row = e.target.closest('.row[data-index]');
     if (!row) return;
-    var node = byId.get(row.getAttribute('data-id'));
+    var rows = shown.active ? searchRows : normalRows;
+    var index = Number(row.dataset.index), node = rows[index];
     if (!node) return;
     // A folder, a group, or the toggle: fold or unfold; a concept's name: its page.
     if (e.target.closest('.toggle') || (!e.target.closest('a') && (node.kind === 'folder' || node.children.length))) {
-      if (node.children.length) toggle(node);
+      if (node.children.length) {
+        var focused = e.target === document.activeElement;
+        toggle(node, shown.active);
+        if (focused) (shown.active ? searchTree : normalTree).querySelector('[data-index="' + index + '"] button').focus({ preventScroll: true });
+      }
       if (node.sec && !e.target.closest('.toggle') && document.getElementById(node.sec) && window.selectFolder) window.selectFolder(node.sec);
     } else if (!e.target.closest('a') && node.href) {
       window.location.href = ROOT + node.href;
     }
   });
-  panel.querySelector('.filter-input').addEventListener('input', function () { query = this.value; render(); });
-
-  function setHidden(hidden) {
-    body.classList.toggle('tree-hidden', hidden);
-    set('localStorage', HIDDEN_KEY, hidden ? '1' : '');
-  }
-  var opener = document.getElementById('tree-toggle');
-  if (opener) opener.addEventListener('click', function () { setHidden(!body.classList.contains('tree-hidden')); });
-  if (get('localStorage', HIDDEN_KEY) === '1') body.classList.add('tree-hidden');
 
   // On a view's page, the concepts it draws are marked, as la-gram marks those in the open view.
   function collectPlaced() {
@@ -359,6 +395,11 @@
   collectPlaced();
   reveal(tree);
   saveState();
-  render();
-  window.rdf2docsTree = { refreshPlaced: function () { collectPlaced(); render(); } };
+  renderGrouping();
+  filterChanged();
+  var selected = normalTree.querySelector('.row.selected');
+  if (selected && !panel.hidden) {
+    scroll.scrollTop += selected.getBoundingClientRect().top - scroll.getBoundingClientRect().top - scroll.clientHeight / 2;
+  }
+  window.rdf2docsTree = { refreshPlaced: function () { collectPlaced(); normalDirty = true; render(); } };
 })();

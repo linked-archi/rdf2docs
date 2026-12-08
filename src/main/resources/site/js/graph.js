@@ -253,7 +253,7 @@
   // ── The info panel ───────────────────────────────────────────────────────
   function showInfo(id) {
     var n = byId.get(id), info = $('info');
-    if (!n) { info.classList.add('hidden'); return; }
+    if (!n) { window.rdf2docs.setPanelVisible(info, false); return; }
     var out = [], inc = [];
     G.edges.forEach(function (e) {
       if (e.source === id && byId.has(e.target)) out.push(e);
@@ -265,16 +265,16 @@
         return '<li data-id="' + esc(o.id) + '">' + (o.icon || '') + esc(o.label) + ' <span class="rel">' + esc(e.contains ? 'in view' : e.type) + '</span></li>';
       }).join('') + '</ul>';
     }
-    info.innerHTML = '<button class="close" title="Close">×</button>' +
+    info.innerHTML = '<button type="button" class="close" data-panel-close="info" aria-label="Hide node details" title="Hide node details">×</button>' +
       '<h3>' + (n.icon || '') + esc(n.label) + '</h3>' +
       '<div class="faint">' + esc(n.type) + (n.group ? ' · ' + esc(n.group) : '') + '</div>' +
       '<div class="actions"><a class="btn" href="' + esc(n.href) + '">Open page</a><button class="btn" data-centre="' + esc(id) + '">Centre here</button></div>' +
       (out.length ? '<strong>Outgoing (' + out.length + ')</strong>' + list(out, 'target') : '') +
       (inc.length ? '<strong>Incoming (' + inc.length + ')</strong>' + list(inc, 'source') : '');
-    info.classList.remove('hidden');
+    document.querySelector('[data-panel-toggle="info"]').disabled = false;
+    window.rdf2docs.setPanelVisible(info, true);
   }
   $('info').addEventListener('click', function (e) {
-    if (e.target.closest('.close')) { $('info').classList.add('hidden'); return; }
     var c = e.target.closest('[data-centre]');
     if (c) { centreOn(c.getAttribute('data-centre')); return; }
     var li = e.target.closest('li[data-id]');
@@ -431,7 +431,7 @@
       var k = Math.min(2, 0.95 * Math.min(W / (x1 - x0), H / (y1 - y0)));
       svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k));
     }
-    svg.on('click', function () { $('info').classList.add('hidden'); });
+    svg.on('click', function () { window.rdf2docs.setPanelVisible($('info'), false); });
     return {
       draw: draw, labels: labels, fit: fit, forces: forces,
       reheat: function () { if (sim) sim.alpha(1).restart(); },
@@ -510,7 +510,7 @@
         var p = e.renderedPosition || n.renderedPosition(); tip(byId.get(n.id()), p.x, p.y);
       });
       cy.on('mouseout', 'node', function () { cy.elements().removeClass('dim hl'); tip(null); });
-      cy.on('tap', function (e) { if (e.target === cy) $('info').classList.add('hidden'); });
+      cy.on('tap', function (e) { if (e.target === cy) window.rdf2docs.setPanelVisible($('info'), false); });
       return cy;
     }
     function draw(view) {
@@ -533,6 +533,7 @@
       restyle: function () { if (cy) cy.style(style()); save(); },
       labels: function () { if (cy) cy.style(style()); },
       fit: function () { if (cy) cy.fit(undefined, 30); },
+      resize: function () { if (cy) cy.resize(); },
       show: function (on) { $('cy').classList.toggle('hidden', !on); if (on && cy) cy.resize(); },
       exportImage: function () {
         if (!cy) return;
@@ -601,5 +602,6 @@
   $('fit').addEventListener('click', function () { current().fit(); });
   $('export').addEventListener('click', function () { current().exportImage(); });
   window.addEventListener('resize', function () { if (S.renderer === 'cy') cyr.fit(); });
+  new ResizeObserver(function () { if (S.renderer === 'cy') cyr.resize(); }).observe($('canvas'));
   switchRenderer(S.renderer);
 })();

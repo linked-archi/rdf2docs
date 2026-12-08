@@ -80,14 +80,11 @@ internal object TreeDataGenerator {
         }
         val contents = linkedMapOf<String, Contents>()
         models.forEach { contents[it.iri] = Contents() }
-        val typeIcons = linkedMapOf<String, Pair<String, String>>()
+        val types = linkedMapOf<String, TypeLook>()
         fun typed(iri: String, relationship: Boolean): String? {
             val type = notation.typeOf(iri) ?: return null
             val key = type + if (relationship) "|r" else ""
-            if (key !in typeIcons) {
-                val look = notation.looks.look(type, relationship)
-                typeIcons[key] = look.label to look.iconHtml
-            }
+            types.getOrPut(key) { notation.looks.look(type, relationship) }
             return key
         }
         for (info in subjects.values) {
@@ -113,7 +110,19 @@ internal object TreeDataGenerator {
 
         val json = StringBuilder(64 * 1024)
         json.append("{\"types\":{")
-        typeIcons.entries.forEachIndexed { i, (k, v) -> if (i > 0) json.append(','); json.append(j(k)).append(":[").append(j(v.first)).append(',').append(j(v.second)).append(']') }
+        val parents = notation.pack.superClassMap
+        types.entries.forEachIndexed { i, (key, look) ->
+            if (i > 0) json.append(',')
+            val ancestors = linkedSetOf<String>()
+            fun addParents(type: String) {
+                for (parent in parents[type].orEmpty()) if (ancestors.add(parent)) addParents(parent)
+            }
+            addParents(look.iri)
+            val suffix = if (look.relationship) "|r" else ""
+            json.append(j(key)).append(":[").append(j(look.label)).append(',').append(j(look.iconHtml)).append(",[")
+                .append(ancestors.map { it + suffix }.filter { it in types && it != key }.joinToString(",") { j(it) })
+                .append("]]")
+        }
         json.append("},\"models\":[")
         contents.entries.filter { (_, c) -> c.views.size + c.elements.size + c.relationships.size + c.unclassified.size > 0 || c.folders.isNotEmpty() }
             .forEachIndexed { i, (modelIri, c) ->
@@ -143,5 +152,6 @@ internal object TreeDataGenerator {
             }
         json.append("]}")
         SiteAssets.writeData(outputDir, "tree", "LA_TREE", json.toString())
+        TreeSearchData.generate(conn, ns, subjects, outputDir)
     }
 }

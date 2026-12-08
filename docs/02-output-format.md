@@ -180,16 +180,16 @@ relationship's `rdf:reifies` names a triple term.
 
 ### Resource page sections
 
-Each `index.html` has the header and the model tree; a breadcrumb (the index, the
-resource's model, its kind); its name with its type's icon, its type and its group; its IRI, to copy; and links to
-`facts.ttl` and, for a concept or a model, a SPARQL `DESCRIBE` of it. Then the sections that apply to it:
+Each `index.html` has the header and the model tree, a breadcrumb, and the resource's name with its type icon,
+type and group. The sections that apply to the resource follow. **Resource links** and **Properties** start
+collapsed on pages with a diagram.
 
 | Section | Condition | Content |
 |---|---|---|
-| Details | always | The resource's own statements, a row a predicate: its name, its prefixed name below. A type is shown with its icon; the core's generic classes by their prefixed names. An IRI with a page is its icon and its name; a shape, the name of what it draws and its fragment; another IRI under the base, its name; an IRI outside it, its name in a loaded language, else its prefixed name — the IRI on hover. A part's statements are drawn inline, as a table; a literal's language follows it |
+| Resource links | always | Copy the resource's IRI, open `facts.ttl`, or run a SPARQL `DESCRIBE` for a concept or model |
+| Properties | the resource has properties | Searchable RDF and custom properties, with predicate links, type icons, and inline tables for parts |
 | Diagram | a view whose shapes have bounds | The diagram in its notation, as inline SVG, each shape with its fragment as `id` and linked to its concept's page, zoomed and panned in its viewport; a toolbar (presentation context, zoom, full screen, names on lines, the SVG to download); a legend of the types it shows, each pointing out its shapes; a link to `diagram.svg` |
 | Shapes | a view with shapes the diagram does not draw | A table of them, each row with the shape's fragment as `id` |
-| Properties | `schema:additionalProperty` pairs | Key and value |
 | Views | an element or relationship shown in a view | Each view, linked at the shape that shows it, and how many shapes show it there |
 | Relationships | an `arch:Element` with relationships | *Outgoing* and *Incoming*, each a collapsible group: the relationship with its type's icon, the element at its other end with its own, its type; a filter |
 | Endpoints | a relationship | Its `arch:source` and `arch:target`, with their icons and types |
@@ -291,9 +291,9 @@ as one TriG document. `model.trig` is the whole graph.
 
 | Path | What |
 |---|---|
-| `js/site.js`, `js/tree.js`, `js/diagram-viewport.js`, `js/diagram.js`, `js/graph.js`, `js/graph.css`, `js/sparql.js`, `js/rdf.js` | The pages' scripts |
+| `js/site.js`, `js/tree.js`, `js/tree-filter.js`, `js/diagram-viewport.js`, `js/diagram.js`, `js/graph.js`, `js/graph.css`, `js/sparql.js`, `js/rdf.js` | The pages' scripts |
 | `vendor/` | D3 7.9.0, Cytoscape.js 3.34.3, Oxigraph 0.5.11 (its WebAssembly in a script), and their licences |
-| `data/tree.js`, `data/graph.js`, `data/model.js` | The data the model tree, the graph, SPARQL and RDF pages read, as scripts |
+| `data/tree.js`, `data/tree-search.js`, `data/graph.js`, `data/model.js` | The data the model tree and its filter options, the graph, SPARQL and RDF pages read as scripts |
 
 The data are scripts rather than JSON files, and Oxigraph a classic script, so that the pages work opened from
 disk as well as served. The notation's icons, glyphs, pictures and decoration symbols are not in the site: the

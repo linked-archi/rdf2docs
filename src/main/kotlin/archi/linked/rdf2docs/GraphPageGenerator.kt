@@ -172,7 +172,7 @@ object GraphPageGenerator {
 ${PageLayout.body("", cls = "graph-page")}
 ${PageLayout.header("", "graph", extra = "<span class=\"seg\" id=\"renderer\"><button data-r=\"d3\" class=\"on\" title=\"D3 force layout\">D3</button><button data-r=\"cy\" title=\"Cytoscape.js, in the notation\">Cytoscape</button></span>")}
 <div class="graph-layout">
-<aside class="graph-side" id="side">
+<aside class="graph-side" id="side" data-panel aria-label="Graph controls">
   <div class="side-block">
     <input id="search" type="search" placeholder="Find a node…" autocomplete="off">
     <div id="search-results" class="search-results"></div>
@@ -208,12 +208,15 @@ ${PageLayout.header("", "graph", extra = "<span class=\"seg\" id=\"renderer\"><b
   <details class="side-block" id="models-block"><summary>Models</summary><div id="f-models" class="checklist"></div></details>
   <details class="side-block"><summary>Folders</summary><div id="folders" class="folders"></div></details>
 </aside>
+${PageLayout.panelResize("side", "Graph controls")}
 <main class="graph-main">
-  <div class="graph-bar"><span id="centre-label" class="faint"></span><span class="spacer"></span><span id="stats" class="faint"></span>
+  <div class="graph-bar">${PageLayout.panelToggle("side", "Graph controls")}<span id="centre-label" class="faint"></span><span class="spacer"></span><span id="stats" class="faint"></span>
+    ${PageLayout.panelToggle("info", "Node details", available = false)}
     <button class="btn" id="fit">Fit</button><button class="btn" id="export">Export PNG</button></div>
   <div id="canvas" class="graph-canvas"><div id="hint" class="graph-hint hidden"></div><svg id="d3"></svg><div id="cy" class="hidden"></div><div id="tooltip" class="tooltip"></div></div>
-  <div id="info" class="graph-info hidden"></div>
 </main>
+${PageLayout.panelResize("info", "Node details", leftEdge = true)}
+<aside id="info" class="graph-info" data-panel data-panel-transient aria-label="Node details" hidden></aside>
 </div>
 ${PageLayout.scripts("")}
 <script src="${SiteAssets.DIR}/vendor/d3-7.9.0.min.js"></script>

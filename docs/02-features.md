@@ -43,10 +43,9 @@ Each RDF resource gets its own HTML page with:
 ### 2. Dynamic Tabs System
 Pages automatically generate tabs based on resource type and relationships:
 
-#### Properties Tab
-- Custom properties via `schema:additionalProperty`
-- Key-value pairs, read from the pair whether it is an IRI (`{owner}/property/{digest}`) or a blank node
-- Sorted alphabetically
+The **Properties** section searches RDF and custom property names and values together. Custom properties
+come from `schema:additionalProperty` pairs published as IRIs or blank nodes. **Properties** and
+**Resource links** start collapsed above diagrams.
 
 #### Views Tab (for Elements/Relationships)
 - Shows which views contain this resource
@@ -85,12 +84,16 @@ Pages automatically generate tabs based on resource type and relationships:
 - Every statement in the PROV vocabulary whose object the record is: what a run generated, what was derived
   from a source file
 
-A part of the resource — a LeanIX tag, a decision's rationale — is drawn inline in the Details table, as the
+A part of the resource — a LeanIX tag, a decision's rationale — is drawn inline in the Properties section, as the
 table of its own statements, since it has no page to link to.
 
 ### 3. Index Page with Folder Navigation
 - **Model tree** - On the left, the model as la-gram's Model Explorer shows it: views, elements and relationships
   by type, or in the model's own folders; the page's own row selected
+- **Model tree search** - Search names, types, folders and IRIs. **Filters** adds definitions and property
+  values as search scopes and narrows results by type, view membership, SHACL findings where available, or
+  property conditions. Press Enter to search immediately.
+- **Side panels** - Drag a divider to resize a panel. Use its toggle button to hide or restore it.
 - **Header menus** - *Models* and *Folders*, on every page
 - **By folder, by type** - The same resources by folder, or by type in their language's groups (a layer, a
   domain, a relationship category)

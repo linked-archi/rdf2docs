@@ -266,8 +266,9 @@ ${PageLayout.scripts("")}
     <title>RDF</title>
     <link rel="stylesheet" href="style.css">
     <style>
-      .rdf-layout { display: flex; gap: 18px; align-items: flex-start; }
-      .rdf-graphs { width: 300px; flex-shrink: 0; position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; font-size: .88em; }
+      .rdf-layout { display: flex; align-items: flex-start; }
+      .rdf-graphs { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; font-size: .88em; }
+      .rdf-layout > .panel-resize { margin: 0 8px; position: sticky; top: 64px; height: calc(100vh - 80px); }
       .rdf-graphs label { display: flex; gap: 6px; align-items: flex-start; padding: 3px 0; cursor: pointer; }
       .rdf-graphs label small { margin-left: auto; white-space: nowrap; }
       .rdf-graphs .name { overflow-wrap: anywhere; }
@@ -277,7 +278,7 @@ ${PageLayout.scripts("")}
       .block:last-child { border-bottom: 0; }
       .block .open { font-family: var(--font); font-size: .78em; margin-left: 8px; }
       .more { margin: 8px 0; }
-      @media (max-width: 820px) { .rdf-layout { flex-direction: column; } .rdf-graphs { width: 100%; position: static; max-height: 30vh; } }
+      @media (max-width: 820px) { .rdf-layout { flex-direction: column; } .rdf-graphs { position: static; max-height: 30vh; } }
     </style>
 </head>
 ${PageLayout.body("")}
@@ -286,6 +287,7 @@ ${PageLayout.header("", "rdf")}
   <h1>The model as RDF</h1>
   <p class="faint">Every statement of the model, as TriG, a section for each named graph. <a href="model.trig" download>Download model.trig</a></p>
   <div class="toolbar">
+    ${PageLayout.panelToggle("rdf-graphs", "Named graphs")}
     <input type="search" id="q" placeholder="Search the statements: an IRI, a name, a value…">
     <label><input type="checkbox" id="regex"> Regular expression</label>
     <label><input type="checkbox" id="subjects-only"> In subjects only</label>
@@ -294,11 +296,12 @@ ${PageLayout.header("", "rdf")}
     <button class="btn" id="download-selected">Download the graphs shown</button>
   </div>
   <div class="rdf-layout">
-    <aside class="rdf-graphs">
+    <aside class="rdf-graphs" id="rdf-graphs" data-panel aria-label="Named graphs">
       <div class="toolbar" style="margin:0 0 6px"><strong>Named graphs</strong><span class="spacer" style="flex:1"></span><a href="#" id="all">all</a> · <a href="#" id="none">none</a></div>
       <input type="search" id="graph-filter" placeholder="Filter graphs…" style="width:100%;padding:5px 8px;border:1px solid var(--line-strong);border-radius:6px;margin-bottom:6px">
       <div id="graph-list"></div>
     </aside>
+    ${PageLayout.panelResize("rdf-graphs", "Named graphs")}
     <div class="rdf-main">
       <pre id="prefixes" class="code"></pre>
       <div id="graphs"></div>

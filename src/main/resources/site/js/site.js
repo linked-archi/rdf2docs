@@ -28,7 +28,12 @@
       if (!pick && wanted) pick = buttons.filter(function (b) { return b.textContent.replace(/\s*\(\d+\)$/, '') === wanted; })[0];
       if (pick) pick.click();
     });
-    if (target) target.scrollIntoView({ block: 'center' });
+    if (target) {
+      for (var section = target.closest('details'); section; section = section.parentElement.closest('details')) {
+        section.open = true;
+      }
+      target.scrollIntoView({ block: 'center' });
+    }
   }
 
   // ── Sortable tables ─────────────────────────────────────────────────────
@@ -87,7 +92,112 @@
     document.querySelectorAll('input[data-filter]').forEach(function (input) {
       input.addEventListener('input', function () { applyFilter(input); });
     });
+    document.querySelectorAll('input[data-property-filter]').forEach(function (input) {
+      var section = input.closest('details');
+      var status = section.querySelector('[role=status]');
+      var tables = Array.from(section.querySelectorAll('.property-tables > table'), function (table) {
+        return { table: table, rows: Array.from(table.tBodies[0].rows, function (row) {
+          var text = Array.from(row.cells, function (cell) { return cell.textContent; });
+          row.querySelectorAll('a[title]').forEach(function (link) { text.push(link.title); });
+          return { row: row, text: text.join(' ').toLowerCase() };
+        }) };
+      });
+      input.addEventListener('input', function () {
+        var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        var total = 0;
+        tables.forEach(function (entry) {
+          var count = 0;
+          entry.rows.forEach(function (entry) {
+            entry.row.hidden = !words.every(function (word) { return entry.text.includes(word); });
+            if (!entry.row.hidden) count++;
+          });
+          entry.table.hidden = count === 0;
+          total += count;
+        });
+        status.textContent = !words.length ? '' : total ? total + (total === 1 ? ' property' : ' properties') : 'No matching properties.';
+      });
+    });
   }
+
+  // ── Side panels ─────────────────────────────────────────────────────────
+  function panelPreference(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem('rdf2docs-' + key);
+      localStorage.setItem('rdf2docs-' + key, value);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function setPanelVisible(panel, visible) {
+    panel.hidden = !visible;
+    document.querySelectorAll('[data-panel-toggle="' + panel.id + '"]').forEach(function (button) {
+      button.setAttribute('aria-expanded', String(visible));
+    });
+    var handle = document.querySelector('[data-panel-resize="' + panel.id + '"]');
+    if (handle) handle.hidden = !visible;
+    if (!panel.hasAttribute('data-panel-transient')) {
+      var key = panel.id === 'model-tree' ? 'tree-hidden' : panel.id + '-hidden';
+      panelPreference(key, visible ? '' : '1');
+    }
+  }
+  function initPanels() {
+    document.querySelectorAll('[data-panel-resize]').forEach(function (handle) {
+      var panel = document.getElementById(handle.dataset.panelResize);
+      var key = panel.id + '-width';
+      var direction = handle.hasAttribute('data-left-edge') ? -1 : 1;
+      var startX, startWidth;
+      function width() { return Math.round(panel.getBoundingClientRect().width); }
+      function describeWidth() {
+        if (panel.hidden) return;
+        var current = width();
+        handle.setAttribute('aria-valuenow', Math.round(100 * current / handle.parentElement.clientWidth));
+        handle.setAttribute('aria-valuetext', current + ' pixels');
+      }
+      function updateWidth(value) {
+        panel.style.setProperty('--panel-width', Math.max(200, value) + 'px');
+        describeWidth();
+      }
+      var savedWidth = Number(panelPreference(key));
+      if (savedWidth > 0) updateWidth(savedWidth);
+      var hideKey = panel.id === 'model-tree' ? 'tree-hidden' : panel.id + '-hidden';
+      setPanelVisible(panel, !panel.hidden && panelPreference(hideKey) !== '1');
+      new ResizeObserver(describeWidth).observe(panel);
+      handle.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || !e.isPrimary) return;
+        startX = e.clientX;
+        startWidth = width();
+        handle.setPointerCapture(e.pointerId);
+        document.body.classList.add('panel-resizing');
+        e.preventDefault();
+      });
+      handle.addEventListener('pointermove', function (e) {
+        if (handle.hasPointerCapture(e.pointerId)) updateWidth(startWidth + direction * (e.clientX - startX));
+      });
+      handle.addEventListener('lostpointercapture', function () {
+        document.body.classList.remove('panel-resizing');
+        panelPreference(key, width());
+      });
+      handle.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        updateWidth(width() + direction * (e.key === 'ArrowLeft' ? -20 : 20));
+        panelPreference(key, width());
+        e.preventDefault();
+      });
+      handle.addEventListener('dblclick', function () {
+        panel.style.removeProperty('--panel-width');
+        panelPreference(key, '');
+      });
+    });
+    document.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-panel-toggle],[data-panel-close]');
+      if (!button) return;
+      var panel = document.getElementById(button.dataset.panelToggle || button.dataset.panelClose);
+      setPanelVisible(panel, button.dataset.panelToggle ? panel.hidden : false);
+      if (button.dataset.panelClose) {
+        var opener = document.querySelector('[data-panel-toggle="' + panel.id + '"]');
+        if (opener) opener.focus();
+      }
+    });
+  }
+  initPanels();
 
   // ── Expand and collapse every group in a scope ──
   function initGroupButtons() {
@@ -218,5 +328,6 @@
     return out + plain(text.slice(last));
   }
 
-  window.rdf2docs = { initSortable: initSortable, highlight: highlight, escapeHtml: escapeHtml, applyFilter: applyFilter };
+  window.rdf2docs = { initSortable: initSortable, highlight: highlight, escapeHtml: escapeHtml, applyFilter: applyFilter,
+    setPanelVisible: setPanelVisible };
 })();
