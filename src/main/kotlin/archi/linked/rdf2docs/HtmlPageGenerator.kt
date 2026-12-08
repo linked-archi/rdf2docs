@@ -285,6 +285,17 @@ object HtmlPageGenerator {
         // flow), and whether arch:QualifiedRelationship is also asserted on the instance depends on the converter.
         // Having an arch:source is what makes a resource a relationship in every notation.
         val relationships = subjectsOf("${ns.core}source")
+        val viewClasses = VIEW_CLASSES.mapTo(HashSet()) { ns.core + it }
+        val viewRoots = viewClasses.joinToString(" ") { "<$it>" }
+        conn.prepareTupleQuery("""
+            SELECT DISTINCT ?class WHERE {
+                VALUES ?parent { $viewRoots }
+                ?class <http://www.w3.org/2000/01/rdf-schema#subClassOf>+ ?parent .
+                FILTER(isIRI(?class))
+            }
+        """.trimIndent()).evaluate().use { result ->
+            result.forEach { viewClasses.add(it.getValue("class").stringValue()) }
+        }
         // A member of a model, by its own statement or by a folder listing it: an entry of a folder's
         // schema:itemListElement names it with schema:item, or it is dcterms:isPartOf a folder.
         val members = subjectsOf("${ns.core}inModel")
@@ -332,7 +343,7 @@ object HtmlPageGenerator {
         val pages = linkedMapOf<String, SubjectInfo>()
         val unpaged = mutableListOf<String>()
         for (o in observed.values) {
-            val kind = classify(o, ns)
+            val kind = classify(o, ns, viewClasses)
             // A former name that is the base itself — a model's IRI from before DD-41, with --model-id — is the
             // index's URL already, and the index is the page to open there. Any other resource at the base is
             // skipped with its reason (PagePaths.unwritableReason).
@@ -362,8 +373,8 @@ object HtmlPageGenerator {
      *
      * - a shape, a style, a point or anything else typed in core-vis, and a folder, never: a shape is a fragment
      *   of its view's page, and the folders are the index;
-     * - a view: typed `arch:View`, `arch:Diagram`, `arch:Catalog` or `arch:Matrix`, or with a type called `View`
-     *   or `Diagram` in any vocabulary;
+     * - a view: typed `arch:View`, `arch:Diagram`, `arch:Catalog` or `arch:Matrix`, or a subclass that the model
+     *   declares, or with a type called `View` or `Diagram` in any vocabulary;
      * - a relationship: typed `arch:QualifiedRelationship`, or with an `arch:source`;
      * - a model: typed `arch:Model`;
      * - an element: typed with any other core class, such as `arch:Element` or `arch:Stakeholder`, or a member of
@@ -376,12 +387,12 @@ object HtmlPageGenerator {
      * Anything else is a part of a resource, such as a property pair, a tag or a folder entry, and is shown on
      * its owner's page ([Site.owners]).
      */
-    private fun classify(o: Observed, ns: Namespaces): ResourceKind? {
+    private fun classify(o: Observed, ns: Namespaces, viewClasses: Set<String>): ResourceKind? {
         val types = o.types.map { it.stringValue() }
         if (types.any { it.startsWith(ns.coreVis) } || "${ns.core}Folder" in types) return null
         val core = types.filter { it.startsWith(ns.core) }.map { it.removePrefix(ns.core) }
         return when {
-            core.any { it in VIEW_CLASSES } || o.types.any { it.localName == "View" || it.localName == "Diagram" } -> ResourceKind.VIEW
+            types.any { it in viewClasses } || o.types.any { it.localName == "View" || it.localName == "Diagram" } -> ResourceKind.VIEW
             "QualifiedRelationship" in core || o.isRelationship -> ResourceKind.RELATIONSHIP
             "Model" in core -> ResourceKind.MODEL
             core.isNotEmpty() || o.isMember -> ResourceKind.ELEMENT
@@ -445,7 +456,8 @@ object HtmlPageGenerator {
         val facts = allStmts + site.partsOf(subjectIri).flatMap { statementsAbout(conn, vf.createIRI(it)) }
         val ttlWriter = StringWriter()
         Rio.write(facts, ttlWriter, RDFFormat.TURTLE)
-        File(dir, "facts.ttl").writeText(ttlWriter.toString())
+        val factsTurtle = ttlWriter.toString()
+        File(dir, "facts.ttl").writeText(factsTurtle)
 
         // The relationships an element takes part in are on its Relationships tab; their unqualified triples and
         // the qualified links to them are left out of its details.
@@ -518,7 +530,8 @@ object HtmlPageGenerator {
         }
 
         val notice = if (info.kind == ResourceKind.FORMER_NAME) formerNameNotice(conn, site, subjectIri, back) else ""
-        File(dir, "index.html").writeText(pageHtml(conn, info, label, subjectIri, back, mainRows, propRows, extraTabs, diagramHtml, notice, site))
+        File(dir, "index.html").writeText(pageHtml(conn, info, label, subjectIri, back, mainRows, propRows, factsTurtle,
+            extraTabs, diagramHtml, notice, site))
     }
 
     /** The statements about [subject], one per triple whatever graphs state it. */
@@ -553,14 +566,15 @@ object HtmlPageGenerator {
         for ((predicate, list) in byPredicate.entries.sortedWith(compareBy({ predicateRank(it.key.stringValue()) }, { it.key.localName.lowercase() }))) {
             val p = predicate.stringValue()
             val name = ResourceProperties.label(predicate)
-            val values = list.map { it.`object` }.sortedBy { it.stringValue() }.map { o ->
+            val primaryType = if (p == RDF_TYPE && site.pages[page]?.kind in CONCEPT_KINDS) notation.typeOf(page) else null
+            val values = list.map { it.`object` }.sortedWith(compareBy({ it.stringValue() != primaryType }, { it.stringValue() })).map { o ->
                 if (p == RDF_TYPE && o is IRI) {
                     val type = o.stringValue()
                     val rel = site.pages[page]?.kind == ResourceKind.RELATIONSHIP
                     // A language's type, and a view, with its icon; the core's generic classes, which every element
                     // has, as names.
                     val generic = type.startsWith("http://www.w3.org/") || (type.startsWith(ns.core) && type.removePrefix(ns.core) !in VIEW_CLASSES)
-                    val look = if (generic || !notation.pack.knows(type)) null else notation.looks.look(type, rel)
+                    val look = if (type == primaryType || !generic && notation.pack.knows(type)) notation.looks.look(type, rel) else null
                     if (look != null) typeBadge(look, back)
                     else "<a href=\"${escapeHtml(type)}\" target=\"_blank\" title=\"${escapeHtml(type)}\">${escapeHtml(prefixed(type))}</a>"
                 } else valueHtml(conn, site, o, predicate.localName, back, page)
@@ -952,7 +966,9 @@ ${svgs.joinToString("\n")}
             (vis.first(s, archi.linked.rdf2docs.notation.NS.VIS + "archElement") as? IRI)?.let { it.stringValue() to false }
                 ?: (vis.first(s, archi.linked.rdf2docs.notation.NS.VIS + "archRelationship") as? IRI)?.let { it.stringValue() to true }
         }
-        val looks = concepts.mapNotNull { (iri, rel) -> notation.lookOf(iri, rel) }.groupingBy { it }.eachCount()
+        val looks = concepts.mapNotNull { (iri, rel) ->
+            notation.chooser.typeOf(iri, notation.styles)?.let { type -> notation.looks.look(type, rel) }
+        }.groupingBy { it }.eachCount()
         if (looks.isEmpty()) return ""
         val items = looks.entries.sortedWith(compareBy({ it.key.relationship }, { it.key.group?.order ?: Int.MAX_VALUE }, { it.key.label })).joinToString("") { (look, n) ->
             "<span data-type=\"${escapeHtml(look.iri)}\" title=\"Point out the ${escapeHtml(look.label)} shapes\">${look.iconHtml}${escapeHtml(look.label)} <small>$n</small></span>"
@@ -1037,7 +1053,8 @@ $rows
         conn.getStatements(conn.valueFactory.createIRI(iri), conn.valueFactory.createIRI(ns.core, "inModel"), null, true)
             .use { res -> res.firstOrNull()?.`object` as? IRI }?.stringValue()
 
-    private fun pageHtml(conn: RepositoryConnection, info: SubjectInfo, label: String, iri: String, back: String, mainRows: String, propRows: String,
+    private fun pageHtml(conn: RepositoryConnection, info: SubjectInfo, label: String, iri: String, back: String, mainRows: String,
+                         propRows: String, factsTurtle: String,
                          extraTabs: List<Pair<String, String>> = emptyList(), diagramHtml: String = "", notice: String = "", site: Site): String {
         val sb = StringBuilder(2048)
         extraTabs.forEachIndexed { i, (name, content) ->
@@ -1078,7 +1095,17 @@ $tabPanels"""
             """.trimIndent(), open = !hasDiagram, id = "properties")
         }
         val rel = info.kind == ResourceKind.RELATIONSHIP
-        val look = if (info.kind in CONCEPT_KINDS) notation.lookOf(iri, rel) else null
+        val selectedLook = if (info.kind in CONCEPT_KINDS) notation.lookOf(iri, rel) else null
+        val look = if (selectedLook?.iri == "${ns.core}Diagram") {
+            // Use the asserted View class as the heading badge for a diagram that is also a view.
+            val vf = conn.valueFactory
+            val subject = vf.createIRI(iri)
+            val rdfType = vf.createIRI(RDF_TYPE)
+            val view = vf.createIRI("${ns.core}View")
+            if (conn.hasStatement(subject, rdfType, view, false) &&
+                conn.hasStatement(subject, rdfType, vf.createIRI(selectedLook.iri), false)
+            ) notation.looks.look(view.stringValue(), relationship = false) else selectedLook
+        } else selectedLook
         val icon = look?.let { "<span class=\"h1-icon\">${it.iconHtml}</span>" } ?: ""
         val badge = look?.let { typeBadge(it, back) } ?: "<span class=\"type-badge\">${KIND_NAMES[info.kind]}</span>"
         val groupBadge = look?.group?.let { " <span class=\"group-badge\">${escapeHtml(it.label)}</span>" } ?: ""
@@ -1092,7 +1119,10 @@ $tabPanels"""
             " <a href=\"${escapeHtml(sparqlLink(back, "DESCRIBE <$iri>"))}\">Query in SPARQL</a>" else ""
         val source = group("Resource links", """
             <p class="iri"><span>${escapeHtml(iri)}</span><button class="copy" data-copy="${escapeHtml(iri)}" title="Copy the IRI">Copy</button></p>
-            <p class="meta-links"><a href="facts.ttl">facts.ttl</a>$describe</p>
+            <div class="meta-links">
+              <button type="button" class="btn" data-open-facts aria-haspopup="dialog" aria-controls="facts-preview">Preview Turtle</button>
+              <a href="facts.ttl">facts.ttl</a>$describe
+            </div>
         """.trimIndent(), open = !hasDiagram, id = "resource-links")
         return """
 <!DOCTYPE html>
@@ -1117,6 +1147,24 @@ ${PageLayout.TREE_PANEL}
     </div>
 $diagramHtml
 $tabsBlock
+    <dialog class="turtle-dialog" id="facts-preview" aria-labelledby="facts-preview-title">
+      <div class="turtle-dialog-content">
+        <div class="turtle-dialog-header">
+          <h2 id="facts-preview-title">Turtle facts</h2>
+          <span class="status" role="status" data-copy-status></span>
+          <button type="button" class="btn" data-copy-facts>Copy Turtle</button>
+          <button type="button" class="btn" data-facts-fullscreen>Full screen</button>
+          <form method="dialog"><button type="submit" class="btn">Close</button></form>
+        </div>
+        <div class="toolbar turtle-search">
+          <input type="search" aria-label="Search Turtle" placeholder="Find in Turtle…" autocomplete="off" autofocus>
+          <button type="button" class="btn" data-match-step="-1" disabled>Previous</button>
+          <button type="button" class="btn" data-match-step="1" disabled>Next</button>
+          <span class="status" role="status" data-match-status></span>
+        </div>
+        <pre class="code" tabindex="0" aria-label="Turtle source"><code>${escapeHtml(factsTurtle)}</code></pre>
+      </div>
+    </dialog>
 </main>
 </div>
 ${PageLayout.scripts(back, *(if (hasDiagram)

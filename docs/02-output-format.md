@@ -181,12 +181,14 @@ relationship's `rdf:reifies` names a triple term.
 ### Resource page sections
 
 Each `index.html` has the header and the model tree, a breadcrumb, and the resource's name with its type icon,
-type and group. The sections that apply to the resource follow. **Resource links** and **Properties** start
-collapsed on pages with a diagram.
+type and group. The heading uses the most specific asserted class according to `rdfs:subClassOf`. When the
+selected class is core `Diagram` and the resource also explicitly declares core `View`, the heading shows
+**View**. The input model's hierarchy takes precedence over the bundled ontology.
+**Resource links** and **Properties** start collapsed on pages with a diagram.
 
 | Section | Condition | Content |
 |---|---|---|
-| Resource links | always | Copy the resource's IRI, open `facts.ttl`, or run a SPARQL `DESCRIBE` for a concept or model |
+| Resource links | always | Copy the resource's IRI, open `facts.ttl`, or preview its syntax-highlighted Turtle with search, copy and full-screen controls. Concepts and models also link to a SPARQL `DESCRIBE`. |
 | Properties | the resource has properties | Searchable RDF and custom properties, with predicate links, type icons, and inline tables for parts |
 | Diagram | a view whose shapes have bounds | The diagram in its notation, as inline SVG, each shape with its fragment as `id` and linked to its concept's page, zoomed and panned in its viewport; a toolbar (presentation context, zoom, full screen, names on lines, the SVG to download); a legend of the types it shows, each pointing out its shapes; a link to `diagram.svg` |
 | Shapes | a view with shapes the diagram does not draw | A table of them, each row with the shape's fragment as `id` |

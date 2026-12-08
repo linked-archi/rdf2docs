@@ -575,7 +575,7 @@ class DiagramRenderer(
 }
 
 /**
- * Which of a concept's types it is drawn and listed as: the one its notation describes, among its specific types —
+ * Which of a concept's types it is drawn as: the one its notation describes, among its specific types —
  * not the core's generic classes — else one a loaded language knows, else its first. A concept is often typed
  * `arch:Element` and `am4:BusinessActor` both, and is drawn as a Business Actor.
  */
@@ -591,9 +591,11 @@ class TypeChooser(private val t: Triples, private val pack: NotationPack) {
 
     fun typeOf(iri: String, styles: NotationStyles): String? {
         val chosen = cache.getOrPut(iri) {
-            val types = candidates(iri)
-            types.firstOrNull { styles.describes(it) } ?: types.firstOrNull { pack.knows(it) } ?: types.firstOrNull() ?: none
+            preferred(candidates(iri), styles) ?: none
         }
         return chosen.takeIf { it != none }
     }
+
+    internal fun preferred(types: List<String>, styles: NotationStyles): String? =
+        types.firstOrNull { styles.describes(it) } ?: types.firstOrNull { pack.knows(it) } ?: types.firstOrNull()
 }

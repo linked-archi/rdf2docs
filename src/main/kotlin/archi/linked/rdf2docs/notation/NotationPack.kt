@@ -60,16 +60,7 @@ class NotationPack private constructor(val model: Model, val packIds: List<Strin
     }
 
     /** Direct `rdfs:subClassOf` parents of every class, for the notation lookup's inheritance step. */
-    val superClassMap: Map<String, List<String>> by lazy {
-        val map = HashMap<String, MutableList<String>>()
-        model.filter(null, iri(NS.RDFS + "subClassOf"), null).forEach { st ->
-            val s = st.subject as? IRI ?: return@forEach
-            val o = st.`object` as? IRI ?: return@forEach
-            val parents = map.getOrPut(s.stringValue()) { mutableListOf() }
-            if (o.stringValue() !in parents) parents.add(o.stringValue())
-        }
-        map
-    }
+    val superClassMap: Map<String, List<String>> by lazy { ClassHierarchy.directSuperClasses(model) }
 
     /** The published symbol of each decoration (`arch-vis:decorSymbol`). */
     val decorationSymbols: Map<String, String> by lazy { Notation.decorationSymbols(t) }
@@ -191,6 +182,17 @@ class NotationPack private constructor(val model: Model, val packIds: List<Strin
 object ClassHierarchy {
     /** The notation guide stops the walk at the roots every element and relationship class reaches. */
     val NOTATION_ROOTS = setOf(NS.ARCH + "Element", NS.ARCH + "QualifiedRelationship")
+
+    /** Named classes connected by `rdfs:subClassOf`, in any graph. */
+    fun directSuperClasses(model: Model): Map<String, List<String>> {
+        val parents = HashMap<String, MutableSet<String>>()
+        model.filter(null, iri(NS.RDFS + "subClassOf"), null).forEach { statement ->
+            val child = statement.subject as? IRI ?: return@forEach
+            val parent = statement.`object` as? IRI ?: return@forEach
+            parents.getOrPut(child.stringValue()) { linkedSetOf() }.add(parent.stringValue())
+        }
+        return parents.mapValues { (_, direct) -> direct.toList() }
+    }
 
     /** Superclasses of [classIri] breadth-first: by distance, then by IRI; not past a root in [stopAt]. */
     fun superClassesNearestFirst(classIri: String, map: Map<String, List<String>>, stopAt: Set<String> = NOTATION_ROOTS): List<String> {

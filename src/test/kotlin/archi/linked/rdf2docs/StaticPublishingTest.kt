@@ -154,6 +154,19 @@ class StaticPublishingTest {
     }
 
     @Test
+    fun `the Turtle preview embeds the same source as the facts download`() {
+        val path = "model/shop/view/main"
+        val page = page(path)
+        assertTrue("aria-controls=\"facts-preview\"" in page)
+        assertTrue("<dialog class=\"turtle-dialog\" id=\"facts-preview\"" in page)
+        assertTrue("data-facts-fullscreen>Full screen</button>" in page)
+        val escaped = page.substringAfter("""aria-label="Turtle source"><code>""").substringBefore("</code></pre>")
+        val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(org.xml.sax.InputSource(StringReader("<code>$escaped</code>")))
+        assertEquals(File(html, "$path/facts.ttl").readText(), document.documentElement.textContent)
+    }
+
+    @Test
     fun `an element's page says where it came from, through its graph`() {
         val web = page("model/shop/element/web")
         assertTrue(">Provenance</button>" in web)

@@ -221,6 +221,70 @@ class NotationTest {
     }
 
     @Test
+    fun `view headings use View for the two core classes and keep more specific model classes`() {
+        val repo = StaticPublishingTest.repositoryOf(
+            """
+            @prefix arch: <https://meta.linked.archi/core#> .
+            @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+            @prefix v: <https://example.org/view-types#> .
+            @base <https://example.org/la/> .
+
+            <schema> {
+                v:View rdfs:subClassOf v:AbstractView .
+                v:AbstractView rdfs:subClassOf v:Diagram .
+                v:AbstractReport rdfs:subClassOf arch:Diagram .
+                v:JourneyMap rdfs:subClassOf v:AbstractReport ; rdfs:label "Journey map" .
+            }
+            <model> {
+                <custom-view> a v:Diagram, v:View .
+                <specialized-view> a v:JourneyMap .
+                <specialized-diagram> a v:JourneyMap, arch:View, arch:Diagram .
+                <diagram-view> a arch:View, arch:Diagram .
+                <core-diagram> a arch:Diagram .
+                <core-view> a arch:View .
+            }
+            """.trimIndent(),
+        )
+        try {
+            val html = File(out, "view-types").also { it.mkdirs() }
+            val generated = HtmlPageGenerator.generate(repo, StaticPublishingTest.BASE, html, StaticPublishingTest.NS)
+            assertEquals(6, generated.pagesByKind[HtmlPageGenerator.ResourceKind.VIEW])
+            fun assertBadge(page: String, uri: String, label: String) {
+                val heading = File(html, "$page/index.html").readText().substringAfter("<h1>").substringBefore("</h1>")
+                assertTrue("""<a class="type-badge" href="$uri"""" in heading && "$label</a>" in heading, heading)
+            }
+            assertBadge("custom-view", "https://example.org/view-types#View", "View")
+            assertBadge("specialized-view", "https://example.org/view-types#JourneyMap", "Journey map")
+            assertBadge("specialized-diagram", "https://example.org/view-types#JourneyMap", "Journey map")
+            assertBadge("diagram-view", "https://meta.linked.archi/core#View", "View")
+            assertBadge("core-diagram", "https://meta.linked.archi/core#Diagram", "Diagram")
+            assertBadge("core-view", "https://meta.linked.archi/core#View", "View")
+
+            val types = File(html, "diagram-view/index.html").readText().substringAfter("id=\"properties\"").substringBefore("</tr>")
+            val diagram = types.indexOf("href=\"https://meta.linked.archi/core#Diagram\"")
+            val view = types.indexOf("href=\"https://meta.linked.archi/core#View\"")
+            assertTrue(diagram >= 0 && view > diagram, types)
+        } finally { repo.shutDown() }
+    }
+
+    @Test
+    fun `an input subclass declaration takes precedence over the bundled relation`() {
+        val repo = StaticPublishingTest.repositoryOf(
+            """
+            @prefix arch: <https://meta.linked.archi/core#> .
+            @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+            @base <https://example.org/la/> .
+            arch:View rdfs:subClassOf arch:Diagram .
+            <special-view> a arch:Diagram, arch:View .
+            """.trimIndent(),
+        )
+        try {
+            val listedType = repo.connection.use { NotationSupport(it, out, null).typeOf(StaticPublishingTest.BASE + "special-view") }
+            assertEquals("https://meta.linked.archi/core#View", listedType)
+        } finally { repo.shutDown() }
+    }
+
+    @Test
     fun `the model tree's data has each model's views, elements, relationships and folders`() {
         val repo = StaticPublishingTest.repositoryOf(StaticPublishingTest.GRAPH)
         try {

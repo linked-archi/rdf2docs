@@ -212,14 +212,151 @@
   }
 
   // ── Copy ──
+  async function copyText(text, container) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) { /* try the selection-based clipboard API */ }
+    var focused = document.activeElement;
+    var field = document.createElement('textarea');
+    field.value = text;
+    field.className = 'copy-buffer';
+    field.readOnly = true;
+    container.appendChild(field);
+    field.select();
+    try { return document.execCommand('copy'); }
+    catch (e) { return false; }
+    finally {
+      field.remove();
+      if (focused) focused.focus({ preventScroll: true });
+    }
+  }
+
   function initCopy() {
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', async function (e) {
       var b = e.target.closest('button.copy');
       if (!b) return;
       var text = b.getAttribute('data-copy') || '';
-      var done = function () { var t = b.textContent; b.textContent = '✓'; setTimeout(function () { b.textContent = t; }, 900); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
-      else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (x) { /* nothing */ } ta.remove(); }
+      if (await copyText(text, document.body) && b.textContent !== '✓') {
+        var label = b.textContent;
+        b.textContent = '✓';
+        setTimeout(function () { b.textContent = label; }, 900);
+      }
+    });
+  }
+
+  // ── The resource's Turtle preview ──────────────────────────────────────
+  function initFactsPreview() {
+    var opener = document.querySelector('[data-open-facts]');
+    if (!opener) return;
+    var dialog = document.getElementById(opener.getAttribute('aria-controls'));
+    var content = dialog.querySelector('.turtle-dialog-content');
+    var pane = dialog.querySelector('pre');
+    var code = dialog.querySelector('code');
+    var text = code.textContent;
+    var input = dialog.querySelector('input[type=search]');
+    var steps = dialog.querySelectorAll('[data-match-step]');
+    var status = dialog.querySelector('[data-match-status]');
+    var copyStatus = dialog.querySelector('[data-copy-status]');
+    var fullButton = dialog.querySelector('[data-facts-fullscreen]');
+    var query = null, matches = [], active = -1, timer;
+
+    function isExpanded() {
+      return document.fullscreenElement === content || dialog.classList.contains('turtle-dialog-expanded');
+    }
+    function updateFullscreenButton() {
+      fullButton.textContent = isExpanded() ? 'Exit full screen' : 'Full screen';
+    }
+    async function exitFullscreen() {
+      dialog.classList.remove('turtle-dialog-expanded');
+      if (document.fullscreenElement === content) await document.exitFullscreen().catch(function () {});
+      updateFullscreenButton();
+    }
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    fullButton.addEventListener('click', async function () {
+      if (isExpanded()) {
+        exitFullscreen();
+        return;
+      }
+      if (document.fullscreenEnabled && content.requestFullscreen) {
+        try {
+          await content.requestFullscreen();
+          if (!dialog.open) exitFullscreen();
+          return;
+        } catch (e) { /* expand within the window */ }
+      }
+      if (dialog.open) {
+        dialog.classList.add('turtle-dialog-expanded');
+        updateFullscreenButton();
+      }
+    });
+
+    function selectMatch(index) {
+      if (!matches.length) return;
+      if (active >= 0) matches[active].classList.remove('current');
+      active = (index + matches.length) % matches.length;
+      var match = matches[active];
+      match.classList.add('current');
+      var bounds = match.getBoundingClientRect();
+      var top = pane.getBoundingClientRect().top + pane.clientTop;
+      var bottom = top + pane.clientHeight;
+      if (bounds.top < top) pane.scrollTop += bounds.top - top;
+      else if (bounds.bottom > bottom) pane.scrollTop += bounds.bottom - bottom;
+      status.textContent = (active + 1) + ' of ' + matches.length;
+    }
+    function search() {
+      clearTimeout(timer);
+      var term = input.value.trim();
+      if (term === query) return false;
+      query = term;
+      var match = query ? new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+      code.innerHTML = highlight(text, match);
+      matches = code.querySelectorAll('mark');
+      active = -1;
+      steps.forEach(function (b) { b.disabled = matches.length < 2; });
+      status.textContent = query && !matches.length ? 'No matches' : '';
+      selectMatch(0);
+      return true;
+    }
+
+    opener.addEventListener('click', function () {
+      if (dialog.open) return;
+      dialog.showModal();
+      copyStatus.textContent = '';
+      search();
+      input.select();
+    });
+    dialog.addEventListener('close', async function () {
+      clearTimeout(timer);
+      await exitFullscreen();
+      if (!dialog.open) opener.focus({ preventScroll: true });
+    });
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(search, 120);
+    });
+    dialog.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (isExpanded()) exitFullscreen();
+        else dialog.close();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        input.focus();
+        input.select();
+      } else if (e.key === 'Enter' && e.target === input) {
+        e.preventDefault();
+        if (!search()) selectMatch(active + (e.shiftKey ? -1 : 1));
+      }
+    });
+    steps.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!search()) selectMatch(active + Number(b.dataset.matchStep));
+      });
+    });
+    dialog.querySelector('[data-copy-facts]').addEventListener('click', async function () {
+      copyStatus.textContent = await copyText(text, content) ? 'Copied' : 'Could not copy. Select the Turtle text to copy it.';
     });
   }
 
@@ -293,6 +430,7 @@
     initFilters();
     initGroupButtons();
     initCopy();
+    initFactsPreview();
     initSeg();
     initChips();
     openFolderFromHash();
@@ -302,30 +440,52 @@
   var TOKENS = /(#[^\n]*)|(<[^<>"{}|^`\\\s]*>)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(@[a-zA-Z]+(?:-[a-zA-Z0-9]+)*|\^\^)|([?$][A-Za-z_]\w*)|\b(PREFIX|BASE|SELECT|CONSTRUCT|DESCRIBE|ASK|WHERE|FILTER|OPTIONAL|UNION|GRAPH|DISTINCT|REDUCED|ORDER|BY|GROUP|LIMIT|OFFSET|COUNT|SUM|MIN|MAX|AVG|SAMPLE|GROUP_CONCAT|AS|BIND|VALUES|NOT|EXISTS|MINUS|SERVICE|FROM|NAMED|HAVING|DESC|ASC|STR|LANG|REGEX|CONTAINS|STRSTARTS|COALESCE|IF|BOUND|ISIRI|ISLITERAL|true|false|a)\b|((?:[A-Za-z][\w.-]*)?:(?:[\w-](?:[\w.-]*[\w-])?)?)|(-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)/g;
   var CLASSES = [null, 'tok-com', 'tok-iri', 'tok-lit', 'tok-lang', 'tok-var', 'tok-kw', 'tok-pn', 'tok-num'];
   function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  /** The text as highlighted HTML; [mark], a global regular expression, marks what it matches in each token. */
+  /** Highlight syntax and wrap each match of a global expression, even across token boundaries. */
   function highlight(text, mark) {
-    var out = '', last = 0, m;
-    function plain(s) {
-      if (!mark || !s) return escapeHtml(s);
-      var r = '', at = 0, x;
-      mark.lastIndex = 0;
-      while ((x = mark.exec(s)) !== null) {
-        if (x[0] === '') { mark.lastIndex++; continue; }
-        r += escapeHtml(s.slice(at, x.index)) + '<mark>' + escapeHtml(x[0]) + '</mark>';
-        at = x.index + x[0].length;
+    var out = '', last = 0, token, match;
+    function advanceMatch() {
+      if (!mark) return;
+      do {
+        match = mark.exec(text);
+        if (!match || match[0]) return;
+        mark.lastIndex++;
+      } while (true);
+    }
+    function appendText(from, to, cls) {
+      if (from >= to) return;
+      var html = escapeHtml(text.slice(from, to));
+      out += cls ? '<span class="' + cls + '">' + html + '</span>' : html;
+    }
+    function appendToken(from, to, cls) {
+      while (from < to && match && match.index < to) {
+        if (from <= match.index) {
+          appendText(from, match.index, cls);
+          out += '<mark>';
+          from = match.index;
+        }
+        var end = match.index + match[0].length;
+        var stop = Math.min(end, to);
+        appendText(from, stop, cls);
+        from = stop;
+        if (stop === end) {
+          out += '</mark>';
+          advanceMatch();
+        }
       }
-      return r + escapeHtml(s.slice(at));
+      appendText(from, to, cls);
     }
+    if (mark) mark.lastIndex = 0;
+    advanceMatch();
     TOKENS.lastIndex = 0;
-    while ((m = TOKENS.exec(text)) !== null) {
-      if (m[0] === '') { TOKENS.lastIndex++; continue; }
-      out += plain(text.slice(last, m.index));
+    while ((token = TOKENS.exec(text)) !== null) {
+      appendToken(last, token.index);
       var cls = null;
-      for (var i = 1; i < CLASSES.length; i++) if (m[i] !== undefined) { cls = CLASSES[i]; break; }
-      out += cls ? '<span class="' + cls + '">' + plain(m[0]) + '</span>' : plain(m[0]);
-      last = m.index + m[0].length;
+      for (var i = 1; i < CLASSES.length; i++) if (token[i] !== undefined) { cls = CLASSES[i]; break; }
+      last = token.index + token[0].length;
+      appendToken(token.index, last, cls);
     }
-    return out + plain(text.slice(last));
+    appendToken(last, text.length);
+    return out;
   }
 
   window.rdf2docs = { initSortable: initSortable, highlight: highlight, escapeHtml: escapeHtml, applyFilter: applyFilter,

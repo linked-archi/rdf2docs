@@ -7,6 +7,7 @@ import archi.linked.rdf2docs.notation.NotationPack
 import archi.linked.rdf2docs.notation.NotationStyles
 import archi.linked.rdf2docs.notation.Published
 import archi.linked.rdf2docs.notation.Shapes
+import archi.linked.rdf2docs.notation.Triples
 import archi.linked.rdf2docs.notation.TypeGroup
 import archi.linked.rdf2docs.notation.localName
 import archi.linked.rdf2docs.notation.xml
@@ -117,7 +118,7 @@ data class TypeLook(
  * figure); else its glyph (`arch-vis:iconSymbol`) alone; else none. A relationship without a picture is its whole
  * line, drawn from its notation ([Shapes.relationshipIconDataUri]). A view has the tree's mark for one, ▦.
  */
-class TypeLooks(private val pack: NotationPack, private val styles: NotationStyles) {
+class TypeLooks(private val pack: NotationPack, private val styles: NotationStyles, private val model: Triples? = null) {
     private val looks = ConcurrentHashMap<String, TypeLook>()
 
     fun look(typeIri: String, relationship: Boolean): TypeLook =
@@ -134,7 +135,7 @@ class TypeLooks(private val pack: NotationPack, private val styles: NotationStyl
     private fun published(iri: String?) = iri?.trim()?.takeIf { (it.startsWith("https://") || it.startsWith("http://")) && Published.serves(it) }
 
     private fun build(typeIri: String, relationship: Boolean): TypeLook {
-        val label = pack.typeLabel(typeIri) ?: localName(typeIri)
+        val label = model?.takeIf { it.hasLabel(typeIri) }?.labelOf(typeIri) ?: pack.typeLabel(typeIri) ?: localName(typeIri)
         val picture = published(styles.pictureFor(typeIri))
         val title = xml(label)
         if (relationship) {
