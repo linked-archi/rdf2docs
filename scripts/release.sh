@@ -76,7 +76,9 @@
 #       curl -fsS "$RUNS?head_sha=$(git rev-parse HEAD)&per_page=1" | grep -E '"(status|conclusion)"'
 #       git push origin "v$V"
 set -euo pipefail
-cd "$(dirname "$0")/.."
+# This file, by its absolute path, taken before the directory changes: it may be started from any folder.
+case $0 in /*) SELF=$0 ;; *) SELF=$PWD/$0 ;; esac
+cd "$(dirname "$SELF")/.."
 
 BRANCH=main
 # The files that name the release: the jar, the image's tags, the examples. Not CHANGELOG.md: its versions are
@@ -89,7 +91,7 @@ CI_TIMEOUT=1800  # seconds to wait for it
 
 # The comments above without their marks: all of them for --help, the usage alone when the version is missing.
 usage() {
-  awk -v all="${1:-}" 'NR > 1 { if (!/^#/ || (all == "" && /^# ── By hand/)) exit; sub(/^# ?/, ""); print }' "$0"
+  awk -v all="${1:-}" 'NR > 1 { if (!/^#/ || (all == "" && /^# ── By hand/)) exit; sub(/^# ?/, ""); print }' "$SELF"
 }
 die() { echo "release: $*" >&2; exit 1; }
 step() { echo "▸ $*"; }
