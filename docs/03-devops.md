@@ -209,11 +209,16 @@ run it, without Chrome's sandbox; where there is neither, those two tests are sk
 `src/main/resources/notation/` holds the languages the diagrams, icons and graph are drawn with — their Turtle
 files, laid out as `https://meta.linked.archi/` is published, with `packs.txt` listing each language's files. The
 built-in renderer and the icons read all of it; la-gram's renderer reads the languages the kernel does not bundle,
-and asks meta.linked.archi for nothing more of them. It is a copy of linked-archi-meta's files; refresh it from a
-checkout of it rather than editing it:
+and asks meta.linked.archi for nothing more of them. It is a copy of Linked.Archi Meta's files; refresh it rather
+than editing it, from the tree [meta-index](https://github.com/linked-archi/meta-index) assembles out of Meta's
+module repositories, with every file at its published path. With the repositories its `module-layout.json` names
+checked out beside meta-index, and its `.venv` set up as its README says, from rdf2docs:
 
 ```bash
-scripts/sync-notation.sh /path/to/linked-archi-meta
+T=$(mktemp -d)
+(cd /path/to/meta-index && .venv/bin/python build.py lock "$T/site.lock.json" \
+  && .venv/bin/python build.py prepare "$T/site.lock.json" "$T/meta")
+scripts/sync-notation.sh "$T/meta/tree"
 ```
 
 For each language it copies the manifest, the ontology, the notation, the presentation contexts and the taxonomy;

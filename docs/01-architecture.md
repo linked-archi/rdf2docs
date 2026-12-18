@@ -200,7 +200,8 @@ The **notation pack** is the languages' Turtle files, in `src/main/resources/not
 `https://meta.linked.archi/` is published: for each language its manifest, ontology, notation, presentation
 contexts and taxonomy. A run loads the core and the languages the model's IRIs are in, the model's own
 metamodels first. la-gram's renderer takes from it the languages the kernel does not bundle. `scripts/sync-notation.sh`
-refreshes the pack from linked-archi-meta.
+refreshes the pack from Linked.Archi Meta, as meta-index assembles it
+([the notation pack](03-devops.md#the-notation-pack)).
 
 **The notation's pictures are meta.linked.archi's.** A glyph (`arch-vis:iconSymbol`), a type's picture
 (`arch:prefVisNotation`) and a decoration's symbol (`arch-vis:decorSymbol`) are IRIs under

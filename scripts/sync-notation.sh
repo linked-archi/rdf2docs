@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Refreshes the notation pack the generator draws with (src/main/resources/notation/) from linked-archi-meta.
+# Refreshes the notation pack the generator draws with (src/main/resources/notation/) from Linked.Archi Meta: a tree
+# that meta-index (https://github.com/linked-archi/meta-index) assembles from Meta's module repositories, with every
+# file at its published path. docs/03-devops.md has the commands.
 #
 # The pack is laid out as https://meta.linked.archi/ is published, one folder per language. Each language brings what
 # drawing it needs and nothing else: its manifest (the notation set and the presentation contexts it names), its
@@ -7,11 +9,18 @@
 # taxonomy (the groups the lists are sorted into). No icons: the pages show the notation's icons, glyphs and
 # decoration symbols where meta.linked.archi publishes them, at their IRIs.
 #
-# Usage: scripts/sync-notation.sh [path/to/linked-archi-meta]
+# Usage: scripts/sync-notation.sh path/to/tree   (or META_DIR=path/to/tree)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-META="${1:-${META_DIR:-../../../linked-archi-meta}}"
-[ -d "$META/modelingLanguages" ] || { echo "linked-archi-meta not found at $META" >&2; exit 1; }
+META="${1:-${META_DIR:-}}"
+if [ -z "$META" ]; then
+  echo "Usage: scripts/sync-notation.sh path/to/tree, a tree meta-index assembles (docs/03-devops.md)" >&2
+  exit 1
+fi
+if [ ! -d "$META/core" ] || [ ! -d "$META/modelingLanguages" ]; then
+  echo "No Meta tree at $META: core/ or modelingLanguages/ is missing" >&2
+  exit 1
+fi
 OUT=src/main/resources/notation
 rm -rf "$OUT"
 mkdir -p "$OUT"
