@@ -1,7 +1,7 @@
 # Current State
 
-This page describes the state of `rdf2docs` after validating the issues recorded in
-[`todo/UPSTREAM-ISSUES.md`](../todo/UPSTREAM-ISSUES.md). It distinguishes current behavior from
+This page describes the state of `rdf2docs` after validating the issues reported against it
+([Validated issue status](#validated-issue-status)). It distinguishes current behavior from
 legacy converter behavior and records what has been implemented, verified, and left open.
 
 **Status date:** 2026-11-25; la-gram's renderer, the container image's Chromium and the faster subject scan,
@@ -237,17 +237,13 @@ converters. The current status is:
 | 6. RDF4J versions are split | Confirmed, but there were four versions rather than two; `rdf2docs` is now aligned with the current converter monorepo |
 | 7. AI context is too large | Confirmed; fixed by per-model partitioning and a stable index |
 
-See [`todo/UPSTREAM-ISSUES.md`](../todo/UPSTREAM-ISSUES.md) for the evidence and corrections behind
-each conclusion.
-
 ## Remaining limitations and open work
 
 ### Converter parts with IRIs
 
 Resolved on 2026-11-19, with the converters' DD-41 change. Pages are chosen by type, so a part gets none and
 is shown on its owner's page, and a property pair with an IRI is on the *Properties* tab again. ArchiSurance
-gives 326 pages, the 325 it gave before the converters named their parts plus its former model IRI's page;
-see [`todo/CONVERTER-PART-IRIS.md`](../todo/CONVERTER-PART-IRIS.md).
+gives 326 pages, the 325 it gave before the converters named their parts plus its former model IRI's page.
 
 ### SHACL result truncation
 
@@ -427,5 +423,4 @@ Use these files when behavior and documentation disagree:
 | la-gram's renderer: the run | `src/main/kotlin/archi/linked/rdf2docs/LaGramRenderer.kt` |
 | la-gram's renderer: the page | `scripts/la-gram-renderer/renderer.ts`, built into `src/main/resources/lagram/` by `scripts/la-gram-renderer/build.sh` |
 | The container image | `Dockerfile`, `docker/rdf2docs` |
-| Detailed issue evidence | `todo/UPSTREAM-ISSUES.md` |
 | User-facing output contracts | `docs/02-output-format.md` |
