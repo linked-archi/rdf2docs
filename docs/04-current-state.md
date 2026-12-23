@@ -5,9 +5,10 @@ This page describes the state of `rdf2docs` after validating the issues reported
 legacy converter behavior and records what has been implemented, verified, and left open.
 
 **Status date:** 2026-11-25; la-gram's renderer, the container image's Chromium and the faster subject scan,
-2026-12-05  
-**Application version:** `0.1.1`, released on 2026-12-03  
-**Implementation status:** the 2026-12-05 changes are unreleased
+2026-12-05; a metamodel of your own (`--metamodels`) and a descriptor based on another (`arch-vis:basedOn`),
+2026-12-23  
+**Application version:** `0.4.0`, released on 2026-12-23  
+**Implementation status:** the 2026-12-23 changes are released in `0.4.0`
 
 ## Summary
 
@@ -24,6 +25,8 @@ legacy converter behavior and records what has been implemented, verified, and l
 - shows the model tree on the left of the index and every resource's page, built as la-gram's Model Explorer is,
   and the *Models* and *Folders* menus in every page's header;
 - shows the notation's icons, glyphs and pictures where meta.linked.archi publishes them: none is copied;
+- documents a model on a metamodel it does not carry, such as one that is not published, from the metamodel's files
+  given as a folder (`--metamodels`), whose icons it copies into the site;
 - shows each concept with its type's icon, lists by folder or by type in collapsible, sortable, filterable groups;
 - writes a graph page drawn by D3 or Cytoscape.js, a SPARQL page that runs Oxigraph in the browser, an RDF page
   showing the model's TriG by named graph, and `model.trig`; every page works served or opened from disk;
@@ -36,8 +39,8 @@ legacy converter behavior and records what has been implemented, verified, and l
   image has;
 - ignores `bin/`, which is generated IDE output rather than source.
 
-The last release is `0.1.1`. la-gram's renderer, the image's Chromium and the faster subject scan are
-unreleased.
+The last release is `0.4.0`, which brought a metamodel of your own (`--metamodels`) and a descriptor based on another
+(`arch-vis:basedOn`).
 
 ## Build and runtime baseline
 
@@ -318,9 +321,44 @@ Recorded 2026-12-05:
 - **The renderer is a build of la-gram's packages**, kept in the jar: a new la-gram-canvas or kernel reaches the
   drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)).
 
+Recorded 2026-12-23:
+
+- **A line's end is drawn with the canvas's own geometry**, not core-vis's published symbol. la-gram-canvas 0.6.0
+  draws an end with its own shape until it has loaded the published symbol, then draws it again, and each drawing
+  for a page is made with a new canvas, gone before the symbol has loaded. la-gram's long-lived canvas shows the
+  published symbol, whose line is a little thicker and whose tip a little longer. It needs the canvas to keep the
+  symbols it has loaded for every drawing, or to take them as an option.
+
+### A metamodel of your own
+
+Recorded 2026-12-23:
+
+- **la-gram's renderer does not read a descriptor's `arch-vis:basedOn` yet.** It is built on la-gram-canvas 0.6.0
+  with kernel 0.1.8, and the kernel reads it on descriptors from 0.1.9; a style's `basedOn` it reads already. So
+  la-gram's renderer draws a type whose descriptor is based on another, as an extension of ArchiMate writes one, with
+  its own descriptor's values only: its label and glyph, on a white box with a black line. The built-in renderer, the
+  icons and the lists have the whole look. Until the renderer is built on a la-gram-canvas release with a later
+  kernel, `--renderer built-in` draws such a type as la-gram itself does. la-gram's canvas also draws a node's own
+  icon (an `arch-vis:iconSymbol` in the node's style) only when the node's type is drawn with a glyph, or when the
+  node's style also names a rendering mode such as `arch-vis:ShapeWithBadge`. So on such a type whose descriptor has
+  no glyph of its own, it draws the node's own icon only with that rendering mode; the built-in renderer draws it
+  either way.
+- **la-gram's renderer loads the metamodels the model declares.** A folder's metamodel whose types the model uses
+  but does not declare reaches the pages and the built-in renderer, but not la-gram's drawings, as for the languages
+  in the jar. A model should declare its metamodels, and a model on an extension the language it extends as well.
+- **A published metamodel the jar does not carry** is given as a folder too. The pages and the built-in renderer do
+  not fetch a metamodel from its IRIs. la-gram's renderer, as la-gram does, asks the network for a declared
+  metamodel that no folder, the kernel's assets or the notation pack has, and draws with what it gets. Giving it as
+  a folder keeps the drawings off the network and completes the pages.
+- **A model's own classes**, kept in its graph with no manifest, have their names and parents from the model, and
+  no notation.
+- **A type's group** is the taxonomy concept that has the type as `skos:narrower`, else its nearest superclass's
+  group. A taxonomy that links a class to its concept only by `rdfs:seeAlso` does not place it, so the class takes
+  its parent's group, as Linked.Archi Meta's Cloud Platform example's types take ArchiMate's.
+
 ### Version and release state
 
-The version is `0.1.1`, in `gradle.properties`, released on 2026-12-03. A release is a tag `v<version>`
+The version is `0.4.0`, in `gradle.properties`, released on 2026-12-23. A release is a tag `v<version>`
 pushed to [github.com/linked-archi/rdf2docs](https://github.com/linked-archi/rdf2docs): the release workflow
 builds the jar at the tag's version, attaches it to a GitHub release, pushes the image
 `ghcr.io/linked-archi/rdf2docs` and publishes the demo site ([Build and DevOps](03-devops.md)). The demo site and
@@ -404,6 +442,44 @@ The la-gram renderer work of 2026-12-05 was verified with:
    warning; VIO Group, the BPMN, UML and ArchiMate samples without one; as root and as another user;
 4. the notation pack refreshed from linked-archi-meta: the six samples' sites unchanged with either renderer.
 
+The work of 2026-12-23 on a metamodel of your own was verified with:
+
+1. `NotationBasedOnTest`, the cases of the kernel's `notation-based-on.test.ts`: a descriptor based on another, its
+   values taken one by one with the nearest first, the active set's descriptor standing in for the one named, a ring
+   of descriptors, one based on a descriptor that is not loaded, a relationship's look, the picture, the glyph's
+   place, a shape taken whole, other figures and label expressions: 18 tests;
+2. `CustomMetamodelTest`, which runs `generate` on a short model and its metamodel's folder, adapted from
+   Linked.Archi Meta's Cloud Platform example, in `src/test/resources/custom-metamodel/`: the folder read and the
+   model in it left out; the types' names and groups; the tree with nothing unclassified; the icons copied and linked
+   relative to each page; no `src` or `href` under the metamodel's address on any page; the *Presentation* list with
+   the metamodel's two contexts, each drawn with its notation set; the warning without the folder; exit code 2 for a
+   folder that cannot be used; a drawing's links to a folder's images turned into the site's copies, and an image the
+   folder lacks left out, however its address is spelled, with other links kept; a run into an earlier site copying
+   the images again, without following a symbolic link; a copy of the folder without one glyph, with a taxonomy file
+   named with two dots, an image named as ArchiMate's glyph, two own icons (one of them missing), a picture at the
+   top left in a file whose extension is in capitals, four missing pictures whose addresses are spelled as a browser
+   also reads them, and colours that are `url(…)` of another document, written plainly or with a CSS escape, drawn by
+   each renderer with the metamodel in its files and joined into one file: the picture in every drawing, the first
+   included, nothing the folder lacks asked for, and the addresses not shown listed once; and, where Chrome or
+   Chromium is found, la-gram's renderer drawing the view with the folder's labels and the site's copy of its glyph:
+   19 tests;
+3. `MetamodelFoldersTest`: an extension's manifest not chosen for a model that uses only the language it extends,
+   from one folder or from two; a declared manifest not bringing in another of its namespace; backups and compressed
+   files left out and a file's format told by its last extension; symbolic links left out with a warning; SVGs that
+   could run a script left out with a warning, among them one with a style sheet instruction in its DOCTYPE and one
+   with XSLT, and well-formed ones kept; a metamodel kept in one file claiming its base; an address under a folder's
+   metamodel matched as a browser and a server read it, in eighteen spellings, doubled slashes and an ideographic
+   full stop among them, and a host written as an IPv4 address in seven, a part with a sign read as a name; an
+   address the reading cannot take, such as a host too long for IDN, not stopping the run; a folder given twice
+   refused, and two folders with one document named by the IRI as written; a folder inside another folder given
+   refused, the first of several named in the order given, one beside it read, and a mistyped path or a file inside a
+   folder given reported for what it is: 9 tests;
+4. `MainCommandTest`: `generate --help` and `generate --version` exiting with 0: 2 tests;
+5. `NotationTest`, one test more: a colour that is `url(…)` of another document, or has a backslash, not drawn, also
+   when a long run of spaces follows `url(` or a no-break space stands before its `#`, and a `url(#…)` of the
+   drawing's own definitions, quoted or not, drawn;
+6. the 45 tests there were before: 94 in all, under JDK 25.
+
 ## Sources of truth
 
 Use these files when behavior and documentation disagree:
@@ -422,5 +498,6 @@ Use these files when behavior and documentation disagree:
 | The diagram's zoom and pan | `src/main/resources/site/js/diagram.js` |
 | la-gram's renderer: the run | `src/main/kotlin/archi/linked/rdf2docs/LaGramRenderer.kt` |
 | la-gram's renderer: the page | `scripts/la-gram-renderer/renderer.ts`, built into `src/main/resources/lagram/` by `scripts/la-gram-renderer/build.sh` |
+| A metamodel of your own (`--metamodels`) | `src/main/kotlin/archi/linked/rdf2docs/notation/MetamodelFolders.kt`, `SiteAssets.kt` (`SiteIcons`) |
 | The container image | `Dockerfile`, `docker/rdf2docs` |
 | User-facing output contracts | `docs/02-output-format.md` |

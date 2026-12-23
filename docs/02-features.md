@@ -9,7 +9,7 @@ the ArchiMate or BPMN converters. It expects the following RDF patterns:
 |---|---|---|
 | `?s rdf:type ?t` where `?s` starts with `--base` | Identifies resources, and which kind of page each gets ([the rules](02-output-format.md#which-resources-get-a-page)) | yes |
 | `?s skos:prefLabel ?label` | Display name; else `schema:name`, `rdfs:label` or `dcterms:title`; a relationship with none is named by its ends | recommended |
-| `?model arch:modelConformsToMetamodel ?mm`, `?s rdf:type ?t` with `?t` a Linked.Archi language's | The notation the diagrams, icons and graph are drawn with | recommended |
+| `?model arch:modelConformsToMetamodel ?mm`, `?s rdf:type ?t` with `?t` a Linked.Archi language's, or a type of a metamodel given with `--metamodels` | The notation the diagrams, icons and graph are drawn with | recommended |
 | `?node archvis:style ?st . ?st archvis:fillColor …` | A shape's own look in a view; with `arch:inPresentationContext`, for one audience | optional |
 | `?s arch:inModel ?model` and `?model vann:preferredNamespaceUri ?ns` | The model a resource belongs to, which partitions the AI context | recommended |
 | `?s a arch:Folder ; schema:name ?n ; schema:itemListElement ?li` | The model tree's and the index's folders | recommended |
@@ -109,15 +109,17 @@ written to `diagram.svg` as well. Requires `archvis:bounds-*` on nodes and `arch
 `archvis:target` on links. Each shape has its fragment as `id`, so `{view}#node-{id}` opens the page at the
 node. A view without geometry lists its shapes in a table instead, each row with the same `id`.
 
-The views are drawn by la-gram's own renderer, as la-gram draws them, in headless Chrome or Chromium; without
-one, or with `--renderer built-in`, by rdf2docs' port of la-gram's notation ([Drawing the
-views](01-architecture.md#drawing-the-views)). Each element is drawn in its language's notation — its shape, fill,
-line, glyph and label placement — with its own look in the view over it; each line in its notation's line style and
-end decorations, docked on the outlines drawn; nested shapes inside their containers. The languages are ArchiMate
-3.2 and 4, BPMN, BPMN Lite, C4, UML, LeanIX, Backstage and Basic; a run needs no network to draw them, since the
-kernel bundles some and the notation pack holds the others. A view's page switches between its language's
-presentation contexts, zooms with the wheel or a pinch and pans by dragging, shows the names on the lines, and points out the shapes of a type from
-its legend; clicking a shape opens its concept's page. See [The diagram](02-output-format.md#the-diagram).
+The views are drawn by la-gram's own renderer, as la-gram draws them, in headless Chrome or Chromium; without one,
+or with `--renderer built-in`, by rdf2docs' port of la-gram's notation
+([Drawing the views](01-architecture.md#drawing-the-views)). Each element is drawn in its language's notation — its
+shape, fill, line, glyph and label placement — with its own look in the view over it; each line in its notation's
+line style and end decorations, docked on the outlines drawn; nested shapes inside their containers. The languages
+are ArchiMate 3.2 and 4, BPMN, BPMN Lite, C4, UML, LeanIX, Backstage and Basic; a run needs no network to draw
+them, since the kernel bundles some and the notation pack holds the others. A metamodel the jar does not carry is
+drawn from its files, given as a folder ([7. A Metamodel of Your Own](#7-a-metamodel-of-your-own)). A view's page
+switches between its language's presentation contexts, zooms with the wheel or a pinch and pans by dragging, shows
+the names on the lines, and points out the shapes of a type from its legend; clicking a shape opens its concept's
+page. See [The diagram](02-output-format.md#the-diagram).
 
 ### 5. Graph
 `graph.html` draws the views, elements and relationships with D3 — its forces on sliders — or with
@@ -129,6 +131,17 @@ node to a depth or whole. See [`graph.html`](02-output-format.md#graphhtml).
 pages and downloaded as CSV, TSV, JSON or Turtle. `rdf.html` shows the model as TriG, a section per named graph,
 chosen by graph and searched. `model.trig` is the whole graph. See
 [`sparql.html`](02-output-format.md#sparqlhtml) and [`rdf.html`](02-output-format.md#rdfhtml).
+
+### 7. A Metamodel of Your Own
+A model on a metamodel that rdf2docs does not carry, such as one that is not published, is documented with the
+metamodel's files given as a folder: `--metamodels <folder>`, once for each folder. rdf2docs reads the folder as
+la-gram reads one given to *Upload metamodel or asset files…*. The pages, the tree and the graph then show the
+metamodel's type names, groups and icons, a view's page offers its presentation contexts, and the views are drawn
+in its notation. The built-in renderer draws a type whose descriptor is based on a published language's type as
+that type is; la-gram's renderer, built on kernel 0.1.8, draws it with its own descriptor's values only until it is
+built again ([Current state](04-current-state.md#a-metamodel-of-your-own)). The icons are copied into the site, so
+no page asks for anything from the address the metamodel would be published at. See
+[A metamodel of your own](01-architecture.md#a-metamodel-of-your-own).
 
 ## Output structure
 
@@ -160,7 +173,7 @@ output/
 │   ├── rdf.html                          # the model as TriG, by named graph
 │   ├── model.trig                        # the whole graph
 │   ├── style.css                         # Shared stylesheet
-│   ├── _assets/                          # scripts, libraries, the pages' data (no icons: meta.linked.archi's)
+│   ├── _assets/                          # scripts, libraries, the pages' data, a --metamodels folder's images
 │   ├── model/payment-platform/           # an ArchiMate model ({notation} is "model")
 │   │   ├── model/                        # the model
 │   │   ├── element/id-ba-merchant/

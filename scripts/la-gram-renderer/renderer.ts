@@ -5,10 +5,11 @@
  * `src/main/resources/lagram/` by `build.sh`.
  *
  * The model is held as la-gram holds it: in the observable store, whose copy of the model graph answers the drawing's
- * reads without a crossing into Oxigraph. The metamodels come from the kernel's own assets first, then from the
- * notation rdf2docs keeps for the languages the kernel does not bundle, and from meta.linked.archi only for a language
- * in neither: a site is drawn offline, and alike with a network and without one, unless its model's language is in
- * neither.
+ * reads without a crossing into Oxigraph. The metamodels come from the folders given with `--metamodels` first, read as
+ * la-gram reads a folder uploaded to it, then from the kernel's own assets, then from the notation rdf2docs keeps for
+ * the languages the kernel does not bundle, and from the network, at the metamodel's IRI, only for a language in none of
+ * them: a site is drawn offline, and alike with a network and without one, unless its model's language is in none of
+ * them. Nothing under a folder's metamodel is asked of the network: the metamodel may not be published.
  */
 import { OxigraphRdfStore } from '@linked.archi/kernel/rdf-engine/rdf-store.js';
 import { ObservableRdfStore } from '@linked.archi/kernel/rdf-engine/observable-store.js';
@@ -43,6 +44,13 @@ interface Job {
   contexts: (string | null)[];
   /** rdf2docs' notation files for the languages the kernel does not bundle, under `/pack/`. */
   pack: string[];
+  /**
+   * The folders given with `--metamodels`, numbered from 1 in the order given: the paths of their RDF documents and
+   * images, each served at `/metamodels/{folder}/{path}`, and the bases of their manifests. Nothing under such a base
+   * is asked of the network. la-gram claims a manifest's base only when another document of the upload is under it
+   * (the kernel's KD-27); rdf2docs claims it for a metamodel kept in one file too.
+   */
+  metamodels?: { folder: number; documents: string[]; images: string[]; claimed?: string[] }[];
 }
 
 const CORE = 'https://meta.linked.archi/core#';
@@ -51,12 +59,216 @@ const XLINK = 'http://www.w3.org/1999/xlink';
 /** What a shape's or a line's link to its concept's page names until rdf2docs, which knows the pages, puts the page in. */
 const PAGE = 'la-gram-page:';
 /**
+ * What a drawing names an image of a `--metamodels` folder by, `la-gram-asset:{folder}/{path}`, until rdf2docs puts
+ * in the address of the site's copy.
+ */
+const ASSET = 'la-gram-asset:';
+/** Where this page serves the folders' files. */
+const SERVED = new URL('metamodels/', location.href).href;
+/** The extensions of the images a folder may hold, as la-gram's upload keeps them. */
+const IMAGE = /\.(svg|png|jpe?g|gif|webp)$/i;
+/**
  * The parts of a metamodel no drawing reads: one that cannot be had (offline, say, for a language rdf2docs keeps only
  * the notation of) is said in the log, not warned of.
  */
 const NOT_DRAWN_FROM = new Set(['shapes', 'coreShapes', 'viewpoints', 'derivationRules', 'relationshipTables', 'referenceData', 'questions']);
 
 const errors: string[] = [];
+
+/** The folders given with `--metamodels`, once read; their paths start with the folder's number. */
+let given: UploadedAssetSource | undefined;
+/**
+ * The bases of the folders' manifests, as rdf2docs claims them (the job's `claimed`), and as this page reads them, so
+ * that an address is compared with a base read the same way.
+ */
+let claimedBases: string[] = [];
+/** The addresses under a folder's metamodel that were asked for and are in no folder: not asked of the network. */
+const refused = new Set<string>();
+
+/** The address this page serves a folder's file at, from its path in `given`: `{folder}/{path}`. */
+function served(path: string): string {
+  return SERVED + path.split('/').map(encodeURIComponent).join('/');
+}
+
+/** A percent-encoded letter, digit, `-`, `.`, `_` or `~`, which a server reads as the character itself. */
+const UNRESERVED_ESCAPE = /%(?:3[0-9]|4[1-9A-F]|5[0-9AF]|6[1-9A-F]|7[0-9AE]|2[DE])/gi;
+
+/**
+ * The address as written, the address a browser asks for when it is given it (asBrowserReads), and that address with
+ * each run of slashes in its path written as one (withSlashesFolded), so that an address under a folder's metamodel is
+ * matched however it is spelled. An address that starts with `//` is read with `http:` and with `https:`, since it
+ * takes the scheme of the page it is on.
+ */
+function spellings(address: string): string[] {
+  const found = new Set([address]);
+  const cleaned = address.replace(/[\t\n\r]/g, '').trim();
+  for (const scheme of /^[\\/]{2}/.test(cleaned) ? ['http:', 'https:'] : ['']) {
+    const read = asBrowserReads(scheme + cleaned);
+    if (read) {
+      found.add(read);
+      found.add(withSlashesFolded(read));
+    }
+  }
+  return [...found];
+}
+
+/**
+ * The address, as asBrowserReads returns it, with each run of slashes in its path written as one slash. nginx and
+ * Apache read `/a//b` as `/a/b` by default, so both ask a server for the same file.
+ */
+function withSlashesFolded(address: string): string {
+  const pathAt = address.indexOf('/', address.indexOf('://') + 3);
+  if (pathAt === -1) return address;
+  const queryAt = address.slice(pathAt).search(/[?#]/);
+  const end = queryAt === -1 ? address.length : pathAt + queryAt;
+  return address.slice(0, pathAt) + address.slice(pathAt, end).replace(/\/{2,}/g, '/') + address.slice(end);
+}
+
+/**
+ * The address a browser asks for when it is given the http(s) [address], in the form a server reads alike however it
+ * was written; null when it is not an http(s) address. That is the address as `URL` reads it (the scheme and the host
+ * in lower case, backslashes as slashes, `.` and `..` segments resolved, the default port left out, an IPv4 address in
+ * its dotted form), without a user name, a password or a trailing dot of the host, and with the percent-encoded
+ * letters, digits and `-._~` of its path decoded and its other percent-encodings in upper case.
+ */
+function asBrowserReads(address: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  const path = url.pathname
+    .replace(UNRESERVED_ESCAPE, (escape) => String.fromCharCode(parseInt(escape.slice(1), 16)))
+    .replace(/%[0-9a-f]{2}/gi, (escape) => escape.toUpperCase());
+  return `${url.protocol}//${url.hostname.replace(/\.$/, '')}${url.port ? `:${url.port}` : ''}${path}${url.search}${url.hash}`;
+}
+
+/**
+ * Where an image address is read from instead of where it points: this page's copy when a folder has the image, as
+ * la-gram finds an uploaded image (the kernel's KReq 3.8); `null` when the address is under a folder's metamodel and no
+ * folder has the image (KReq 3.7); `undefined` for any other address. The address is matched in each of its
+ * spellings, so that `HTTP://`, `//` or a `..` segment does not lead around the folders.
+ */
+function folderImage(address: string): string | null | undefined {
+  if (!given) return undefined;
+  const forms = spellings(address).filter((form) => /^https?:\/\//.test(form) && !form.startsWith(SERVED));
+  if (!forms.length) return undefined;
+  for (const form of forms) {
+    const clean = form.replace(/[?#].*$/, '');
+    if (!IMAGE.test(clean)) continue;
+    const path = given.resourcePathFor(clean);
+    if (path) return served(path);
+  }
+  const folders = given;
+  return forms.some((form) => folders.claims(form) || claimedBases.some((base) => form.startsWith(base))) ? null : undefined;
+}
+
+// What the canvas fetches itself, such as a line end's symbol, is read the same way.
+const nativeFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const address = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const instead = folderImage(address);
+  if (instead === undefined) return nativeFetch(input, init);
+  if (instead === null) {
+    refused.add(address);
+    return Promise.resolve(new Response(null, { status: 404, statusText: 'Not in the --metamodels folders' }));
+  }
+  return nativeFetch(instead, init);
+};
+
+/**
+ * The address an image is loaded from in place of [address]: this page's copy of a folder's image; '' for an address
+ * under a folder's metamodel that no folder has, which is then not asked of the network; otherwise the address itself.
+ */
+function imageAddress(address: string): string {
+  const instead = folderImage(address.trim());
+  if (instead === undefined) return address;
+  if (instead === null) {
+    refused.add(address.trim());
+    return '';
+  }
+  return instead;
+}
+
+// What the canvas loads as an image is read the same way, wherever its address comes from: the palette, a node's own
+// icon or an element's own picture. A badge, an icon or a picture is an SVG <image>, whose href the canvas sets, and a
+// picture is measured with an Image; neither load goes through fetch(), and both start as soon as the address is set.
+const setAttribute = Element.prototype.setAttribute;
+const setAttributeNS = Element.prototype.setAttributeNS;
+const isHref = (name: string) => name === 'href' || name.endsWith(':href');
+SVGImageElement.prototype.setAttribute = function setImageAttribute(this: SVGImageElement, name: string, value: string): void {
+  setAttribute.call(this, name, isHref(name) ? imageAddress(String(value)) : value);
+};
+SVGImageElement.prototype.setAttributeNS = function setImageAttributeNS(
+  this: SVGImageElement, namespace: string | null, name: string, value: string,
+): void {
+  setAttributeNS.call(this, namespace, name, isHref(name) ? imageAddress(String(value)) : value);
+};
+/**
+ * The pictures being measured. The canvas draws a picture placed anywhere but Fill only once it knows the picture's
+ * size, which it learns by loading the picture in an Image, so a drawing made before that load ends lacks the picture:
+ * main draws it again once the loads it started have ended.
+ */
+const measuring = new Set<Promise<void>>();
+const imageSource = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+Object.defineProperty(HTMLImageElement.prototype, 'src', {
+  ...imageSource,
+  set(this: HTMLImageElement, value: string) {
+    const address = imageAddress(String(value));
+    if (address) {
+      // The canvas sets its own load and error handlers before the address, so they have run when this one does.
+      measuring.add(new Promise<void>((resolve) => {
+        const ended = () => setTimeout(resolve, 0);
+        this.addEventListener('load', ended, { once: true });
+        this.addEventListener('error', ended, { once: true });
+      }));
+    }
+    imageSource.set!.call(this, address);
+  },
+});
+
+// A colour that is a url() of another document, or that has a backslash, with which CSS writes url( in other ways
+// (`\75 rl(…)`), would be asked of that document's address wherever the drawing is shown. core-vis allows neither as a
+// colour. Such a value is drawn as none, as Chrome draws a paint it cannot load. A url(#…) of the drawing's own
+// definitions is kept, quoted or not, with CSS's whitespace (space, tab, line feed, carriage return, form feed) around
+// the quote; JavaScript's \s also matches other spaces, which CSS reads as part of the address. The spaces and the
+// quote are matched inside the lookahead, so that backtracking cannot skip the `#`, and each run of spaces by one `*`
+// only, so that a long colour is checked in time linear in its length.
+const PAINTS = new Set(['fill', 'stroke', 'mask', 'clip-path', 'filter', 'marker-start', 'marker-mid', 'marker-end']);
+const OUTSIDE_URL = /\\|url\((?![ \t\n\r\f]*(?:['"][ \t\n\r\f]*)?#)/i;
+const paint = (name: string, value: string) => (PAINTS.has(name.toLowerCase()) && OUTSIDE_URL.test(String(value)) ? 'none' : value);
+SVGElement.prototype.setAttribute = function setSvgAttribute(this: SVGElement, name: string, value: string): void {
+  setAttribute.call(this, name, paint(name, value));
+};
+SVGElement.prototype.setAttributeNS = function setSvgAttributeNS(
+  this: SVGElement, namespace: string | null, name: string, value: string,
+): void {
+  setAttributeNS.call(this, namespace, name, paint(name, value));
+};
+
+/**
+ * Puts this page's copy in place of every address of a folder's image in a palette: the canvas draws a glyph or a
+ * picture from the address the palette gives, and canvas 0.6.0 offers no other way to point it at an uploaded image.
+ */
+function withFolderImages<T>(value: T, seen = new WeakSet<object>()): T {
+  if (typeof value === 'string') {
+    const instead = folderImage(value);
+    return (typeof instead === 'string' ? instead : value) as T;
+  }
+  if (!value || typeof value !== 'object' || seen.has(value)) return value;
+  seen.add(value);
+  if (value instanceof Map) {
+    for (const [key, item] of value) value.set(key, withFolderImages(item, seen));
+  } else if (Array.isArray(value)) {
+    value.forEach((item, index) => { value[index] = withFolderImages(item, seen); });
+  } else {
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record)) record[key] = withFolderImages(record[key], seen);
+  }
+  return value;
+}
 
 async function text(path: string): Promise<string> {
   const response = await fetch(path);
@@ -69,7 +281,10 @@ async function progress(message: string): Promise<void> {
   await fetch('progress', { method: 'POST', body: message });
 }
 
-/** Each drawing as soon as it is made: the shapes and lines drawn, one IRI a line, a blank line, the SVG. */
+/**
+ * Each drawing as soon as it is made: the shapes and lines drawn, one IRI a line, a blank line, the SVG. An image of
+ * a `--metamodels` folder is named `la-gram-asset:{folder}/{path}`, for rdf2docs to link the site's copy.
+ */
 async function send(view: string, context: string | null, drawn: string[], svg: string): Promise<void> {
   const query = new URLSearchParams({ view, context: context ?? '' });
   await fetch(`drawing?${query}`, { method: 'POST', body: `${drawn.join('\n')}\n\n${svg}` });
@@ -91,7 +306,27 @@ async function main(): Promise<void> {
   // The pack has what drawing needs of each language it keeps: the rest of such a language is not asked of the network.
   const packed = [...new Set(job.pack.map((path) => `${META}${path.split('/')[0]}/`))];
   const kept: AssetSource = { kind: 'uploaded', fetch: async () => null, claims: (iri) => packed.some((base) => iri.startsWith(base)) };
+  // The folders given with --metamodels, each indexed as one upload, its paths under its number: a later folder stands
+  // for an IRI in place of an earlier one, as a later upload does. Asked first, as la-gram asks an upload first.
+  const folders = new UploadedAssetSource();
+  for (const folder of job.metamodels ?? []) {
+    // A document that cannot be read is reported, and the views are drawn with the rest.
+    const read = await Promise.allSettled(folder.documents.map(async (path) => ({
+      path: `${folder.folder}/${path}`, text: await text(served(`${folder.folder}/${path}`)),
+    })));
+    const documents: { path: string; text: string }[] = [];
+    for (const result of read) {
+      if (result.status === 'fulfilled') documents.push(result.value);
+      else errors.push(`--metamodels: ${String(result.reason)}`);
+    }
+    folders.addFiles([...documents, ...folder.images.map((path) => ({ path: `${folder.folder}/${path}` }))]);
+  }
+  if (job.metamodels?.length) {
+    given = folders;
+    claimedBases = [...new Set(job.metamodels.flatMap((folder) => folder.claimed ?? []).flatMap(spellings))];
+  }
   const source = new ChainedAssetSource([
+    folders,
     new BundledAssetSource({ baseUrl: new URL('./', location.href).href }),
     pack,
     kept,
@@ -122,12 +357,12 @@ async function main(): Promise<void> {
   if (unread.size) await progress(`not loaded, and not drawn from: ${[...unread].sort().join(', ')}`);
   const palettes = new Map<string | null, PaletteDefinition>();
   for (const context of job.contexts) {
-    palettes.set(context, new SparqlPaletteGenerator(store).generatePalette(undefined, {
+    palettes.set(context, withFolderImages(new SparqlPaletteGenerator(store).generatePalette(undefined, {
       metamodelIris: metamodels.map((m) => m.metamodelIri),
       defaultNotationSetIris: metamodels.flatMap((m) => (m.notationSetIri ? [m.notationSetIri] : [])),
       preferredLanguage: job.language,
       ...(context ? { presentationContextIri: context } : {}),
-    }));
+    })));
   }
 
   await progress(`palettes for ${job.contexts.length} presentation contexts, ${since()}`);
@@ -158,12 +393,27 @@ async function main(): Promise<void> {
     }
     for (const [index, context] of job.contexts.entries()) {
       try {
-        const svg = renderDiagramPreview(host, {
+        const draw = () => renderDiagramPreview(host, {
           store, modelIri: view.modelIri ?? '', viewIri, palette: palettes.get(context)!, label: view.label,
           language: job.language, resolveAsset: (path) => local + path,
         });
+        measuring.clear();
+        let svg = draw();
+        if (measuring.size) {
+          // Drawn again once the pictures it measured are loaded, so that it has them. A load that takes longer than
+          // 10 s is not waited for.
+          await Promise.race([Promise.all(measuring), new Promise((resolve) => setTimeout(resolve, 10_000))]);
+          measuring.clear();
+          svg = draw();
+        }
+        // An image whose address was refused (imageAddress) has none: it is not drawn.
+        if (given) {
+          for (const image of svg.querySelectorAll('image')) {
+            if (!image.getAttribute('href') && !image.getAttributeNS(XLINK, 'href')) image.remove();
+          }
+        }
         const drawn = publishable(svg, viewIri, context, `d${index}-`, nodes, links, palettes.get(context)!, store, job.language);
-        await send(viewIri, context, drawn, new XMLSerializer().serializeToString(svg).split(local).join(META));
+        await send(viewIri, context, drawn, new XMLSerializer().serializeToString(svg).split(local).join(META).split(SERVED).join(ASSET));
       } catch (error) {
         errors.push(`${viewIri}${context ? ` (${context})` : ''}: ${String(error)}`);
       }
@@ -171,6 +421,9 @@ async function main(): Promise<void> {
   }
   host.replaceChildren();
   await progress(`${job.views.length} views drawn, ${since()}`);
+  if (refused.size) {
+    await progress(`not asked of the network, being under a --metamodels folder's metamodel: ${[...refused].sort().join(', ')}`);
+  }
 }
 
 /**

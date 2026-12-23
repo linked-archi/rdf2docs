@@ -222,10 +222,12 @@ Drawn by la-gram's renderer, as la-gram draws the view, or by the built-in rende
   small view and linked to it. A node of no kind, a bare `arch-vis:Node` — as earlier ArchiMate conversions wrote
   an exchange file's groups and notes — is a group to the built-in renderer; la-gram's renderer draws none, and the
   page lists it under *Shapes not drawn*.
-- **A line** in its notation's line style, with its end decorations drawn from core-vis's published symbols; from
-  each end's centre through its bend points, docked where it meets the outline drawn; above every shape. Its name,
-  when it has one, shows with *Names on lines*; la-gram's renderer draws a name where the view shows it, and the
-  toolbar offers *Names on lines* when a drawing has one.
+- **A line** in its notation's line style, with its end decorations drawn from core-vis's published symbols by the
+  built-in renderer, and with the canvas's own geometry by la-gram's
+  ([Current state](04-current-state.md#la-grams-renderer)); from each end's centre through its bend points, docked
+  where it meets the outline drawn; above every shape. Its name, when it has one, shows with *Names on lines*;
+  la-gram's renderer draws a name where the view shows it, and the toolbar offers *Names on lines* when a drawing has
+  one.
 - **What is above what** (la-gram's renderer): a nested shape inside its container, above it; shapes in one place
   by their drawing order (`arch-vis:zOrder`), the same by IRI, the later above (meta's DD-45).
 
@@ -244,7 +246,9 @@ audience — is a second drawing, hidden until chosen. A context that draws it a
 choice is kept per reader.
 
 `diagram.svg` is the default drawing, whole. Its glyphs are meta.linked.archi's IRIs, so it shows them wherever
-it is opened online.
+it is opened online. The images of a `--metamodels` folder it links at the site's copies, relative to the view, so
+it shows those only in the site. *Download SVG* on the view's page saves the drawing with each such link, and each
+shape's link to its page, at its full address.
 
 ### `graph.html`
 
@@ -296,13 +300,14 @@ as one TriG document. `model.trig` is the whole graph.
 | `js/site.js`, `js/tree.js`, `js/tree-filter.js`, `js/diagram-viewport.js`, `js/diagram.js`, `js/graph.js`, `js/graph.css`, `js/sparql.js`, `js/rdf.js` | The pages' scripts |
 | `vendor/` | D3 7.9.0, Cytoscape.js 3.34.3, Oxigraph 0.5.11 (its WebAssembly in a script), and their licences |
 | `data/tree.js`, `data/tree-search.js`, `data/graph.js`, `data/model.js` | The data the model tree and its filter options, the graph, SPARQL and RDF pages read as scripts |
+| `metamodels/<n>/<path>` | The images of the `--metamodels` folders that the pages and drawings show: `<n>` is the folder's number in the order of the options, and `<path>` the image's path in the folder. A run removes them and copies them again. |
 
-The data are scripts rather than JSON files, and Oxigraph a classic script, so that the pages work opened from
-disk as well as served. The notation's icons, glyphs, pictures and decoration symbols are not in the site: the
-pages show them at their IRIs, where meta.linked.archi publishes them, so a page shows them when it is online.
-A type's icon is its picture, else its glyph, else none; one meta.linked.archi does not serve is not shown. A
-relationship type without a picture is its whole line, drawn from its notation: its line style and colour, with
-both ends' decorations.
+The data are scripts rather than JSON files, and Oxigraph a classic script, so that the pages work opened from disk
+as well as served. Except the images of a `--metamodels` folder, the notation's icons, glyphs, pictures and
+decoration symbols are not in the site: the pages show them at their IRIs, where meta.linked.archi publishes them, so
+a page shows them when it is online. A type's icon is its picture, else its glyph, else none; one meta.linked.archi
+does not serve is not shown. A relationship type without a picture is its whole line, drawn from its notation: its
+line style and colour, with both ends' decorations.
 
 ### Shapes and parts
 

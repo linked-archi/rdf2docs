@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+- **A metamodel of your own.** `--metamodels <folder>` documents a model on a metamodel rdf2docs does not carry, such
+  as one that is not published. rdf2docs reads the folder as la-gram reads one given to *Upload metamodel or asset
+  files…*: every Turtle, TriG and N-Triples file and every image in it, a file that describes a model left out; a
+  `.jsonld`, `.rdf`, `.owl` or `.nq` file, which la-gram also reads, is left out with a warning, and a document the
+  notation pack also carries is read from the folder. The pages, the tree and the graph show the metamodel's type
+  names, groups and icons, a view's page offers its presentation contexts, and la-gram's renderer and the built-in
+  renderer draw the views in its notation. Its icons are copied into the site, under `_assets/metamodels/`, so no
+  page asks for anything from the address the metamodel would be published at, and the resource pages name the
+  metamodel's IRIs, such as a type's in its badge, without linking them; a SPARQL result still links them. A folder
+  that cannot be used, a folder given twice or inside another folder given, or two folders that hold the same
+  document, stop the run with exit code 2 before it writes anything. A symbolic link in a folder, and an SVG that
+  could run a script when it is opened by itself, are left out with a warning, and a file's format is told by its
+  last extension. Each run copies the images again. A model that declares a metamodel that neither the notation pack
+  nor a folder has is warned about: its types are listed under Unclassified in the tree, and the warning names
+  `--metamodels`.
+- **A descriptor based on another** (`arch-vis:basedOn`, core-vis 0.12) is read as the kernel reads it: a type
+  whose descriptor says only what differs from its parent type's is drawn with the parent's look, its own values
+  in place. The built-in renderer, the icons and the lists have it; la-gram's renderer has it once it is built on a
+  la-gram-canvas release with kernel 0.1.9 or later.
+- The CI templates have a variable for the folders, `METAMODELS` on GitHub and `RDF2DOCS_METAMODELS` on GitLab.
+- With la-gram's renderer, a picture placed anywhere but Fill (`arch-vis:imagePosition`) is in a view's first drawing
+  and in its `diagram.svg` too. la-gram draws such a picture once it has loaded it, so the first drawing that used it
+  lacked it; the drawing is now made again once its pictures are loaded.
+- A colour given as a `url(…)` of another document, or with a backslash, with which CSS writes `url(` in other ways,
+  is not drawn, so a drawing asks nothing of another document's address. core-vis allows neither. The built-in
+  renderer takes the notation's colour instead, and la-gram's renderer draws none.
+- `generate --help` prints the command's options and exits with 0, and `generate --version` prints the version.
+  `generate --help` used to complain of the missing required options and exit with 2.
+- *Download SVG* on a view's page gives each shape's link to its page, and each image copied from a `--metamodels`
+  folder, its full address, so the saved file still finds them.
+
 ## 0.3.0 — 2026-12-08
 
 - The model tree has faster search and filters for types, view membership, and RDF and custom properties.

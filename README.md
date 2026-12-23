@@ -25,9 +25,13 @@ documented at every push.
    its notation's figure; filtered by element type, relationship type, model and folder
 6. **SPARQL**: queries over the whole model, run in the page, the results linked to the pages of what they name
 7. **RDF**: the whole model as TriG, a section per named graph, filtered by graph and searched
+8. **A metamodel of your own**: a model on a metamodel rdf2docs does not carry, such as one that is not published,
+   documented from the metamodel's files given as a folder (`--metamodels`): its type names, groups, icons and
+   presentation contexts on the pages, and its notation in the drawings
 
 The site works served over HTTP and opened straight from disk: its libraries are part of it. The notation's icons,
-glyphs and pictures are shown where meta.linked.archi publishes them, at their IRIs; none is copied into the site.
+glyphs and pictures are shown where meta.linked.archi publishes them, at their IRIs; none is copied into the site,
+except the images of a `--metamodels` folder.
 A type's icon is its published picture, else its glyph, else none; a relationship type's, else its whole line drawn
 from its notation, with its end decorations.
 
@@ -74,6 +78,8 @@ rdf2docs generate --input model.ttl --output-dir output --base https://example.o
 - `--chrome`: The Chrome or Chromium la-gram's renderer runs in (default: `CHROME_PATH`, else where Chrome or
   Chromium is usually installed)
 - `--graph-config`: YAML file for the graph page: the types hidden at first, and the groups of its type filter
+- `--metamodels`: A folder with the files of a metamodel rdf2docs does not carry, such as one that is not
+  published; once for each folder
 
 All options: [CLI usage](docs/00-cli.md).
 
@@ -107,7 +113,8 @@ Laid out as the IRI Minting guide has it,
 - On every page, a header with the Index, Graph, SPARQL and RDF pages and the *Models* and *Folders* menus; on the
   index and the resources' pages, the model tree on the left
 - `graph.html`, `sparql.html` and `rdf.html`, and `model.trig`, the whole graph
-- `_assets/`: the pages' scripts, the libraries and the data the pages read
+- `_assets/`: the pages' scripts, the libraries, the data the pages read, and the images of the `--metamodels`
+  folders
 
 To look at it, open `html/index.html`, or serve `html/` — `jwebserver -d "$PWD/output/html"` comes with the JDK.
 

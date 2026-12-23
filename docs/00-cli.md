@@ -42,6 +42,7 @@ Loads an RDF file into an in-memory repository and generates an AI context Markd
 | `--presentation-context <context>` | *(the language's notation)* | The presentation context the diagrams are drawn for when a page opens: the IRI of one of the model's languages' contexts, its local name or its name, case aside — `ArchitectContext`, `Architect`, `https://meta.linked.archi/archimate4/presentation-contexts#ArchitectContext`. A view page offers the others in its *Presentation* list. A name that matches none is reported, and the language's notation is used. |
 | `--renderer <name>` | `la-gram` | What draws the views. `la-gram`: la-gram's own renderer, run in headless Chrome or Chromium, so that a view looks as la-gram draws it ([Drawing the views](01-architecture.md#drawing-the-views)). `built-in`: rdf2docs' port of la-gram's notation, in the JVM. When no Chrome or Chromium is found, the default warns and draws with `built-in`; `--renderer la-gram` given by name stops with an error. |
 | `--chrome <path>` | *(`CHROME_PATH`, else found)* | The Chrome or Chromium la-gram's renderer runs in. Without it: `CHROME_PATH`; then Google Chrome or Chromium in macOS's Applications; then, on the `PATH`, `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser`, `chrome`, `chromium-headless-shell` or `chrome-headless-shell`. |
+| `--metamodels <folder>` | — | A folder with the files of a metamodel rdf2docs does not carry, such as one that is not published. Give the option once for each folder. rdf2docs reads every Turtle, TriG and N-Triples file and every image in the folder and its subfolders, as la-gram reads a folder given to *Upload metamodel or asset files…*, and leaves out a file that describes a model rather than a metamodel and, with a warning, a `.jsonld`, `.rdf`, `.owl` or `.nq` file, which la-gram also reads, a symbolic link and an SVG that could run a script. The site then shows the metamodel's names, groups, icons and presentation contexts, and draws the views in its notation. Its icons are copied into the site, so no page asks for anything from the address the metamodel would be published at ([A metamodel of your own](01-architecture.md#a-metamodel-of-your-own)). |
 | `--ns-core <iri>` | `https://meta.linked.archi/core#` | Linked.Archi core namespace (`arch:Element`, `arch:View`, `arch:Folder`, etc.). |
 | `--ns-core-vis <iri>` | `https://meta.linked.archi/core-vis#` | Linked.Archi core-vis namespace (`archvis:ArchNode`, `archvis:view`, `archvis:archElement`, etc.). |
 | `--ns-archimate <iri>` | `https://meta.linked.archi/archimate#` | ArchiMate element type namespace. |
@@ -112,6 +113,23 @@ java -jar build/libs/rdf2docs-0.3.0-all.jar generate \
   --renderer built-in
 ```
 
+### A model on a metamodel of your own
+
+`metamodels/cloud-platform/` holds the files of a metamodel that is not published: its manifest, ontology,
+taxonomy, notation sets, presentation contexts and icons. The model declares the metamodel with
+`arch:modelConformsToMetamodel`.
+
+```bash
+java -jar build/libs/rdf2docs-0.3.0-all.jar generate \
+  --input      payment-platform.ttl \
+  --output-dir output \
+  --base       https://example.org/payments \
+  --metamodels metamodels/cloud-platform
+```
+
+The same folder can be given to la-gram's *Upload metamodel or asset files…*. The test fixture
+`src/test/resources/custom-metamodel/cloudplatform/` is such a folder, with a model kept in it.
+
 ### AI context only
 
 ```bash
@@ -134,6 +152,11 @@ java -jar build/libs/rdf2docs-0.3.0-all.jar generate \
 
 ## Exit codes
 
-- `0`: success
-- non-zero: failure (missing input file, invalid parameters, RDF parse error; la-gram's renderer stopped — Chrome
-  did not start or stopped, or its page said nothing for two minutes — with the last lines of Chrome's log)
+- `0`: success.
+- `2`: an option is unknown or missing, an option's value cannot be read as its type (such as `--ai-context=maybe`),
+  or a `--metamodels` folder cannot be used: there is no such folder, the path is a file, one of its documents does
+  not parse, the folder is given twice or is inside another folder given, or two folders hold the same document. The
+  error names the path, and nothing is written.
+- `1`: any other failure: a missing input file, a value rdf2docs rejects (such as `--renderer foo`), an RDF parse
+  error in the input, or la-gram's renderer stopped (Chrome did not start or stopped, or its page said nothing for
+  two minutes), with the last lines of Chrome's log.

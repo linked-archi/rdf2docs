@@ -1,0 +1,62 @@
+@prefix owl:           <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:           <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:          <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms:       <http://purl.org/dc/terms/> .
+@prefix cc:            <http://creativecommons.org/ns#> .
+@prefix arch:          <https://meta.linked.archi/core#> .
+@prefix arch-vis:      <https://meta.linked.archi/core-vis#> .
+@prefix archimate4not: <https://meta.linked.archi/archimate4/notation#> .
+@prefix cp:            <https://example.org/cloudplatform/onto#> .
+@prefix cppc:          <https://example.org/cloudplatform/presentation-contexts#> .
+@prefix :              <https://example.org/cloudplatform/notation#> .
+
+# Adapted from the Cloud Platform example of Linked.Archi Meta, CC BY 4.0: see ../README.md.
+# Each element type is drawn as its ArchiMate 4.0 parent type (arch-vis:basedOn), with its type above its name.
+
+<https://example.org/cloudplatform/notation#>
+    a               owl:Ontology ;
+    owl:imports     <https://meta.linked.archi/core#>,
+                    <https://meta.linked.archi/core-vis#>,
+                    <https://meta.linked.archi/archimate4/notation#> ;
+    cc:license      "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:title   "Cloud Platform Notation"@en ;
+    dcterms:creator "Kalin Maldzhanski" .
+
+:CloudPlatformStandardNotation
+    a              arch-vis:NotationSet ;
+    skos:prefLabel "Cloud Platform Standard Notation"@en .
+
+:MicroserviceNotation
+    a                        arch-vis:VisualNotation ;
+    arch-vis:notationFor     cp:Microservice ;
+    arch-vis:inNotationSet   :CloudPlatformStandardNotation ;
+    arch-vis:basedOn         archimate4not:ApplicationComponentNotation ;
+    arch-vis:labelExpression [ a arch-vis:LabelExpression ; arch-vis:expression "«{type}»\n{name}" ] .
+
+# A glyph of its own, kept in the folder. For the board, its name alone.
+:APIGatewayNotation
+    a                        arch-vis:VisualNotation ;
+    arch-vis:notationFor     cp:APIGateway ;
+    arch-vis:inNotationSet   :CloudPlatformStandardNotation ;
+    arch-vis:basedOn         archimate4not:ApplicationComponentNotation ;
+    arch-vis:defaultStyle    [
+        a                   arch-vis:Style ;
+        arch-vis:iconSymbol "https://example.org/cloudplatform/icons/glyphs/gateway.svg"^^xsd:anyURI
+    ] ;
+    arch-vis:labelExpression [ a arch-vis:LabelExpression ; arch-vis:expression "«{type}»\n{name}" ] ,
+                             [ a arch-vis:LabelExpression ; arch:inPresentationContext cppc:BoardContext ;
+                               arch-vis:expression "{name}" ] .
+
+:ManagedDatabaseNotation
+    a                        arch-vis:VisualNotation ;
+    arch-vis:notationFor     cp:ManagedDatabase ;
+    arch-vis:inNotationSet   :CloudPlatformStandardNotation ;
+    arch-vis:basedOn         archimate4not:ApplicationComponentNotation ;
+    arch-vis:labelExpression [ a arch-vis:LabelExpression ; arch-vis:expression "«{type}»\n{name}" ] .
+
+:ContainerNotation
+    a                        arch-vis:VisualNotation ;
+    arch-vis:notationFor     cp:Container ;
+    arch-vis:inNotationSet   :CloudPlatformStandardNotation ;
+    arch-vis:basedOn         archimate4not:NodeNotation ;
+    arch-vis:labelExpression [ a arch-vis:LabelExpression ; arch-vis:expression "«{type}»\n{name}" ] .

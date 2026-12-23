@@ -20,7 +20,8 @@ data class TypeGroup(val iri: String, val label: String, val order: Int)
 
 /**
  * The notation pack the generator draws with: the languages of `src/main/resources/notation/`, laid out as
- * https://meta.linked.archi/ is published and refreshed from linked-archi-meta by `scripts/sync-notation.sh`.
+ * https://meta.linked.archi/ is published and refreshed from linked-archi-meta by `scripts/sync-notation.sh`, and the
+ * metamodels given as folders with `--metamodels` ([MetamodelFolders]).
  *
  * Only the languages a model uses are loaded: a language is used when an IRI the model names — a type, the metamodel
  * it conforms to — is in the language's published folder, `https://meta.linked.archi/{language}/`. The core is always
@@ -28,7 +29,13 @@ data class TypeGroup(val iri: String, val label: String, val order: Int)
  * it conforms to come first, in the order it says so, then the others; that order is the load order the notation
  * lookup's fallback layers follow.
  */
-class NotationPack private constructor(val model: Model, val packIds: List<String>, private val declared: List<String>) {
+class NotationPack private constructor(
+    val model: Model,
+    val packIds: List<String>,
+    private val declared: List<String>,
+    /** What the model takes from the `--metamodels` folders. */
+    val selection: MetamodelFolders.Selection = MetamodelFolders.Selection(emptyList(), emptyList(), emptySet()),
+) {
 
     val t = Triples(model)
 
@@ -87,6 +94,14 @@ class NotationPack private constructor(val model: Model, val packIds: List<Strin
 
     /** Whether a loaded language declares [typeIri] (it has a label or a parent there). */
     fun knows(typeIri: String): Boolean = t.hasLabel(typeIri) || superClassMap.containsKey(typeIri)
+
+    /**
+     * Whether [iri] is in a namespace of a metamodel given with `--metamodels`: a namespace that the metamodel's
+     * documents declare things in, such as its types, properties and manifest. Such an IRI may not be published, so a
+     * page does not link to it.
+     */
+    fun fromFolder(iri: String): Boolean =
+        selection.namespaces.isNotEmpty() && MetamodelFolders.key(MetamodelFolders.namespaceOf(iri)) in selection.namespaces
 
     /** Every superclass of [typeIri], nearest first. */
     fun ancestors(typeIri: String): List<String> = ClassHierarchy.superClassesNearestFirst(typeIri, superClassMap, emptySet())
@@ -150,30 +165,63 @@ class NotationPack private constructor(val model: Model, val packIds: List<Strin
         }
 
         /**
-         * The pack for a model: the languages its IRIs are in. [modelIris] are the types and metamodels the model
-         * names; [declared] the metamodels it says it conforms to, in its order.
+         * Returns a pack made of [model] alone, for a test: its manifests are the languages loaded, ranked in the
+         * order of [declared].
          */
-        fun load(modelIris: Set<String>, declared: List<String>): NotationPack {
+        internal fun of(model: Model, declared: List<String> = emptyList()): NotationPack = NotationPack(model, emptyList(), declared)
+
+        /**
+         * Returns the pack for a model: the languages its IRIs are in, and the metamodels of [folders] it uses.
+         * [modelIris] are the types and metamodels the model names; [declared] the metamodels it says it conforms to,
+         * in its order.
+         *
+         * A folder's documents come before the packed languages. A packed file that says it is the same document as one
+         * of them is left out, so that a copy given in a folder replaces the copy rdf2docs carries, as an upload does
+         * in la-gram. A packed language that only a folder's metamodel names, such as the language an extension
+         * imports, is loaded too.
+         */
+        fun load(modelIris: Set<String>, declared: List<String>, folders: MetamodelFolders = MetamodelFolders.NONE): NotationPack {
+            val selection = folders.select(modelIris, declared)
+            val named = modelIris + selection.elsewhere
             val used = manifest.map { it.first }.filter { id ->
-                id == "core" || modelIris.any { it.startsWith(NS.META + id + "/") }
+                id == "core" || named.any { it.startsWith(NS.META + id + "/") }
             }
             // The model's own languages first, in the order it declares them; then the rest, in the manifest's order.
             val declaredIds = declared.mapNotNull { m -> used.firstOrNull { m.startsWith(NS.META + it + "/") } }
             val order = (listOf("core") + declaredIds + used).distinct()
             val model = LinkedHashModel()
+            for (document in selection.documents) model.addAll(document.statements)
             for (id in order) {
                 val files = manifest.firstOrNull { it.first == id }?.second ?: continue
                 for (file in files) {
                     val stream = NotationPack::class.java.classLoader.getResourceAsStream(ROOT + file) ?: continue
-                    try {
-                        stream.use { model.addAll(Rio.parse(it, NS.META + file, RDFFormat.TURTLE)) }
+                    val parsed = try {
+                        stream.use { Rio.parse(it, NS.META + file, RDFFormat.TURTLE) }
                     } catch (e: Exception) {
                         log.warn("Notation pack: could not read {}: {}", file, e.message)
+                        continue
                     }
+                    if (selection.names.isNotEmpty() && MetamodelFolders.namesOf(parsed).any { it in selection.names }) {
+                        log.info("Notation pack: {} is left out, because a --metamodels folder gives the same document", file)
+                        continue
+                    }
+                    model.addAll(parsed)
                 }
             }
-            log.info("Notation pack: {} ({} statements)", order.joinToString(", "), model.size)
-            return NotationPack(model, order, declared)
+            val fromFolders = if (selection.metamodels.isEmpty()) "" else
+                " and, from --metamodels, " + selection.metamodels.joinToString(", ") { "<$it>" }
+            log.info("Notation pack: {}{} ({} statements)", order.joinToString(", "), fromFolders, model.size)
+            // The pages and the built-in renderer have only the notation pack and the folders, while la-gram's renderer
+            // may still draw such a metamodel from the kernel's assets or from its IRI.
+            for (metamodel in declared) {
+                if (model.contains(iri(metamodel), null, null) || folders.holds(metamodel)) continue
+                log.warn(
+                    "The model conforms to <{}>, which neither the notation pack nor a --metamodels folder has. Its types " +
+                        "are listed under Unclassified in the tree, and the built-in renderer draws them with the default " +
+                        "shapes. To use the metamodel, give the folder that holds its files with --metamodels <folder>.", metamodel,
+                )
+            }
+            return NotationPack(model, order, declared, selection)
         }
     }
 }
@@ -222,6 +270,9 @@ object ClassHierarchy {
  * default set; the fallback layers are every loaded language's default set but A, in load order, then the core
  * notation's. In order: a notation for C in A; one in a fallback layer; C's own `arch:prefVisNotation`; the nearest
  * superclass's in A, then in the layers; nothing, and the renderer's defaults.
+ *
+ * A descriptor found this way may be based on another (`arch-vis:basedOn`, core-vis 0.12). The answer is then its own
+ * values over those of the descriptors it is based on, as [Notation.drawnFrom] puts them together.
  */
 class NotationStyles(val pack: NotationPack, val context: String?) {
     val activeSet: String? = context?.let { Notation.notationSetForContext(pack.t, it) } ?: pack.primary?.notationSet
@@ -233,18 +284,81 @@ class NotationStyles(val pack: NotationPack, val context: String?) {
 
     private val cache = HashMap<String, Resolved>()
 
+    /** What each descriptor based on another is drawn with, put together once, because many classes inherit one descriptor. */
+    private val drawn = HashMap<VisualNotation, VisualNotation>()
+
+    /** The descriptors read by IRI for the chains, with null for a descriptor the pack says nothing of. */
+    private val declared = HashMap<String, DeclaredNotation?>()
+
     fun resolve(classIri: String): Resolved = synchronized(cache) { cache.getOrPut(classIri) { lookup(classIri) } }
 
     private fun lookup(classIri: String): Resolved {
         val own = pack.t.objects(iri(classIri), NS.ARCH + "prefVisNotation").firstOrNull()?.stringValue()
-        active?.notations?.get(classIri)?.let { return Resolved(it, it.prefVisNotation ?: own, "active") }
-        for (set in fallbacks) set.notations[classIri]?.let { return Resolved(it, it.prefVisNotation ?: own, "fallback") }
+        active?.notations?.get(classIri)?.let { return exact(it, own, "active") }
+        for (set in fallbacks) set.notations[classIri]?.let { return exact(it, own, "fallback") }
         if (own != null) return Resolved(null, own, "pref-vis-notation")
         for (sup in ClassHierarchy.superClassesNearestFirst(classIri, pack.superClassMap)) {
-            active?.notations?.get(sup)?.let { return Resolved(it, it.prefVisNotation, "active-superclass") }
-            for (set in fallbacks) set.notations[sup]?.let { return Resolved(it, it.prefVisNotation, "fallback-superclass") }
+            active?.notations?.get(sup)?.let { return inherited(it, "active-superclass") }
+            for (set in fallbacks) set.notations[sup]?.let { return inherited(it, "fallback-superclass") }
         }
         return Resolved(null, null, "default")
+    }
+
+    /**
+     * Returns the answer for a descriptor of the class itself. The picture is the descriptor's own, else the class's
+     * own, else the one taken from what the descriptor is based on.
+     */
+    private fun exact(found: VisualNotation, own: String?, source: String): Resolved {
+        val drawn = drawnWith(found)
+        return Resolved(drawn, found.prefVisNotation ?: own ?: drawn.prefVisNotation, source)
+    }
+
+    /** Returns the answer for a descriptor inherited from a superclass of the class. */
+    private fun inherited(found: VisualNotation, source: String): Resolved {
+        val drawn = drawnWith(found)
+        return Resolved(drawn, drawn.prefVisNotation, source)
+    }
+
+    /**
+     * Returns what a descriptor is drawn with: the descriptor itself when it is based on nothing, else its own values
+     * over those of the descriptors it is based on ([chainFrom], the kernel's KD-35).
+     */
+    private fun drawnWith(notation: VisualNotation): VisualNotation {
+        val iri = notation.iri ?: return notation
+        if (notation.basedOnIri == null) return notation
+        return drawn.getOrPut(notation) {
+            val own = declaredBy(iri) ?: return@getOrPut notation
+            val with = Notation.drawnFrom(chainFrom(own))
+            notation.copy(prefVisNotation = with.prefVisNotation, style = with.style, relationshipStyle = with.relationshipStyle)
+        }
+    }
+
+    /**
+     * Returns a descriptor and the descriptors it is based on, the nearest first. At each step, when the active set
+     * has a descriptor for the concept of the descriptor named, and that descriptor is not in the chain yet, it stands
+     * in for the one named. So a specialization looks like its parent in every set: in a board set, the board's
+     * application component, not the standard one. No descriptor is taken twice, so a ring ends where it closes. A
+     * descriptor the pack says nothing of, because its document is not loaded, ends the chain.
+     */
+    private fun chainFrom(first: DeclaredNotation): List<DeclaredNotation> {
+        val chain = mutableListOf(first)
+        val walked = hashSetOf(first.iri)
+        var current = first
+        while (true) {
+            val named = declaredBy(current.basedOnIri ?: break) ?: break
+            val inActive = named.conceptIri?.let { active?.notations?.get(it)?.iri }
+            val standIn = if (inActive != null && inActive !in walked) declaredBy(inActive) else null
+            val next = standIn ?: named
+            if (!walked.add(next.iri)) break
+            chain.add(next)
+            current = next
+        }
+        return chain
+    }
+
+    private fun declaredBy(notationIri: String): DeclaredNotation? {
+        if (notationIri in declared) return declared[notationIri]
+        return Notation.readDeclaredNotation(pack.t, notationIri).also { declared[notationIri] = it }
     }
 
     fun styleFor(typeIri: String?): VisualStyle? = typeIri?.let { resolve(it).notation?.style }

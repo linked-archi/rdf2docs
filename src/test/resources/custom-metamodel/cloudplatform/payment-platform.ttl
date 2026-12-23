@@ -1,0 +1,68 @@
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix skos:     <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix arch:     <https://meta.linked.archi/core#> .
+@prefix arch-vis: <https://meta.linked.archi/core-vis#> .
+@prefix am4:      <https://meta.linked.archi/archimate4/onto#> .
+@prefix cp:       <https://example.org/cloudplatform/onto#> .
+@prefix cpmm:     <https://example.org/cloudplatform/metamodel#> .
+@prefix v:        <https://example.org/payments/ServicesView#> .
+@prefix :         <https://example.org/payments/> .
+
+# A short model on the Cloud Platform metamodel, adapted from the example model of Linked.Archi Meta, CC BY 4.0:
+# see ../README.md. It is kept beside its metamodel; the folder's reader leaves it out because it is a model.
+
+# The model declares the extension and, as a model on an extension should, the language it extends.
+:PaymentPlatform
+    a                             arch:Model ;
+    skos:prefLabel                "Payment Platform"@en ;
+    arch:modelConformsToMetamodel cpmm:CloudPlatformMetamodel, <https://meta.linked.archi/archimate4/metamodel#ArchiMate4> .
+
+:PaymentGateway a cp:APIGateway ;      skos:prefLabel "Payment Gateway"@en ;         arch:inModel :PaymentPlatform .
+:OrderService   a cp:Microservice ;    skos:prefLabel "Order Service"@en ;           arch:inModel :PaymentPlatform .
+:PaymentService a cp:Microservice ;    skos:prefLabel "Payment Service"@en ;         arch:inModel :PaymentPlatform .
+:OrderDB        a cp:ManagedDatabase ; skos:prefLabel "Order Database"@en ;          arch:inModel :PaymentPlatform .
+:OrderContainer a cp:Container ;       skos:prefLabel "Order Service Container"@en ; arch:inModel :PaymentPlatform .
+
+:PaymentGateway am4:serves :OrderService .
+:PaymentGateway am4:qualifiedServing :qr-PaymentGateway-serves-OrderService .
+:qr-PaymentGateway-serves-OrderService a am4:Serving ; arch:inModel :PaymentPlatform ;
+    arch:source :PaymentGateway ; arch:target :OrderService ;
+    rdf:reifies <<( :PaymentGateway am4:serves :OrderService )>> .
+
+:PaymentGateway am4:serves :PaymentService .
+:PaymentGateway am4:qualifiedServing :qr-PaymentGateway-serves-PaymentService .
+:qr-PaymentGateway-serves-PaymentService a am4:Serving ; arch:inModel :PaymentPlatform ;
+    arch:source :PaymentGateway ; arch:target :PaymentService ;
+    rdf:reifies <<( :PaymentGateway am4:serves :PaymentService )>> .
+
+:OrderService am4:accesses :OrderDB .
+:OrderService am4:qualifiedAccess :qr-OrderService-accesses-OrderDB .
+:qr-OrderService-accesses-OrderDB a am4:Access ; arch:inModel :PaymentPlatform ;
+    arch:source :OrderService ; arch:target :OrderDB ;
+    rdf:reifies <<( :OrderService am4:accesses :OrderDB )>> .
+
+:ServicesView a arch:View ; skos:prefLabel "Services"@en ; arch:inModel :PaymentPlatform .
+
+v:Gateway a arch-vis:ArchNode ; arch-vis:view :ServicesView ; arch-vis:archElement :PaymentGateway ;
+    arch-vis:bounds-x "40.0"^^xsd:double ; arch-vis:bounds-y "100.0"^^xsd:double ;
+    arch-vis:bounds-w "170.0"^^xsd:double ; arch-vis:bounds-h "70.0"^^xsd:double .
+v:Order a arch-vis:ArchNode ; arch-vis:view :ServicesView ; arch-vis:archElement :OrderService ;
+    arch-vis:bounds-x "320.0"^^xsd:double ; arch-vis:bounds-y "40.0"^^xsd:double ;
+    arch-vis:bounds-w "170.0"^^xsd:double ; arch-vis:bounds-h "70.0"^^xsd:double .
+v:Payment a arch-vis:ArchNode ; arch-vis:view :ServicesView ; arch-vis:archElement :PaymentService ;
+    arch-vis:bounds-x "320.0"^^xsd:double ; arch-vis:bounds-y "160.0"^^xsd:double ;
+    arch-vis:bounds-w "170.0"^^xsd:double ; arch-vis:bounds-h "70.0"^^xsd:double .
+v:OrderDB a arch-vis:ArchNode ; arch-vis:view :ServicesView ; arch-vis:archElement :OrderDB ;
+    arch-vis:bounds-x "600.0"^^xsd:double ; arch-vis:bounds-y "40.0"^^xsd:double ;
+    arch-vis:bounds-w "170.0"^^xsd:double ; arch-vis:bounds-h "70.0"^^xsd:double .
+
+v:ServesOrder a arch-vis:Link ; arch-vis:view :ServicesView ;
+    arch-vis:archRelationship :qr-PaymentGateway-serves-OrderService ;
+    arch-vis:source v:Gateway ; arch-vis:target v:Order .
+v:ServesPayment a arch-vis:Link ; arch-vis:view :ServicesView ;
+    arch-vis:archRelationship :qr-PaymentGateway-serves-PaymentService ;
+    arch-vis:source v:Gateway ; arch-vis:target v:Payment .
+v:AccessOrderDB a arch-vis:Link ; arch-vis:view :ServicesView ;
+    arch-vis:archRelationship :qr-OrderService-accesses-OrderDB ;
+    arch-vis:source v:Order ; arch-vis:target v:OrderDB .

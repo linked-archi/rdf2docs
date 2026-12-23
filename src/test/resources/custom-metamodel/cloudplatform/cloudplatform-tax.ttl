@@ -1,0 +1,34 @@
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix cc:      <http://creativecommons.org/ns#> .
+@prefix cp:      <https://example.org/cloudplatform/onto#> .
+@prefix :        <https://example.org/cloudplatform/tax#> .
+
+# Adapted from the Cloud Platform example of Linked.Archi Meta, CC BY 4.0: see ../README.md.
+
+<https://example.org/cloudplatform/tax#>
+    a                  skos:ConceptScheme ;
+    skos:prefLabel     "Cloud Platform Classification"@en ;
+    skos:hasTopConcept :RuntimeServices, :DataServices ;
+    cc:license         "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:creator    "Kalin Maldzhanski" .
+
+:RuntimeServices
+    a skos:Concept ;
+    skos:topConceptOf <https://example.org/cloudplatform/tax#> ;
+    skos:inScheme     <https://example.org/cloudplatform/tax#> ;
+    skos:prefLabel    "Runtime Services"@en .
+
+# The managed database is placed here. The other types are not, and take their parent type's group.
+:DataServices
+    a skos:Concept ;
+    skos:topConceptOf <https://example.org/cloudplatform/tax#> ;
+    skos:inScheme     <https://example.org/cloudplatform/tax#> ;
+    skos:prefLabel    "Data Services"@en ;
+    skos:narrower     cp:ManagedDatabase .
+
+# As in the example, the classes also point to their concepts.
+cp:Microservice    rdfs:seeAlso :RuntimeServices .
+cp:APIGateway      rdfs:seeAlso :RuntimeServices .
+cp:ManagedDatabase rdfs:seeAlso :DataServices .

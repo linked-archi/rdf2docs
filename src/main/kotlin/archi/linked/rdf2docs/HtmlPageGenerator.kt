@@ -1,5 +1,6 @@
 package archi.linked.rdf2docs
 
+import archi.linked.rdf2docs.notation.MetamodelFolders
 import archi.linked.rdf2docs.notation.localName
 import kotlinx.coroutines.*
 import org.eclipse.rdf4j.model.IRI
@@ -153,19 +154,23 @@ object HtmlPageGenerator {
      *
      * [drawer] draws the views instead of the built-in renderer: la-gram's renderer ([LaGramRenderer]), every view
      * with a layout for every context at once, before the pages are written.
+     *
+     * [folders] are the metamodels given with `--metamodels`, for a model on a metamodel rdf2docs does not carry.
      */
     fun generate(repository: Repository, baseIri: String, outputDir: File, ns: Namespaces, graphConfig: GraphConfig = GraphConfig(),
-                 presentationContext: String? = null, drawer: ViewDrawer? = null): GenerationResult = runBlocking {
+                 presentationContext: String? = null, drawer: ViewDrawer? = null,
+                 folders: MetamodelFolders = MetamodelFolders.NONE): GenerationResult = runBlocking {
         this@HtmlPageGenerator.ns = ns
         labelCache.clear()
         ProvenanceSection.reset()
         drawings = null
 
         SiteAssets.copyStatic(outputDir)
+        SiteAssets.removeMetamodelCopies(outputDir)
         val skipped = java.util.Collections.synchronizedList(mutableListOf<SkippedResource>())
 
         repository.connection.use { conn ->
-            notation = NotationSupport(conn, outputDir, presentationContext)
+            notation = NotationSupport(conn, outputDir, presentationContext, folders)
             val (subjects, unpaged) = scanSubjects(conn, baseIri, ns)
             drawings = drawer?.let { d ->
                 val views = subjects.values.filter { it.kind == ResourceKind.VIEW && notation.renderer.hasLayout(it.iri) }.map { it.iri }
@@ -192,6 +197,9 @@ object HtmlPageGenerator {
             TreeDataGenerator.generate(conn, notation, ns, site, subjects, outputDir)
             generateIndexPageWithConn(conn, subjects.values.toList(), site, outputDir, graphConfig)
             DataPagesGenerator.generate(conn, notation, site, subjects, outputDir, siteTitle(conn, subjects))
+            notation.icons.refused().takeIf { it.isNotEmpty() }?.let { refused ->
+                log.info("Not shown, being under a --metamodels folder's metamodel and in no folder: {}", refused.joinToString(", "))
+            }
             val failures = skipped.toList()
             if (failures.isNotEmpty()) {
                 log.warn("Skipped {} of {} resources; see generation-stats.md for the full list", failures.size, subjects.size)
@@ -408,11 +416,15 @@ object HtmlPageGenerator {
     /** Is the concept a relationship, as far as drawing its type goes. */
     private fun isRelationship(info: SubjectInfo?) = info?.kind == ResourceKind.RELATIONSHIP
 
-    /** A type's badge: its icon and its name, linking to the type's definition. */
+    /**
+     * A type's badge: its icon and its name, linking to the type's definition. A type of a metamodel given with
+     * `--metamodels` may not be published, so its badge shows the IRI on hover and links nowhere.
+     */
     private fun typeBadge(look: TypeLook?, back: String): String {
         if (look == null) return ""
-        return "<a class=\"type-badge\" href=\"${escapeHtml(look.iri)}\" target=\"_blank\" title=\"${escapeHtml(look.iri)}\">" +
-            notation.looks.iconHtml(look, back) + escapeHtml(look.label) + "</a>"
+        val content = notation.looks.iconHtml(look, back) + escapeHtml(look.label)
+        if (notation.pack.fromFolder(look.iri)) return "<span class=\"type-badge\" title=\"${escapeHtml(look.iri)}\">$content</span>"
+        return "<a class=\"type-badge\" href=\"${escapeHtml(look.iri)}\" target=\"_blank\" title=\"${escapeHtml(look.iri)}\">$content</a>"
     }
 
     /** A concept's name with its type's icon, linked to its page when it has one. */
@@ -543,8 +555,17 @@ object HtmlPageGenerator {
     private fun statementsAbout(conn: RepositoryConnection, subject: Resource): List<Statement> =
         readStatements(conn, subject).distinctBy { Triple(it.subject, it.predicate, it.`object`) }
 
-    private fun predicateHtml(predicate: IRI) =
-        "<a href=\"${escapeHtml(predicate.stringValue())}\" target=\"_blank\">${escapeHtml(predicate.localName)}</a>"
+    private fun predicateHtml(predicate: IRI) = outsideLink(predicate.stringValue(), escapeHtml(predicate.localName), withTitle = false)
+
+    /**
+     * A link to an IRI outside the site, opened in a new tab, around [content], which is HTML. An IRI of a metamodel
+     * given with `--metamodels` may not be published, so it is not linked: [content] is shown with the IRI on hover.
+     */
+    private fun outsideLink(iri: String, content: String, withTitle: Boolean = true): String {
+        val title = " title=\"${escapeHtml(iri)}\""
+        if (notation.pack.fromFolder(iri)) return "<span$title>$content</span>"
+        return "<a href=\"${escapeHtml(iri)}\" target=\"_blank\"${if (withTitle) title else ""}>$content</a>"
+    }
 
     /** A predicate's prefixed name, as the model's prefixes write it. */
     private fun prefixed(iri: String): String {
@@ -580,11 +601,11 @@ object HtmlPageGenerator {
                     val generic = type.startsWith("http://www.w3.org/") || (type.startsWith(ns.core) && type.removePrefix(ns.core) !in VIEW_CLASSES)
                     val look = if (type == primaryType || !generic && notation.pack.knows(type)) notation.looks.look(type, rel) else null
                     if (look != null) typeBadge(look, back)
-                    else "<a href=\"${escapeHtml(type)}\" target=\"_blank\" title=\"${escapeHtml(type)}\">${escapeHtml(prefixed(type))}</a>"
+                    else outsideLink(type, escapeHtml(prefixed(type)))
                 } else valueHtml(conn, site, o, predicate.localName, back, page)
             }
             val joined = if (values.size == 1) values[0] else values.joinToString("") { "<div>$it</div>" }
-            sb.append("            <tr><th scope=\"row\">${escapeHtml(name)}<span class=\"pred\"><a href=\"${escapeHtml(p)}\" target=\"_blank\">${escapeHtml(prefixed(p))}</a></span></th><td>$joined</td></tr>\n")
+            sb.append("            <tr><th scope=\"row\">${escapeHtml(name)}<span class=\"pred\">${outsideLink(p, escapeHtml(prefixed(p)), withTitle = false)}</span></th><td>$joined</td></tr>\n")
         }
         return sb.toString()
     }
@@ -621,7 +642,8 @@ object HtmlPageGenerator {
                     else -> notation.pack.typeLabel(iri) ?: prefixed(iri)
                 }
                 val suffix = if (drawn != null) " <small>#${escapeHtml(iri.substringAfter('#'))}</small>" else ""
-                val href = site.href(iri, back)
+                // An IRI of a metamodel given with --metamodels is not linked: it may not be published.
+                val href = if (!inSite && notation.pack.fromFolder(iri)) null else site.href(iri, back)
                 if (href == null) "<span title=\"${escapeHtml(iri)}\">${escapeHtml(text)}</span>$suffix"
                 else {
                     val target = if (inSite) "" else " target=\"_blank\""
@@ -706,8 +728,12 @@ $rows
     </tbody></table>"""
     }
 
-    /** A link to [iri] with [text], or the text alone when nothing in the site shows it. */
+    /**
+     * A link to [iri] with [text], or the text alone when nothing in the site shows it, or when the IRI is of a
+     * metamodel given with `--metamodels`, which may not be published.
+     */
     private fun linkHtml(site: Site, iri: String, text: String, back: String): String {
+        if (!iri.startsWith(site.baseIri) && notation.pack.fromFolder(iri)) return escapeHtml(text)
         val href = site.href(iri, back) ?: return escapeHtml(text)
         val target = if (iri.startsWith(site.baseIri)) "" else " target=\"_blank\""
         return "<a href=\"${escapeHtml(href)}\"$target title=\"${escapeHtml(iri)}\">${escapeHtml(text)}</a>"
@@ -794,7 +820,7 @@ $rows
         fun cell(iri: String?, lbl: String?) = if (iri == null) "" else conceptHtml(site, iri, lbl ?: getLabelCached(conn, iri), back)
         fun type(iri: String?) = iri?.let { typeLabelOf(it, false) } ?: ""
         val relLook = notation.lookOf(subjectIri, true)
-        val line = relLook?.let { "<span class=\"big-icon\">${it.iconHtml}</span>" } ?: "→"
+        val line = relLook?.let { "<span class=\"big-icon\">${notation.looks.iconHtml(it, back)}</span>" } ?: "→"
         return """
     <table><thead><tr><th>Role</th><th>Element</th><th>Type</th></tr></thead>
     <tbody>
@@ -902,7 +928,12 @@ ${relRows.joinToString("\n")}
         } else { context, withIds, _ ->
             // A view la-gram draws nothing of — its nodes neither elements nor figures it knows — has its shapes listed.
             laGram[viewIri]?.firstOrNull { it.context == context && it.drawn.isNotEmpty() }?.let {
-                archi.linked.rdf2docs.notation.RenderedDiagram(LaGramRenderer.forPage(it.svg, hrefOf, withIds), it.drawn, 0.0, 0.0)
+                // An image of a --metamodels folder is linked at its copy in the site.
+                val assetHref = { numbered: String -> LaGramRenderer.assetImage(numbered)?.let { image -> notation.icons.copy(image) }?.let { back + it } }
+                // An image still named at an address a folder stands for is shown from the site's copy, or left out, as
+                // the built-in renderer shows it, so that the page never asks for it where the metamodel would be published.
+                val imageHref = { address: String -> notation.icons.inDrawing(address, back) }
+                archi.linked.rdf2docs.notation.RenderedDiagram(LaGramRenderer.forPage(it.svg, hrefOf, withIds, assetHref, imageHref), it.drawn, 0.0, 0.0)
             }
         }
         val primary = draw(notation.defaultContext, true, "d0-") ?: return "" to emptySet()
@@ -975,7 +1006,7 @@ ${svgs.joinToString("\n")}
         }.groupingBy { it }.eachCount()
         if (looks.isEmpty()) return ""
         val items = looks.entries.sortedWith(compareBy({ it.key.relationship }, { it.key.group?.order ?: Int.MAX_VALUE }, { it.key.label })).joinToString("") { (look, n) ->
-            "<span data-type=\"${escapeHtml(look.iri)}\" title=\"Point out the ${escapeHtml(look.label)} shapes\">${look.iconHtml}${escapeHtml(look.label)} <small>$n</small></span>"
+            "<span data-type=\"${escapeHtml(look.iri)}\" title=\"Point out the ${escapeHtml(look.label)} shapes\">${notation.looks.iconHtml(look, back)}${escapeHtml(look.label)} <small>$n</small></span>"
         }
         return "\n      <div class=\"legend\">$items</div>"
     }
@@ -1110,7 +1141,7 @@ $tabPanels"""
                 conn.hasStatement(subject, rdfType, vf.createIRI(selectedLook.iri), false)
             ) notation.looks.look(view.stringValue(), relationship = false) else selectedLook
         } else selectedLook
-        val icon = look?.let { "<span class=\"h1-icon\">${it.iconHtml}</span>" } ?: ""
+        val icon = look?.let { "<span class=\"h1-icon\">${notation.looks.iconHtml(it, back)}</span>" } ?: ""
         val badge = look?.let { typeBadge(it, back) } ?: "<span class=\"type-badge\">${KIND_NAMES[info.kind]}</span>"
         val groupBadge = look?.group?.let { " <span class=\"group-badge\">${escapeHtml(it.label)}</span>" } ?: ""
         val model = modelOf(conn, iri)?.takeIf { it != iri }

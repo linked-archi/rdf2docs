@@ -15,6 +15,7 @@ file:
 |---|---|---|---|
 | `MODEL` | `RDF2DOCS_MODEL` | The model file, Turtle or TriG, from the repository's root | `architecture/model.trig` |
 | `BASE` | `RDF2DOCS_BASE` | The base IRI the model's resources are named under | `https://example.org/la/` |
+| `METAMODELS` | `RDF2DOCS_METAMODELS` | For a model on a metamodel rdf2docs does not carry, such as one that is not published: the folders of the repository with the metamodel's files, from its root, separated by spaces; empty by default | `metamodels/cloud-platform` |
 | `OPTIONS` | `RDF2DOCS_OPTIONS` | More options, empty by default ([CLI usage](../docs/00-cli.md)) | `--presentation-context ArchitectContext` |
 
 The model can be one a modeller saves in the repository, or one an earlier step of the same pipeline writes, such
@@ -46,4 +47,9 @@ Chromium, as GitHub's Ubuntu runners have; with none, it draws them with its bui
 
 The image draws the views with la-gram's renderer in its own Chromium, alike with a network and without one. The
 pages show the notation's icons from <https://meta.linked.archi/>, and a run asks it which pictures it serves.
-Without access to it, the run still succeeds, and the pages show no icons until they are online.
+Without access to it, the run still succeeds, and the pages show no icons until they are online. The icons of a
+metamodel given as a folder are copied into the site, so they need no network.
+
+A site made with a metamodel that is not published shows the metamodel's name, its type names, groups,
+presentation contexts, notation, icons and IRIs to anyone who can open the site, and carries copies of those
+icons. Publish it where those may be seen.

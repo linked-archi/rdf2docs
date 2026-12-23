@@ -11,13 +11,23 @@ import archi.linked.rdf2docs.notation.Triples
 import archi.linked.rdf2docs.notation.TypeGroup
 import archi.linked.rdf2docs.notation.localName
 import archi.linked.rdf2docs.notation.xml
+import archi.linked.rdf2docs.notation.MetamodelFolders
 import java.io.File
+import java.io.IOException
+import java.net.URLEncoder
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The files every page shares, in `_assets/` at the site's root: the style sheet and scripts, the libraries the
  * graph, SPARQL and RDF pages run (vendored, so that the site works offline and from disk), and the data the pages
- * read. The notation's icons are not among them: the pages show them where meta.linked.archi publishes them.
+ * read. The published notation's icons are not among them: the pages show them where meta.linked.archi publishes
+ * them. The icons of metamodels given with `--metamodels` are copied into `_assets/metamodels/` ([SiteIcons]).
  *
  * `_assets` starts with an underscore so that it cannot be the directory of a resource: DD-41 mints no IRI whose
  * first segment under the base does.
@@ -65,6 +75,28 @@ object SiteAssets {
         return sb.append('"').toString()
     }
 
+    /**
+     * Removes the images an earlier run copied from its `--metamodels` folders into [outputDir], the site's root. A run
+     * copies again the ones it shows, so a site generated again carries no image of a folder no longer given. A
+     * symbolic link in their place is removed, never followed.
+     */
+    fun removeMetamodelCopies(outputDir: File) {
+        val copies = File(outputDir, "$DIR/metamodels").toPath()
+        if (!Files.exists(copies, LinkOption.NOFOLLOW_LINKS)) return
+        Files.walkFileTree(copies, object : SimpleFileVisitor<Path>() {
+            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                Files.delete(file)
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                if (exc != null) throw exc
+                Files.delete(dir)
+                return FileVisitResult.CONTINUE
+            }
+        })
+    }
+
     /** Writes `_assets/data/{name}.js`, setting `window.{variable}` to [json]: a classic script, so it loads from disk too. */
     fun writeData(outputDir: File, name: String, variable: String, json: String) {
         val file = File(outputDir, "$DIR/data/$name.js")
@@ -74,16 +106,76 @@ object SiteAssets {
 }
 
 /**
- * The notation's icons, where they are published: an icon, a glyph or a picture of the notation is an IRI under
- * https://meta.linked.archi/, which serves it; a page shows it there. Nothing is copied into the site.
+ * Where a page or a drawing shows an icon, a glyph or a picture from:
+ *
+ * - a `data:` URI is shown as it is;
+ * - an image that a `--metamodels` folder has is copied into the site, under `_assets/metamodels/{folder number}/`,
+ *   and shown from there, by a path relative to the site's root;
+ * - an IRI under a folder's metamodel that no image of the folder stands for is not shown: the metamodel may not be
+ *   published, so nothing under it is asked of the network ([withheld]);
+ * - any other http(s) IRI is shown at that address, unless meta.linked.archi answers that it has no such file
+ *   ([Published.serves]), as la-gram leaves out a badge whose picture does not load;
+ * - anything else, such as a relative path or a `file:` URI, is not shown.
  */
-class SiteIcons : IconResolver {
+class SiteIcons(private val folders: MetamodelFolders = MetamodelFolders.NONE, private val outputDir: File? = null) : IconResolver {
+    private val copied = ConcurrentHashMap<MetamodelFolders.Image, String>()
+    private val refused = ConcurrentHashMap.newKeySet<String>()
+
     override fun href(iconIri: String): String? {
         val value = iconIri.trim()
         if (value.startsWith("data:")) return value
-        // One meta.linked.archi does not serve is not drawn: a badge then, as la-gram's, is left out.
+        folders.imageFor(value)?.let { image -> copy(image)?.let { return it } }
+        if (folders.claims(value)) {
+            refused.add(value)
+            return null
+        }
         return if ((value.startsWith("https://") || value.startsWith("http://")) && Published.serves(value)) value else null
     }
+
+    /**
+     * Returns the addresses [href] has not shown in this run, in order, because they are under a folder's metamodel and
+     * no folder has an image for them.
+     */
+    fun refused(): List<String> = refused.sorted()
+
+    /** Whether an icon that [href] does not show must not be drawn from its own address either, because a folder stands for it. */
+    override fun withheld(iconIri: String): Boolean = iconIri.trim().let { folders.claims(it) || folders.imageFor(it) != null }
+
+    /**
+     * Returns where a drawing by la-gram's renderer shows an image it names at the http(s) [address]: at that address,
+     * unless a folder stands for it. Then it is the site's copy, by a path that starts with [back], the way from the
+     * page to the site's root; or null, for no image, when the folder has none for the address.
+     */
+    fun inDrawing(address: String, back: String): String? {
+        if (!withheld(address)) return address
+        val shown = href(address) ?: return null
+        return if (shown.startsWith("${SiteAssets.DIR}/")) back + shown else shown
+    }
+
+    /**
+     * Copies an image of a `--metamodels` folder into the site, the first time this run asks for it, and returns its
+     * path relative to the site's root, with each segment percent-encoded. A copy an earlier run left at that path is
+     * replaced: the image may have changed since, and the path may then have stood for another folder's image. Returns
+     * null when the run writes no site, or when the folder has no image at that path.
+     */
+    fun copy(image: MetamodelFolders.Image): String? {
+        val site = outputDir ?: return null
+        copied[image]?.let { return it }
+        val source = folders.fileOf(image) ?: return null
+        val path = "${SiteAssets.DIR}/metamodels/${image.folder}/${image.path}"
+        val href = path.split('/').joinToString("/") { encodeSegment(it) }
+        synchronized(this) {
+            copied[image]?.let { return it }
+            val target = File(site, path)
+            target.parentFile.mkdirs()
+            source.copyTo(target, overwrite = true)
+            copied[image] = href
+        }
+        return href
+    }
+
+    /** Percent-encodes one path segment as UTF-8. A space becomes `%20`, not `+`, because this is a path, not a form. */
+    private fun encodeSegment(segment: String): String = URLEncoder.encode(segment, Charsets.UTF_8).replace("+", "%20")
 }
 
 /** How a type is shown in the lists, the tree, the legends and the graph, all from its notation. */
@@ -91,9 +183,12 @@ data class TypeLook(
     val iri: String,
     val label: String,
     val relationship: Boolean,
-    /** The icon beside a name: HTML showing the notation's own pictures, at their published IRIs. */
+    /**
+     * The icon beside a name: HTML showing the notation's own pictures, at their published IRIs or, for a metamodel
+     * given with `--metamodels`, at their copies in the site by a path relative to the site's root.
+     */
     val iconHtml: String,
-    /** The glyph the diagram's badge shows (`arch-vis:iconSymbol`), as published. */
+    /** The glyph the diagram's badge shows (`arch-vis:iconSymbol`), where it is shown from. */
     val glyph: String?,
     /** The picture the notation publishes of the type (`arch:prefVisNotation`): its whole figure. */
     val picture: String?,
@@ -114,11 +209,17 @@ data class TypeLook(
 
 /**
  * Each type's look for the lists, the tree and the graph, from the default presentation context's notation. Its icon
- * is what meta.linked.archi publishes for it, as published: the type's picture (`arch:prefVisNotation`, its whole
- * figure); else its glyph (`arch-vis:iconSymbol`) alone; else none. A relationship without a picture is its whole
- * line, drawn from its notation ([Shapes.relationshipIconDataUri]). A view has the tree's mark for one, ▦.
+ * is the type's picture (`arch:prefVisNotation`, its whole figure); else its glyph (`arch-vis:iconSymbol`) alone; else
+ * none. Each is shown where [icons] says: at its own address for the published notation, or from the site's copy for
+ * a metamodel given with `--metamodels`. A relationship without a picture is its whole line, drawn from its notation
+ * ([Shapes.relationshipIconDataUri]). A view has the tree's mark for one, ▦.
  */
-class TypeLooks(private val pack: NotationPack, private val styles: NotationStyles, private val model: Triples? = null) {
+class TypeLooks(
+    private val pack: NotationPack,
+    private val styles: NotationStyles,
+    private val model: Triples? = null,
+    private val icons: IconResolver = SiteIcons(),
+) {
     private val looks = ConcurrentHashMap<String, TypeLook>()
 
     fun look(typeIri: String, relationship: Boolean): TypeLook =
@@ -131,12 +232,15 @@ class TypeLooks(private val pack: NotationPack, private val styles: NotationStyl
 
     private val VIEW_TYPES = setOf("View", "Diagram", "Catalog", "Matrix")
 
-    /** An icon's IRI, when it is one meta.linked.archi serves: one it does not is passed over for the next choice. */
-    private fun published(iri: String?) = iri?.trim()?.takeIf { (it.startsWith("https://") || it.startsWith("http://")) && Published.serves(it) }
+    /**
+     * Returns where an icon is shown from, or null when it cannot be shown. A picture that cannot be shown is passed
+     * over for the glyph.
+     */
+    private fun shown(iri: String?) = iri?.trim()?.takeIf { it.isNotEmpty() }?.let { icons.href(it) }
 
     private fun build(typeIri: String, relationship: Boolean): TypeLook {
         val label = model?.takeIf { it.hasLabel(typeIri) }?.labelOf(typeIri) ?: pack.typeLabel(typeIri) ?: localName(typeIri)
-        val picture = published(styles.pictureFor(typeIri))
+        val picture = shown(styles.pictureFor(typeIri))
         val title = xml(label)
         if (relationship) {
             val rs = styles.relationshipStyleFor(typeIri)
@@ -156,7 +260,7 @@ class TypeLooks(private val pack: NotationPack, private val styles: NotationStyl
         }
         val style = styles.styleFor(typeIri)
         val mode = styles.renderingModeFor(typeIri)
-        val glyph = published(style?.iconSymbol)
+        val glyph = shown(style?.iconSymbol)
         val fill = style?.fillColor ?: Defaults.FILL
         val line = style?.lineColor ?: Defaults.LINE
         val shape = style?.customShape?.fallback ?: style?.shapeType ?: Defaults.SHAPE_TYPE
@@ -164,14 +268,19 @@ class TypeLooks(private val pack: NotationPack, private val styles: NotationStyl
             style?.defaultWidth ?: Defaults.WIDTH, style?.defaultHeight ?: Defaults.HEIGHT, null, null, null, pack.groupOf(typeIri), language(typeIri))
     }
 
-    /** The icon: the published picture, else the published glyph alone, else an empty place, so that names line up. */
+    /** The icon: the picture, else the glyph alone, else an empty place, so that names line up. */
     private fun icon(picture: String?, glyph: String?, title: String): String = when {
         picture != null -> "<span class=\"ti pic\" title=\"$title\"><img src=\"${xml(picture)}\" alt=\"\"></span>"
         glyph != null -> "<span class=\"ti bare\" title=\"$title\"><img src=\"${xml(glyph)}\" alt=\"\"></span>"
         else -> "<span class=\"ti none\" title=\"$title\"></span>"
     }
 
-    /** A type's icon, beside a name. Its pictures are absolute IRIs, so [back] is not needed; kept for the callers. */
+    /**
+     * Returns a type's icon for a page [back] below the site's root, as the path from that page to the root. An icon
+     * copied into the site is linked by a path relative to the root, so [back] goes in front of it. A published icon
+     * is linked by its absolute IRI and is left as it is.
+     */
     @Suppress("UNUSED_PARAMETER")
-    fun iconHtml(look: TypeLook, back: String = "", cls: String = ""): String = look.iconHtml
+    fun iconHtml(look: TypeLook, back: String = "", cls: String = ""): String =
+        if (back.isEmpty()) look.iconHtml else look.iconHtml.replace(" src=\"${SiteAssets.DIR}/", " src=\"$back${SiteAssets.DIR}/")
 }

@@ -93,6 +93,20 @@
       svg.setAttribute('height', height);
       svg.removeAttribute('style');
       svg.classList.remove('hidden');
+      // A drawing links the site's copies of a --metamodels folder's images, and each shape links its page, relative
+      // to the page. The file saved is opened elsewhere, so each such link is given its full address. A link within
+      // the drawing (#…) is kept, and so is one that is not an address.
+      const XLINK = 'http://www.w3.org/1999/xlink';
+      const absolute = value => {
+        if (value.startsWith('#')) return value;
+        try { return new URL(value, location.href).href; } catch { return value; }
+      };
+      svg.querySelectorAll('image, a').forEach(element => {
+        const href = element.getAttribute('href');
+        if (href) element.setAttribute('href', absolute(href));
+        const xlink = element.getAttributeNS(XLINK, 'href');
+        if (xlink) element.setAttributeNS(XLINK, 'xlink:href', absolute(xlink));
+      });
       const xml = new XMLSerializer().serializeToString(svg);
       const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + xml], { type: 'image/svg+xml' });
       const link = document.createElement('a');

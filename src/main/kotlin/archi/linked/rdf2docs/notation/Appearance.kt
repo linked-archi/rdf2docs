@@ -103,7 +103,7 @@ data class Appearance(
         /** What a style says of how its node, its line or its notation's figures look. */
         fun read(t: Triples, style: Resource): Appearance {
             fun v(key: String): Value? = t.first(style, NS.VIS + key)
-            fun colour(key: String) = v(key)?.stringValue()?.trim()?.takeIf { it.isNotEmpty() }?.let { cssColour(it) }
+            fun colour(key: String) = paint(v(key)?.stringValue()?.trim()?.takeIf { it.isNotEmpty() })?.let { cssColour(it) }
             fun enum(key: String) = v(key)?.let { member(key, it) }
             fun uri(key: String) = (v(key) as? Literal)?.let { imageUri(it.stringValue()) }
             return Appearance(
@@ -154,6 +154,19 @@ data class Appearance(
         }
 
         fun hasFontStyle(style: String?, word: String) = (style ?: "").split(Regex("\\s+")).contains(word)
+
+        /**
+         * Returns [colour], or null when a browser would ask another document's address for it wherever the drawing is
+         * shown: when it is a `url(…)` of another document, or has a backslash, with which CSS writes `url(` in other
+         * ways (`\75 rl(…)`). core-vis allows neither as a colour. A `url(#…)` of the drawing's own definitions is kept.
+         */
+        fun paint(colour: String?): String? = colour?.takeUnless { '\\' in it || OUTSIDE_URL.containsMatchIn(it) }
+
+        // A url(#…) of the drawing's own definitions is kept, quoted or not, with CSS's whitespace (space, tab, line
+        // feed, carriage return, form feed) around the quote. The spaces and the quote are matched inside the lookahead,
+        // so that backtracking cannot skip the `#`, and each run of spaces by one `*` only, so that a long colour is
+        // checked in time linear in its length.
+        private val OUTSIDE_URL = Regex("""url\((?![ \t\n\r\f]*(?:['"][ \t\n\r\f]*)?#)""", RegexOption.IGNORE_CASE)
 
         /**
          * A colour as CSS should draw it: `#rrggbb`, or `#rrggbbaa` when it is not opaque — an `rgba()` alpha above 1

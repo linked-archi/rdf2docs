@@ -73,6 +73,15 @@ docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.3 \
 
 On Linux, add `--user "$(id -u):$(id -g)"` so that what it writes is yours rather than root's.
 
+The container sees only the folder mounted at `/work`. A metamodel folder for `--metamodels` must be inside it, and
+is named by its path from there:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.3 \
+  rdf2docs generate --input model.ttl --output-dir site --base https://example.org/la/ \
+  --metamodels metamodels/cloud-platform
+```
+
 It draws without a network: every language it draws is in the kernel or in the notation pack. Chrome runs without
 its sandbox in it: as root, as by default, Chrome will not use one, and as another user, Docker's seccomp profile
 refuses Chrome the user namespaces its sandbox needs ([Drawing the views](01-architecture.md#drawing-the-views)).
@@ -171,8 +180,8 @@ push: a GitHub Actions workflow and a GitLab CI job, each running the image.
 ## Looking at the site
 
 Open `html/index.html` in a browser: every page, the graph, SPARQL and RDF pages included, works from disk; the
-notation's icons come from meta.linked.archi. To serve it — at its base IRI, as published — any static server will
-do; the JDK has one:
+notation's icons come from meta.linked.archi, and a `--metamodels` folder's icons from their copies in the site. To
+serve it — at its base IRI, as published — any static server will do; the JDK has one:
 
 ```bash
 jwebserver -d "$PWD/playground/out/acme-shop/html" -p 8000   # http://localhost:8000/
@@ -225,11 +234,13 @@ For each language it copies the manifest, the ontology, the notation, the presen
 for the core, `core-onto`, `core-vis-onto` and `core-notation`. A language added to the script is loaded for a
 model whose IRIs are under `https://meta.linked.archi/{language}/`.
 
-No icon is copied: the pages show the notation's glyphs, pictures and decoration symbols at their IRIs, where
-meta.linked.archi publishes them. A run asks whether each picture and glyph is served, leaving out one that is not,
-and the built-in renderer reads the decoration symbols there to draw the lines' ends; la-gram's renderer draws them
-from the kernel's copies. Without a network, a run links the pictures unchecked, the built-in renderer draws the
-ends from their built-in geometry, and the pages show no icons until they are online.
+No icon of the notation pack is copied: the pages show the notation's glyphs, pictures and decoration symbols at
+their IRIs, where meta.linked.archi publishes them. Only the images of a `--metamodels` folder are copied, into the
+site. A run asks whether each picture and glyph is served, leaving out one that is not, and the built-in renderer
+reads the decoration symbols there to draw the lines' ends; la-gram's renderer draws the ends with the canvas's own
+geometry ([Current state](04-current-state.md#la-grams-renderer)).
+Without a network, a run links the pictures unchecked, the built-in renderer draws the ends from their built-in
+geometry, and the pages show no icons until they are online.
 
 ## The libraries the pages carry
 

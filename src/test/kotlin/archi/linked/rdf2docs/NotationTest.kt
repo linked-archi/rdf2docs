@@ -1,5 +1,6 @@
 package archi.linked.rdf2docs
 
+import archi.linked.rdf2docs.notation.Appearance
 import archi.linked.rdf2docs.notation.ClassHierarchy
 import archi.linked.rdf2docs.notation.CustomShape
 import archi.linked.rdf2docs.notation.Defaults
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -23,9 +25,27 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.StringReader
 import java.net.URLDecoder
+import java.time.Duration
 
 /** The notation la-gram draws with, ported: its lookup, its geometry, and the drawings and pages made with it. */
 class NotationTest {
+
+    @Test
+    fun `a colour that would ask another document's address is not drawn, and a url() of the drawing's own definitions is`() {
+        for (kept in listOf("#336699", "rgb(1, 2, 3)", "none", "url(#grad)", "url('#grad')", "URL( \"#grad\" )")) {
+            assertEquals(kept, Appearance.paint(kept), kept)
+        }
+        // A no-break space or a vertical tab is not whitespace to CSS, so it is read as part of the address.
+        for (dropped in listOf("url(https://example.org/paint.svg#a)", "url( 'https://example.org/paint.svg#a' )",
+            "URL(//example.org/paint.svg#a)", "url(paint.svg#a)", "\\75 rl(https://example.org/paint.svg#a)",
+            "url(\u00a0#grad)", "url(\u000b#grad)")) {
+            assertNull(Appearance.paint(dropped), dropped)
+        }
+        // A long run of spaces is checked in time linear in its length.
+        assertTimeoutPreemptively(Duration.ofSeconds(5)) {
+            assertNull(Appearance.paint("url(" + " ".repeat(500_000) + "'" + " ".repeat(500_000) + "x)"))
+        }
+    }
 
     @TempDir
     lateinit var out: File

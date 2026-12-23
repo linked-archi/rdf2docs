@@ -14920,7 +14920,7 @@ var ObservableRdfStore = class {
    * the store differ.
    */
   giveOneByOne(quads) {
-    const refused = [];
+    const refused2 = [];
     for (let at2 = 0; at2 < quads.length; at2 += 1e3) {
       const step = quads.slice(at2, at2 + 1e3);
       try {
@@ -14933,11 +14933,11 @@ var ObservableRdfStore = class {
           this.inner.addQuads([q]);
         } catch (err) {
           console.warn("[la-gram] The store refused a quad of the model", err);
-          if (this.model.removeQuad(q)) refused.push(q);
+          if (this.model.removeQuad(q)) refused2.push(q);
         }
       }
     }
-    this.track([], refused);
+    this.track([], refused2);
   }
   /** Whether the inner store has a quad — not one it cannot even hold. */
   innerHas(q) {
@@ -16241,10 +16241,10 @@ function detachedLooks(sources, detach) {
     const look = goes ? { ...baseLook(sources, goes, context), ...lookValues(style) } : { ...style };
     if (goesEvery) {
       const kept = goes ? {} : baseLook(sources, style?.basedOn, context);
-      const given = lookValues(sources.basedOnContextLooks?.[goesEvery]?.[context]);
+      const given2 = lookValues(sources.basedOnContextLooks?.[goesEvery]?.[context]);
       for (const key of APPEARANCE_KEYS) {
-        if (given[key] === void 0 || look[key] !== void 0 || kept[key] !== void 0 || ownValues[key] !== void 0) continue;
-        look[key] = given[key];
+        if (given2[key] === void 0 || look[key] !== void 0 || kept[key] !== void 0 || ownValues[key] !== void 0) continue;
+        look[key] = given2[key];
       }
     }
     const result = appearanceOrNone(look);
@@ -20003,7 +20003,7 @@ var OxigraphViewManager = class {
     const sourceIri = this.objects(relationship, T.source)[0];
     const targetIri = this.objects(relationship, T.target)[0];
     if (!sourceIri || !targetIri) return void 0;
-    const placed = (given, concept) => given && this.objects(nn(given), T.visView).includes(viewIri) && this.conceptOf(nn(given)) === concept ? given : void 0;
+    const placed = (given2, concept) => given2 && this.objects(nn(given2), T.visView).includes(viewIri) && this.conceptOf(nn(given2)) === concept ? given2 : void 0;
     const sourceNode = placed(ends.sourceNodeIri, sourceIri) ?? this.endFor(viewIri, sourceIri);
     const targetNode = placed(ends.targetNodeIri, targetIri) ?? this.endFor(viewIri, targetIri);
     if (!sourceNode || !targetNode) return void 0;
@@ -33247,8 +33247,134 @@ var CORE3 = "https://meta.linked.archi/core#";
 var META = "https://meta.linked.archi/";
 var XLINK = "http://www.w3.org/1999/xlink";
 var PAGE = "la-gram-page:";
+var ASSET = "la-gram-asset:";
+var SERVED = new URL("metamodels/", location.href).href;
+var IMAGE = /\.(svg|png|jpe?g|gif|webp)$/i;
 var NOT_DRAWN_FROM = /* @__PURE__ */ new Set(["shapes", "coreShapes", "viewpoints", "derivationRules", "relationshipTables", "referenceData", "questions"]);
 var errors = [];
+var given;
+var claimedBases = [];
+var refused = /* @__PURE__ */ new Set();
+function served(path) {
+  return SERVED + path.split("/").map(encodeURIComponent).join("/");
+}
+var UNRESERVED_ESCAPE = /%(?:3[0-9]|4[1-9A-F]|5[0-9AF]|6[1-9A-F]|7[0-9AE]|2[DE])/gi;
+function spellings(address) {
+  const found = /* @__PURE__ */ new Set([address]);
+  const cleaned = address.replace(/[\t\n\r]/g, "").trim();
+  for (const scheme of /^[\\/]{2}/.test(cleaned) ? ["http:", "https:"] : [""]) {
+    const read = asBrowserReads(scheme + cleaned);
+    if (read) {
+      found.add(read);
+      found.add(withSlashesFolded(read));
+    }
+  }
+  return [...found];
+}
+function withSlashesFolded(address) {
+  const pathAt = address.indexOf("/", address.indexOf("://") + 3);
+  if (pathAt === -1) return address;
+  const queryAt = address.slice(pathAt).search(/[?#]/);
+  const end = queryAt === -1 ? address.length : pathAt + queryAt;
+  return address.slice(0, pathAt) + address.slice(pathAt, end).replace(/\/{2,}/g, "/") + address.slice(end);
+}
+function asBrowserReads(address) {
+  let url;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  const path = url.pathname.replace(UNRESERVED_ESCAPE, (escape2) => String.fromCharCode(parseInt(escape2.slice(1), 16))).replace(/%[0-9a-f]{2}/gi, (escape2) => escape2.toUpperCase());
+  return `${url.protocol}//${url.hostname.replace(/\.$/, "")}${url.port ? `:${url.port}` : ""}${path}${url.search}${url.hash}`;
+}
+function folderImage(address) {
+  if (!given) return void 0;
+  const forms = spellings(address).filter((form) => /^https?:\/\//.test(form) && !form.startsWith(SERVED));
+  if (!forms.length) return void 0;
+  for (const form of forms) {
+    const clean = form.replace(/[?#].*$/, "");
+    if (!IMAGE.test(clean)) continue;
+    const path = given.resourcePathFor(clean);
+    if (path) return served(path);
+  }
+  const folders = given;
+  return forms.some((form) => folders.claims(form) || claimedBases.some((base) => form.startsWith(base))) ? null : void 0;
+}
+var nativeFetch = window.fetch.bind(window);
+window.fetch = (input, init) => {
+  const address = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const instead = folderImage(address);
+  if (instead === void 0) return nativeFetch(input, init);
+  if (instead === null) {
+    refused.add(address);
+    return Promise.resolve(new Response(null, { status: 404, statusText: "Not in the --metamodels folders" }));
+  }
+  return nativeFetch(instead, init);
+};
+function imageAddress(address) {
+  const instead = folderImage(address.trim());
+  if (instead === void 0) return address;
+  if (instead === null) {
+    refused.add(address.trim());
+    return "";
+  }
+  return instead;
+}
+var setAttribute = Element.prototype.setAttribute;
+var setAttributeNS = Element.prototype.setAttributeNS;
+var isHref = (name) => name === "href" || name.endsWith(":href");
+SVGImageElement.prototype.setAttribute = function setImageAttribute(name, value) {
+  setAttribute.call(this, name, isHref(name) ? imageAddress(String(value)) : value);
+};
+SVGImageElement.prototype.setAttributeNS = function setImageAttributeNS(namespace, name, value) {
+  setAttributeNS.call(this, namespace, name, isHref(name) ? imageAddress(String(value)) : value);
+};
+var measuring = /* @__PURE__ */ new Set();
+var imageSource = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+Object.defineProperty(HTMLImageElement.prototype, "src", {
+  ...imageSource,
+  set(value) {
+    const address = imageAddress(String(value));
+    if (address) {
+      measuring.add(new Promise((resolve2) => {
+        const ended = () => setTimeout(resolve2, 0);
+        this.addEventListener("load", ended, { once: true });
+        this.addEventListener("error", ended, { once: true });
+      }));
+    }
+    imageSource.set.call(this, address);
+  }
+});
+var PAINTS = /* @__PURE__ */ new Set(["fill", "stroke", "mask", "clip-path", "filter", "marker-start", "marker-mid", "marker-end"]);
+var OUTSIDE_URL = /\\|url\((?![ \t\n\r\f]*(?:['"][ \t\n\r\f]*)?#)/i;
+var paint = (name, value) => PAINTS.has(name.toLowerCase()) && OUTSIDE_URL.test(String(value)) ? "none" : value;
+SVGElement.prototype.setAttribute = function setSvgAttribute(name, value) {
+  setAttribute.call(this, name, paint(name, value));
+};
+SVGElement.prototype.setAttributeNS = function setSvgAttributeNS(namespace, name, value) {
+  setAttributeNS.call(this, namespace, name, paint(name, value));
+};
+function withFolderImages(value, seen = /* @__PURE__ */ new WeakSet()) {
+  if (typeof value === "string") {
+    const instead = folderImage(value);
+    return typeof instead === "string" ? instead : value;
+  }
+  if (!value || typeof value !== "object" || seen.has(value)) return value;
+  seen.add(value);
+  if (value instanceof Map) {
+    for (const [key, item] of value) value.set(key, withFolderImages(item, seen));
+  } else if (Array.isArray(value)) {
+    value.forEach((item, index) => {
+      value[index] = withFolderImages(item, seen);
+    });
+  } else {
+    const record = value;
+    for (const key of Object.keys(record)) record[key] = withFolderImages(record[key], seen);
+  }
+  return value;
+}
 async function text(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
@@ -33274,7 +33400,25 @@ async function main() {
   pack.addFiles(await Promise.all(job.pack.map(async (path) => ({ path, text: await text(`pack/${path}`) }))));
   const packed = [...new Set(job.pack.map((path) => `${META}${path.split("/")[0]}/`))];
   const kept = { kind: "uploaded", fetch: async () => null, claims: (iri) => packed.some((base) => iri.startsWith(base)) };
+  const folders = new UploadedAssetSource();
+  for (const folder of job.metamodels ?? []) {
+    const read = await Promise.allSettled(folder.documents.map(async (path) => ({
+      path: `${folder.folder}/${path}`,
+      text: await text(served(`${folder.folder}/${path}`))
+    })));
+    const documents = [];
+    for (const result of read) {
+      if (result.status === "fulfilled") documents.push(result.value);
+      else errors.push(`--metamodels: ${String(result.reason)}`);
+    }
+    folders.addFiles([...documents, ...folder.images.map((path) => ({ path: `${folder.folder}/${path}` }))]);
+  }
+  if (job.metamodels?.length) {
+    given = folders;
+    claimedBases = [...new Set(job.metamodels.flatMap((folder) => folder.claimed ?? []).flatMap(spellings))];
+  }
   const source = new ChainedAssetSource([
+    folders,
     new BundledAssetSource({ baseUrl: new URL("./", location.href).href }),
     pack,
     kept,
@@ -33305,12 +33449,12 @@ async function main() {
   if (unread.size) await progress(`not loaded, and not drawn from: ${[...unread].sort().join(", ")}`);
   const palettes = /* @__PURE__ */ new Map();
   for (const context of job.contexts) {
-    palettes.set(context, new SparqlPaletteGenerator(store).generatePalette(void 0, {
+    palettes.set(context, withFolderImages(new SparqlPaletteGenerator(store).generatePalette(void 0, {
       metamodelIris: metamodels.map((m) => m.metamodelIri),
       defaultNotationSetIris: metamodels.flatMap((m) => m.notationSetIri ? [m.notationSetIri] : []),
       preferredLanguage: job.language,
       ...context ? { presentationContextIri: context } : {}
-    }));
+    })));
   }
   await progress(`palettes for ${job.contexts.length} presentation contexts, ${since()}`);
   const local = new URL("assets/", location.href).href;
@@ -33332,7 +33476,7 @@ async function main() {
     }
     for (const [index, context] of job.contexts.entries()) {
       try {
-        const svg = ay(host, {
+        const draw = () => ay(host, {
           store,
           modelIri: view.modelIri ?? "",
           viewIri,
@@ -33341,8 +33485,20 @@ async function main() {
           language: job.language,
           resolveAsset: (path) => local + path
         });
+        measuring.clear();
+        let svg = draw();
+        if (measuring.size) {
+          await Promise.race([Promise.all(measuring), new Promise((resolve2) => setTimeout(resolve2, 1e4))]);
+          measuring.clear();
+          svg = draw();
+        }
+        if (given) {
+          for (const image of svg.querySelectorAll("image")) {
+            if (!image.getAttribute("href") && !image.getAttributeNS(XLINK, "href")) image.remove();
+          }
+        }
         const drawn = publishable(svg, viewIri, context, `d${index}-`, nodes, links, palettes.get(context), store, job.language);
-        await send(viewIri, context, drawn, new XMLSerializer().serializeToString(svg).split(local).join(META));
+        await send(viewIri, context, drawn, new XMLSerializer().serializeToString(svg).split(local).join(META).split(SERVED).join(ASSET));
       } catch (error) {
         errors.push(`${viewIri}${context ? ` (${context})` : ""}: ${String(error)}`);
       }
@@ -33350,6 +33506,9 @@ async function main() {
   }
   host.replaceChildren();
   await progress(`${job.views.length} views drawn, ${since()}`);
+  if (refused.size) {
+    await progress(`not asked of the network, being under a --metamodels folder's metamodel: ${[...refused].sort().join(", ")}`);
+  }
 }
 function notDrawnFrom(asset, packed) {
   if (asset.role && NOT_DRAWN_FROM.has(asset.role)) return true;

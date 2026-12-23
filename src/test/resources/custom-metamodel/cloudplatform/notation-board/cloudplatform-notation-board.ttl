@@ -1,0 +1,36 @@
+@prefix owl:           <http://www.w3.org/2002/07/owl#> .
+@prefix skos:          <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms:       <http://purl.org/dc/terms/> .
+@prefix cc:            <http://creativecommons.org/ns#> .
+@prefix arch-vis:      <https://meta.linked.archi/core-vis#> .
+@prefix am4:           <https://meta.linked.archi/archimate4/onto#> .
+@prefix archimate4not: <https://meta.linked.archi/archimate4/notation#> .
+@prefix :              <https://example.org/cloudplatform/notation-board#> .
+
+# Adapted from the Cloud Platform example of Linked.Archi Meta, CC BY 4.0: see ../../README.md.
+# One descriptor, an ArchiMate 4.0 application component in grey. The Cloud Platform kinds of application component
+# are grey for the board too, because their descriptors are based on the application component's.
+
+<https://example.org/cloudplatform/notation-board#>
+    a               owl:Ontology ;
+    owl:imports     <https://meta.linked.archi/core#>,
+                    <https://meta.linked.archi/core-vis#>,
+                    <https://meta.linked.archi/archimate4/notation#> ;
+    cc:license      "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:title   "Cloud Platform Notation (board)"@en ;
+    dcterms:creator "Kalin Maldzhanski" .
+
+:CloudPlatformBoardNotation
+    a              arch-vis:NotationSet ;
+    skos:prefLabel "Cloud Platform Board Notation"@en .
+
+:ApplicationComponentNotation
+    a                      arch-vis:VisualNotation ;
+    arch-vis:notationFor   am4:ApplicationComponent ;
+    arch-vis:inNotationSet :CloudPlatformBoardNotation ;
+    arch-vis:basedOn       archimate4not:ApplicationComponentNotation ;
+    arch-vis:defaultStyle  [
+        a                  arch-vis:Style ;
+        arch-vis:fillColor "#E8EAED" ;
+        arch-vis:lineColor "#5F6368"
+    ] .

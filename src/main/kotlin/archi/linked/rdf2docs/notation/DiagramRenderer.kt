@@ -10,9 +10,19 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Where an icon's file is in the site, from its root; null when it cannot be drawn. */
+/** Where the site shows an icon from. */
 fun interface IconResolver {
+    /**
+     * Returns where an icon is shown from: an absolute IRI, a `data:` URI, or a path relative to the site's root.
+     * Returns null when the site has no place for it.
+     */
     fun href(iconIri: String): String?
+
+    /**
+     * Whether an icon that [href] gives no place for must not be drawn from its own address either. True for an icon
+     * under a metamodel given with `--metamodels`, which may not be published.
+     */
+    fun withheld(iconIri: String): Boolean = false
 }
 
 /** A view drawn: the `<svg>`, the shapes it drew, and the area it covers. */
@@ -259,7 +269,7 @@ class DiagramRenderer(
 
     private fun iconHref(value: String?, back: String): String? {
         val v = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val site = icons.href(v) ?: return if (v.startsWith("data:") || v.startsWith("https://") || v.startsWith("http://")) v else null
+        val site = icons.href(v) ?: return if (!icons.withheld(v) && (v.startsWith("data:") || v.startsWith("https://") || v.startsWith("http://"))) v else null
         return if (site.startsWith("data:") || site.startsWith("http")) site else back + site
     }
 
@@ -267,8 +277,8 @@ class DiagramRenderer(
         "<image class=\"$cls\" x=\"${fmt(box.x)}\" y=\"${fmt(box.y)}\" width=\"${fmt(box.width)}\" height=\"${fmt(box.height)}\" href=\"${xml(href)}\" xlink:href=\"${xml(href)}\" preserveAspectRatio=\"$preserve\"$extra/>"
 
     /** A picture in a node (`arch-vis:image`), over its fill and under its text and glyph, fitted in [area] at its position. */
-    private fun pictureSvg(look: Appearance, area: Box): String {
-        val href = Appearance.imageUri(look.image) ?: return ""
+    private fun pictureSvg(look: Appearance, area: Box, back: String): String {
+        val href = Appearance.imageUri(look.image)?.let { iconHref(it, back) } ?: return ""
         if (area.width <= 0 || area.height <= 0) return ""
         val position = look.imagePosition ?: "TopLeft"
         val align = if (position == "Fill") "none" else {
@@ -337,7 +347,7 @@ class DiagramRenderer(
         body.append("<title>${xml(name ?: label)}${if (typeName.isNotEmpty()) " — ${xml(typeName)}" else ""}</title>")
         val outline: List<Pair<Double, Double>>
         if (mode == "IconCentric") {
-            body.append(pictureSvg(look, Box(0.0, 0.0, w, h)))
+            body.append(pictureSvg(look, Box(0.0, 0.0, w, h), back))
             body.append("<rect class=\"la-icon-container\" x=\"0\" y=\"0\" width=\"${fmt(w)}\" height=\"${fmt(h)}\" fill=\"none\" stroke=\"none\" pointer-events=\"all\"/>")
             body.append(image(Box(0.0, 0.0, w, max(1.0, h - Defaults.ICON_CENTRIC_LABEL_BAND)), href!!, "la-shape-icon", extra = iconColor?.let { colourFilter(defs, it) } ?: ""))
             body.append(labelSvg(label, Box(0.0, 0.0, w, h), look.fontColor ?: Defaults.LINE, f, below = true))
@@ -359,7 +369,7 @@ class DiagramRenderer(
             } else {
                 val inside = if (look.image != null || ownLook?.iconSymbol != null || ownLook?.useElementPicture == true || picture == null) look
                     else Appearance(image = labels.pictureOf(element, context), imagePosition = look.imagePosition)
-                body.append(pictureSvg(inside, Box(3.0, 3.0, max(0.0, w - 6), max(0.0, h - 6))))
+                body.append(pictureSvg(inside, Box(3.0, 3.0, max(0.0, w - 6), max(0.0, h - 6)), back))
                 val layout = containerLayout(Shapes.shapeLayout(style?.shapeType, style?.customShape, w, h), hasChildShapes)
                 val badgePlacement = if (mode == "ShapeWithBadge" && href != null) (style?.iconPlacement ?: "TopRight") else null
                 if (badgePlacement != null) {
@@ -417,7 +427,7 @@ class DiagramRenderer(
                 val tabHeight = min(20.0, h)
                 body.append("<rect class=\"la-shape-details\" x=\"0\" y=\"0\" width=\"${fmt(tabWidth)}\" height=\"${fmt(tabHeight)}\" fill=\"${xml(look.fillColor ?: "#e3e7ea")}\"$outlineAttrs/>")
                 body.append("<rect class=\"la-shape-body\" x=\"0\" y=\"${fmt(tabHeight)}\" width=\"${fmt(w)}\" height=\"${fmt(max(0.0, h - tabHeight))}\" fill=\"${xml(gradientFill(defs, fill, look.gradient))}\"$outlineAttrs/>")
-                body.append(pictureSvg(look, Box(3.0, 3.0 + tabHeight, max(0.0, w - 6), max(0.0, h - tabHeight - 6))))
+                body.append(pictureSvg(look, Box(3.0, 3.0 + tabHeight, max(0.0, w - 6), max(0.0, h - tabHeight - 6)), back))
                 body.append(figureText(Box(6.0, 0.0, tabWidth - 8, tabHeight), 1, "left", "top"))
             }
             "note" -> {
@@ -425,7 +435,7 @@ class DiagramRenderer(
                 body.append("<path class=\"la-shape-body\" d=\"M0,0 H${fmt(w - fold)} L${fmt(w)},${fmt(fold)} V${fmt(h)} H0 Z\" fill=\"${xml(gradientFill(defs, fill, look.gradient))}\"$outlineAttrs/>")
                 body.append("<path class=\"la-shape-details\" d=\"M${fmt(w - fold)},0 V${fmt(fold)} H${fmt(w)} Z\" fill=\"${xml(look.fillColor ?: "#f2e58a")}\"$outlineAttrs/>")
                 if (look.fillColor != null) body.append("<path d=\"M${fmt(w - fold)},0 V${fmt(fold)} H${fmt(w)} Z\" fill=\"#000000\" fill-opacity=\"0.12\" stroke=\"none\"/>")
-                body.append(pictureSvg(look, Box(3.0, 3.0, max(0.0, w - 6), max(0.0, h - 6))))
+                body.append(pictureSvg(look, Box(3.0, 3.0, max(0.0, w - 6), max(0.0, h - 6)), back))
                 val lineHeight = (f.size * 1.2).roundToInt()
                 body.append(figureText(Box(6.0, 4.0, w - 12 - fold / 2, h - 8), max(1, ((h - 8) / lineHeight).toInt()), look.textAlignment ?: "left", look.textPosition ?: "top"))
             }
@@ -434,7 +444,7 @@ class DiagramRenderer(
                 val g = Shapes.shapeGeometry(shapeType, null, w, h)
                 body.append("<${g.tag} class=\"la-shape-body\"").append(g.attrs.joinToString("") { (k, v) -> " $k=\"${xml(v)}\"" })
                     .append(" fill=\"${xml(gradientFill(defs, fill, look.gradient))}\"$outlineAttrs/>")
-                body.append(pictureSvg(look, Box(3.0, 3.0, max(0.0, w - 6), max(0.0, h - 6))))
+                body.append(pictureSvg(look, Box(3.0, 3.0, max(0.0, w - 6), max(0.0, h - 6)), back))
                 if (kind == "reference") body.append("<g class=\"la-shape-details\" transform=\"translate(5,5)\"><rect x=\"0\" y=\"0\" width=\"12\" height=\"9\" fill=\"none\" stroke=\"${xml(line)}\" stroke-width=\"1\"/><line x1=\"0\" y1=\"3\" x2=\"12\" y2=\"3\" stroke=\"${xml(line)}\" stroke-width=\"1\"/></g>")
                 val layout = containerLayout(Shapes.shapeLayout(shapeType, null, w, h), hasChildShapes)
                 body.append(labelSvg(text, layout.label, fontColor, f, maxLines = layout.maxLabelLines, align = look.textAlignment, position = look.textPosition))

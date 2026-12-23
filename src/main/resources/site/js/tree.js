@@ -269,9 +269,12 @@
 
   // ── Rendering ──────────────────────────────────────────────────────────
   var PAGE_SIZE = 200;
+  // A type's icon copied into the site (a metamodel given with --metamodels) is linked from the site's root, and the
+  // tree is shared by pages at every depth, so the path from this page to the root goes in front of it.
+  function siteIcon(html) { return ROOT ? html.split(' src="_assets/').join(' src="' + ROOT + '_assets/') : html; }
   function iconOf(node) {
     if (node.kind === 'model') return '<span class="ti mark">◆</span>';
-    if (node.typeKey && T.types[node.typeKey]) return T.types[node.typeKey][1];
+    if (node.typeKey && T.types[node.typeKey]) return siteIcon(T.types[node.typeKey][1]);
     if (node.kind === 'view') return '<span class="ti mark">' + (node.detail === 'catalog' ? '☰' : node.detail === 'matrix' ? '▤' : '▦') + '</span>';
     if (node.kind === 'element' || node.kind === 'unclassified') return '<span class="ti mark">' + (node.kind === 'unclassified' ? '?' : '■') + '</span>';
     if (node.kind === 'relationship') return '<span class="ti mark">→</span>';

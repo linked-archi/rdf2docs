@@ -1,5 +1,6 @@
 package archi.linked.rdf2docs
 
+import archi.linked.rdf2docs.notation.MetamodelFolders
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import org.slf4j.LoggerFactory
@@ -25,12 +26,17 @@ fun interface ViewDrawer {
  * in headless Chrome: this serves it on 127.0.0.1 with the model file, the kernel's assets and the notation of the
  * languages the kernel does not bundle, opens it, and takes back each view's drawing for each context. Nothing is
  * fetched from elsewhere, unless a model uses a language neither the kernel nor rdf2docs has.
+ *
+ * The metamodels given with `--metamodels` ([folders]) are served too, under `metamodels/{folder number}/`, and the
+ * page reads them as la-gram reads a folder uploaded to it. A drawing names an image of a folder as
+ * `la-gram-asset:{folder number}/{path}`, which [forPage] turns into a link to the site's copy.
  */
 class LaGramRenderer(
     private val chrome: String,
     private val input: File,
     private val language: String = "en",
     private val timeoutMinutes: Long = 30,
+    private val folders: MetamodelFolders = MetamodelFolders.NONE,
 ) : ViewDrawer {
     private val log = LoggerFactory.getLogger(LaGramRenderer::class.java)
 
@@ -48,7 +54,13 @@ class LaGramRenderer(
             append(",\"language\":").append(SiteAssets.js(language))
             append(",\"views\":[").append(views.joinToString(",") { SiteAssets.js(it) }).append(']')
             append(",\"contexts\":[").append(contexts.joinToString(",") { it?.let(SiteAssets::js) ?: "null" }).append(']')
-            append(",\"pack\":[").append(packFiles().joinToString(",") { SiteAssets.js(it) }).append("]}")
+            append(",\"pack\":[").append(packFiles().joinToString(",") { SiteAssets.js(it) }).append(']')
+            append(",\"metamodels\":[").append(folders.folders.joinToString(",") { folder ->
+                "{\"folder\":${folder.number}" +
+                    ",\"documents\":[" + folder.documents.joinToString(",") { SiteAssets.js(it.path) } + "]" +
+                    ",\"images\":[" + folder.images.joinToString(",") { SiteAssets.js(it) } + "]" +
+                    ",\"claimed\":[" + folder.claimed.joinToString(",") { SiteAssets.js(it) } + "]}"
+            }).append("]}")
         }
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
@@ -150,6 +162,8 @@ class LaGramRenderer(
             return exchange.sendResponseHeaders(204, -1)
         }
         val bytes: ByteArray? = when {
+            // Only a file the job lists is served from a folder, so a name with two dots in it is served as well.
+            path.startsWith("/metamodels/") -> folderFile(path.removePrefix("/metamodels/"))
             ".." in path -> null
             path == "/" || path == "/index.html" -> resource("/lagram/index.html")
             path == "/job.json" -> job.toByteArray()
@@ -164,6 +178,17 @@ class LaGramRenderer(
     }
 
     private fun resource(name: String): ByteArray? = LaGramRenderer::class.java.getResourceAsStream(name)?.use { it.readAllBytes() }
+
+    /**
+     * Returns a file of a `--metamodels` folder, asked for as `{folder number}/{path}`: one of the documents or images
+     * listed in the job. Returns null for any other path, so that nothing else on disk is served.
+     */
+    private fun folderFile(numbered: String): ByteArray? {
+        val folder = folders.folders.firstOrNull { it.number.toString() == numbered.substringBefore('/') } ?: return null
+        val path = numbered.substringAfter('/', "")
+        if (path !in folder.images && folder.documents.none { it.path == path }) return null
+        return MetamodelFolders.fileIn(folder, path)?.readBytes()
+    }
 
     /**
      * rdf2docs' notation files of the languages the kernel does not bundle: the kernel's own core, ArchiMate and Basic
@@ -188,16 +213,52 @@ class LaGramRenderer(
         private const val NO_SANDBOX = "No usable sandbox"
 
         private val PAGE_LINK = Regex("""((?:xlink:)?href)="la-gram-page:([^"]*)"""")
+        private val ASSET_LINK = Regex("""((?:xlink:)?href)="la-gram-asset:([^"]*)"""")
         private val FRAGMENT = Regex(""" data-frag="([^"]*)"""")
+        private val IMAGE = Regex("""<image\b[^>]*?(?:/>|>\s*</image>)""")
+        /** An image's link: its `href` or `xlink:href` attribute. */
+        private val IMAGE_LINK = Regex("""(\s(?:xlink:)?href)="([^"]*)"""")
+        /** A character reference or one of XML's five entities, in an attribute's value. */
+        private val ENTITY = Regex("""&(?:#[xX]([0-9a-fA-F]{1,6})|#([0-9]{1,7})|(quot|apos|lt|gt|amp));""")
 
         /**
          * A drawing as its page shows it: each link to a concept's page made relative to the page, or left out for a
          * concept with no page; with [withIds], each fragment its shape's id as well, so that `{view}#node-…` opens
          * the page at it — the drawing first shown has them, another context's does not.
+         *
+         * [assetHref] gives the address of an image of a `--metamodels` folder, which the drawing names as
+         * `la-gram-asset:{folder number}/{path}` ([assetImage]). An image it gives no address for is left out.
+         *
+         * [imageHref] gives the address an image the drawing names at an http(s) address is shown from, the address
+         * given as the drawing writes it: an address a browser reads as http(s) ([MetamodelFolders.spellings]), such as
+         * one that starts with `//` or has a backslash or a tab in it, counts. An image it gives no address for is left
+         * out: one under a folder's metamodel that the folder has no image for.
          */
-        fun forPage(svg: String, hrefOf: (String) -> String?, withIds: Boolean): String {
+        fun forPage(
+            svg: String, hrefOf: (String) -> String?, withIds: Boolean, assetHref: (String) -> String? = { null },
+            imageHref: (String) -> String? = { it },
+        ): String {
             val linked = PAGE_LINK.replace(svg) { m -> hrefOf(unescape(m.groupValues[2]))?.let { "${m.groupValues[1]}=\"${escape(it)}\"" } ?: "" }
-            return if (withIds) FRAGMENT.replace(linked) { m -> " id=\"${m.groupValues[1]}\" data-frag=\"${m.groupValues[1]}\"" } else linked
+            val pictured = ASSET_LINK.replace(linked) { m -> assetHref(unescape(m.groupValues[2]))?.let { "${m.groupValues[1]}=\"${escape(it)}\"" } ?: "" }
+            val shown = IMAGE.replace(pictured) { image ->
+                val instead = IMAGE_LINK.findAll(image.value).map { it.groupValues[2] }.filter { isWebAddress(unescape(it)) }
+                    .associateWith { imageHref(unescape(it)) }
+                if (instead.values.any { it == null }) "" else IMAGE_LINK.replace(image.value) { link ->
+                    val address = instead[link.groupValues[2]]
+                    if (address == null || address == unescape(link.groupValues[2])) link.value else "${link.groupValues[1]}=\"${escape(address)}\""
+                }
+            }
+            return if (withIds) FRAGMENT.replace(shown) { m -> " id=\"${m.groupValues[1]}\" data-frag=\"${m.groupValues[1]}\"" } else shown
+        }
+
+        /**
+         * Returns the image of a `--metamodels` folder that a drawing names as `la-gram-asset:{folder number}/{path}`,
+         * given the part after `la-gram-asset:`, whose path segments are percent-encoded. Returns null for anything else.
+         */
+        fun assetImage(numbered: String): MetamodelFolders.Image? {
+            val folder = numbered.substringBefore('/').toIntOrNull() ?: return null
+            val path = numbered.substringAfter('/', "").split('/').joinToString("/") { PagePaths.decode(it) }
+            return if (path.isEmpty()) null else MetamodelFolders.Image(folder, path)
         }
 
         /**
@@ -217,14 +278,19 @@ class LaGramRenderer(
             return candidates.firstOrNull { File(it).let { f -> f.isFile && f.canExecute() } }
         }
 
-        private fun contentType(path: String) = when (path.substringAfterLast('.', "")) {
+        private fun contentType(path: String) = when (path.substringAfterLast('.', "").lowercase()) {
             "html", "" -> "text/html; charset=utf-8"
             "js" -> "text/javascript; charset=utf-8"
             "wasm" -> "application/wasm"
             "json" -> "application/json"
             "ttl" -> "text/turtle; charset=utf-8"
+            "trig" -> "application/trig; charset=utf-8"
+            "nt" -> "application/n-triples; charset=utf-8"
             "svg" -> "image/svg+xml"
             "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
             else -> "application/octet-stream"
         }
 
@@ -233,8 +299,20 @@ class LaGramRenderer(
             URLDecoder.decode(k, Charsets.UTF_8) to URLDecoder.decode(v, Charsets.UTF_8)
         }
 
-        private fun unescape(s: String) = s.replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'")
-            .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        /** Whether a browser reads [address] as an http(s) address, however it is spelled. */
+        private fun isWebAddress(address: String) =
+            MetamodelFolders.spellings(address).any { it.startsWith("http://") || it.startsWith("https://") }
+
+        /** Returns an attribute's value as written in the drawing with its character references and entities read. */
+        private fun unescape(s: String) = ENTITY.replace(s) { m ->
+            val (hex, decimal, name) = m.destructured
+            val code = if (hex.isNotEmpty()) hex.toInt(16) else if (decimal.isNotEmpty()) decimal.toInt() else -1
+            when {
+                code in 1..0x10FFFF -> String(Character.toChars(code))
+                code != -1 -> m.value
+                else -> when (name) { "quot" -> "\""; "apos" -> "'"; "lt" -> "<"; "gt" -> ">"; else -> "&" }
+            }
+        }
 
         private fun escape(s: String) = s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
     }

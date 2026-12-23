@@ -2,6 +2,7 @@ package archi.linked.rdf2docs
 
 import archi.linked.rdf2docs.notation.ClassHierarchy
 import archi.linked.rdf2docs.notation.DiagramRenderer
+import archi.linked.rdf2docs.notation.MetamodelFolders
 import archi.linked.rdf2docs.notation.ModelLabels
 import archi.linked.rdf2docs.notation.NS
 import archi.linked.rdf2docs.notation.NotationPack
@@ -20,8 +21,15 @@ import java.util.concurrent.ConcurrentHashMap
  * What a run draws with: the model as one graph to read (every named graph's statements together), the notation
  * pack of the languages it uses, the presentation context the site is drawn for by default, and the renderer, icons
  * and type looks built on them. Made once per run and shared by every page.
+ *
+ * [folders] are the metamodels given with `--metamodels`. Their icons are copied into [outputDir], the site's root.
  */
-class NotationSupport(conn: RepositoryConnection, outputDir: File, presentationContext: String?) {
+class NotationSupport(
+    conn: RepositoryConnection,
+    outputDir: File,
+    presentationContext: String?,
+    folders: MetamodelFolders = MetamodelFolders.NONE,
+) {
     private val log = LoggerFactory.getLogger(NotationSupport::class.java)
 
     val model = LinkedHashModel().also { m -> conn.getStatements(null, null, null, true).use { res -> res.forEach { m.add(it) } } }
@@ -38,7 +46,7 @@ class NotationSupport(conn: RepositoryConnection, outputDir: File, presentationC
         val declared = model.filter(null, archi.linked.rdf2docs.notation.iri(NS.ARCH + "modelConformsToMetamodel"), null)
             .mapNotNull { (it.`object` as? IRI)?.stringValue() }.distinct()
         val iris = model.filter(null, archi.linked.rdf2docs.notation.iri(NS.TYPE), null).mapNotNull { (it.`object` as? IRI)?.stringValue() }.toSet() + declared
-        NotationPack.load(iris, declared)
+        NotationPack.load(iris, declared, folders)
     }
 
     /** The presentation contexts the model's languages offer. */
@@ -59,8 +67,8 @@ class NotationSupport(conn: RepositoryConnection, outputDir: File, presentationC
     val styles = pack.styles(defaultContext)
     val labels = ModelLabels(t, { pack.typeLabel(it) }, prefixes)
     val chooser = TypeChooser(t, pack)
-    val icons = SiteIcons()
-    val looks = TypeLooks(pack, styles, t)
+    val icons = SiteIcons(folders, outputDir)
+    val looks = TypeLooks(pack, styles, t, icons)
     val renderer = DiagramRenderer(t, pack, icons, labels, chooser)
 
     private val declaredParents by lazy { ClassHierarchy.directSuperClasses(model) }

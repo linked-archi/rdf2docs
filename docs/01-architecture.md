@@ -9,10 +9,12 @@ flowchart LR
     C --> D[AiContextGenerator]
     C --> E[HtmlPageGenerator]
     N[(Notation pack\nresources/notation)] --> S[NotationSupport\npack, styles, renderer, type looks]
+    MF[(Metamodel folders\n--metamodels)] -->|MetamodelFolders| S
     C --> S
     S --> E
     LP[(la-gram's renderer\nresources/lagram)] --> L[LaGramRenderer\nheadless Chrome]
     N --> L
+    MF --> L
     A --> L
     L -->|drawings| E
     E --> GP[GraphPageGenerator]
@@ -147,20 +149,22 @@ sequenceDiagram
    layout, and the presentation contexts to draw each for: the language's own notation, then each context the
    notation pack names.
 2. **The page.** `LaGramRenderer` serves, on 127.0.0.1 at a free port, the renderer page the jar carries
-   (`src/main/resources/lagram/`), the model file, and the notation pack's files for the languages the kernel does
-   not bundle. It opens the page in headless Chrome, with a profile of its own, and stops both when the drawings are
-   in. The page, `scripts/la-gram-renderer/renderer.ts`, is bundled with the kernel and la-gram-canvas.
-3. **The model and its metamodels.** The page reads the model into the kernel's observable store, as la-gram holds
-   a model, and loads the metamodels the model declares: first from the kernel's own assets (the core, ArchiMate 3.2
-   and 4, Basic, decision records, architecture processes), then from the notation pack (BPMN, BPMN Lite, C4, UML,
-   LeanIX, Backstage). Only a language neither has is asked of meta.linked.archi. Of a language the pack has, the
-   rest — shapes, viewpoints, reference data — is not asked for at all, since no drawing reads it, so a site is drawn
-   the same with a network and without one.
+   (`src/main/resources/lagram/`), the model file, the notation pack's files for the languages the kernel does not
+   bundle, and the files of the `--metamodels` folders, each folder under `metamodels/<n>/`. It opens the page in
+   headless Chrome, with a profile of its own, and stops both when the drawings are in. The page,
+   `scripts/la-gram-renderer/renderer.ts`, is bundled with the kernel and la-gram-canvas.
+3. **The model and its metamodels.** The page reads the model into the kernel's observable store, as la-gram holds a
+   model, and loads the metamodels the model declares: first from the `--metamodels` folders, which it indexes as
+   la-gram indexes an upload ([A metamodel of your own](#a-metamodel-of-your-own)), then from the kernel's own assets
+   (the core, ArchiMate 3.2 and 4, Basic, decision records, architecture processes), then from the notation pack
+   (BPMN, BPMN Lite, C4, UML, LeanIX, Backstage). Only a metamodel none of these has is asked of the network, at its
+   IRI. Of a language the pack has, the rest — shapes, viewpoints, reference data — is not asked for at all, since no
+   drawing reads it, so a site is drawn the same with a network and without one.
 4. **The drawings.** For each context the kernel's palette generator gives the types' notation, as la-gram's
    palette has it, and `renderDiagramPreview` draws each view for it. Each drawing goes back as soon as it is made,
    with the IRIs of the shapes and lines in it. The page marks each shape and line with its fragment
    (`{view}#node-…`), links it to its concept's page, and names the notation's pictures by their IRIs at
-   meta.linked.archi, as the built-in renderer does.
+   meta.linked.archi, as the built-in renderer does. A picture from a folder is linked to its copy in the site.
 5. **On the view's page.** `HtmlPageGenerator` puts the drawings in the page where the built-in renderer's would be:
    the links made relative to the page, the fragments as ids on the drawing shown first, a context that draws the
    view alike sharing its drawing. A view la-gram draws nothing of — its nodes neither elements nor figures la-gram
@@ -190,25 +194,27 @@ views with `--renderer built-in` or where no Chrome or Chromium is found:
 | Kotlin | Ported from | What it does |
 |---|---|---|
 | `Notation.kt` | kernel `metamodel-manager/notation.ts` | Reads notation sets, element and relationship styles, a notation's own shapes, label expressions, decoration symbols |
-| `NotationPack.kt` (`NotationStyles`) | kernel `metamodel-manager/notation-resolver.ts`, la-gram `ui/canvas/notation-styles.ts` | The lookup: the active set, the fallback layers, the class's own picture, the nearest superclass, the defaults |
+| `NotationPack.kt` (`NotationStyles`) | kernel `metamodel-manager/notation-resolver.ts`, la-gram `ui/canvas/notation-styles.ts` | The lookup: the active set, the fallback layers, a descriptor based on another (`arch-vis:basedOn`), the class's own picture, the nearest superclass, the defaults |
+| `MetamodelFolders.kt` | kernel `metamodel-manager/asset-sources.ts` (`UploadedAssetSource`) | Reads the `--metamodels` folders: finds a document by the IRIs it can be referred to by, and an icon's image by its IRI |
 | `Appearance.kt` | kernel `model-manager/appearance.ts` | A node's or a line's own look (`arch-vis:style`), its colours read as meant |
 | `ModelLabels.kt` | kernel `context-names.ts`, `element-pictures.ts`, `label-expression.ts` | A concept's name and picture for a presentation context, and label expressions |
 | `Shapes.kt` | la-gram `ui/canvas/notation-shapes.ts` | The core shapes, a notation's own shapes from their path templates, badge placement, label wrapping and layout, end markers, type icons |
 | `DiagramRenderer.kt` | la-gram `ui/canvas/rdf-renderer.ts` | A view as SVG: the three rendering modes, the figures (group, note, shape, reference), nesting, lines docked on the outlines drawn |
 
 The **notation pack** is the languages' Turtle files, in `src/main/resources/notation/`, laid out as
-`https://meta.linked.archi/` is published: for each language its manifest, ontology, notation, presentation
-contexts and taxonomy. A run loads the core and the languages the model's IRIs are in, the model's own
-metamodels first. la-gram's renderer takes from it the languages the kernel does not bundle. `scripts/sync-notation.sh`
-refreshes the pack from Linked.Archi Meta, as meta-index assembles it
-([the notation pack](03-devops.md#the-notation-pack)).
+`https://meta.linked.archi/` is published: for each language its manifest, ontology, notation, presentation contexts
+and taxonomy. A run loads the core and the languages the model's IRIs are in, the model's own metamodels first, and
+before them the metamodels of the `--metamodels` folders it uses. la-gram's renderer takes from it the languages the
+kernel does not bundle. `scripts/sync-notation.sh` refreshes the pack from Linked.Archi Meta, as meta-index assembles
+it ([the notation pack](03-devops.md#the-notation-pack)).
 
 **The notation's pictures are meta.linked.archi's.** A glyph (`arch-vis:iconSymbol`), a type's picture
 (`arch:prefVisNotation`) and a decoration's symbol (`arch-vis:decorSymbol`) are IRIs under
-`https://meta.linked.archi/`, which serves them; the pages show them there, and nothing is copied into the jar or
-the site. A decoration's symbol is drawn inside a line's marker, in the line's colour, so its content is read
-(`Published.kt`) when a view is drawn — once a run, and, when meta.linked.archi cannot be reached, not at all: the
-marker then has the same decoration's built-in geometry.
+`https://meta.linked.archi/`, which serves them; the pages show them there, and nothing is copied into the jar or the
+site. The images of a `--metamodels` folder are the exception: they are copied into the site
+([A metamodel of your own](#a-metamodel-of-your-own)). A decoration's symbol is drawn inside a line's marker, in the
+line's colour, so its content is read (`Published.kt`) when a view is drawn — once a run, and, when meta.linked.archi
+cannot be reached, not at all: the marker then has the same decoration's built-in geometry.
 
 **Presentation contexts.** A context may name another notation set (`arch:usesNotationSet`), and the model may
 give an audience its own names (SKOS-XL labels), pictures (`arch:altVisNotation`), label expressions and looks
@@ -228,6 +234,76 @@ diagrams' badges alike: `Published.serves` asks once a run (a `HEAD` request), a
 reached the IRIs are linked unchecked. It also gives the graph each type's glyph, picture, shape and colours, and each
 type its group: the taxonomy concept that has it as `skos:narrower`, a layer or domain first, ordered as the
 taxonomy's ordered collection lists them.
+
+## A metamodel of your own
+
+A model may be on a metamodel that rdf2docs does not carry: one that is not published, or not published yet.
+`--metamodels <folder>` gives rdf2docs the metamodel's files, and `MetamodelFolders` reads each folder the way
+la-gram reads a folder given to *Upload metamodel or asset files…*, which the kernel's `UploadedAssetSource` reads:
+
+- It reads every Turtle, TriG and N-Triples file and every image in the folder and its subfolders, and tells a
+  file's format by its last extension, so a backup such as `notation.ttl.orig` is not read. It leaves out a hidden
+  file, and a file that describes a model (an `arch:Model`) and no metamodel, so a model can be kept beside its
+  metamodel. A `.jsonld`, `.rdf`, `.owl` or `.nq` file, which la-gram reads, is left out with a warning. A `.json`
+  file, which la-gram reads as JSON-LD, is left out without one.
+- It leaves out a symbolic link, to a file or to a folder, with a warning, so that a folder cannot bring files from
+  outside it into a site. It also leaves out, with a warning, an SVG image that could run a script when it is
+  opened by itself: one with a script, a frame or an embedded object, an event handler attribute or an animation of
+  one, a `javascript:` link, XSLT, or a style sheet instruction, before its root element or inside its DOCTYPE; one
+  that is not well-formed XML; or one beyond the XML parser's limits on entities, depth and attributes. The site
+  would carry a copy of such an image.
+- It finds a document by an IRI the document says it is (its ontology, its version, its concept scheme or its
+  manifest), by the document such an IRI is in, by an IRI the document types, or by that IRI's namespace. So a
+  manifest can name its parts by any of their IRIs, wherever their files are in the folder.
+- It refuses two folders that hold the same document, and names both files, because which one counted would
+  otherwise depend on the order of the options; a folder given twice; and a folder inside another folder given. The
+  run stops with exit code 2 before it writes anything, as it does for a path that is not a folder and for a
+  document that does not parse.
+
+A run uses the folders' metamodels that the model declares (`arch:modelConformsToMetamodel`) and those whose types
+the model uses. Of each, it reads the manifest, the ontology, the taxonomy, the notation set, the presentation
+contexts, the notation sets those contexts use, and what they import, where a folder has it. They come before the
+notation pack's languages, and a folder's copy of a document the pack carries is read in place of the pack's. The
+types then have the metamodel's names, groups and icons wherever a type is shown, and a view's *Presentation* list
+offers its presentation contexts. A type that extends a published language's type, with a descriptor based on that
+type's (`arch-vis:basedOn`), is drawn as the published type is, with the values its own descriptor gives in place
+of those.
+
+**Its icons are copied.** An icon whose IRI matches an image of a folder is copied to
+`html/_assets/metamodels/<n>/<path>`, where `<n>` is the folder's number in the order of the options, and the pages
+link the copy by a relative path, so the site also works opened from disk. A run removes `html/_assets/metamodels/`
+first and copies the images again, so a site made again has the folders' images as they are now, and none that an
+earlier run copied. An IRI matches the image at the same path
+under the metamodel's base, as the kernel's `resourcePathFor` matches it; failing that, the image with the icon's
+file name, when the folders have only one.
+An icon under the base of a folder's metamodel that the folder has no image for is neither shown nor asked for: the
+next choice is taken, as for an icon meta.linked.archi does not serve, and the run lists such addresses in one line.
+The base is that of the metamodel's manifest, its IRI up to the last `/`. So a manifest directly under a host
+(`https://host/name#X`) has the whole host as its base, and no image on that host is shown unless a folder has it.
+A base under meta.linked.archi is not claimed: meta.linked.archi publishes its metamodels' images, so such an icon is
+shown from there when meta.linked.archi serves it. An address is matched as a browser reads it before asking for it,
+with its percent-encoded letters, digits and `-._~` decoded, as a server reads them, and with each run of slashes in
+its path read as one, as nginx and Apache read it: capitals in the scheme or the host, an address that starts with
+`//`, doubled slashes, `..` and `%2e` segments, backslashes, a user name, the default port or a trailing dot of the
+host do not lead around the base.
+la-gram claims a manifest's base only when another of the folder's documents is under it, so for a metamodel kept in
+one file it would ask for such an icon; rdf2docs claims the base for that metamodel too. The badge of a type of a
+folder's metamodel shows the type's name with its IRI as a title, and is not a link, because nothing answers at that
+IRI.
+
+**la-gram's renderer is given the same folders.** `LaGramRenderer` serves their files under `metamodels/<n>/` and
+lists them in the job. The page indexes them in an `UploadedAssetSource` that is asked before the kernel's own
+assets and the notation pack, as la-gram asks an upload first, and asks the network for nothing under a folder
+metamodel's base. An image a drawing names is linked to the site's copy. An image under a folder metamodel's base
+that no folder has is left out of the drawing, and the run lists such addresses in one line. The renderer is built
+on la-gram-canvas 0.6.0 with kernel 0.1.8, which does not read a descriptor's `arch-vis:basedOn`, so until it is
+built again on a later release it draws a type whose descriptor is based on another with its own descriptor's
+values only. `--renderer built-in` draws such a type whole.
+
+**A site shows what it is made with.** A site made with a metamodel that is not published shows the metamodel's
+name, its type names, groups, presentation contexts, notation and type IRIs to anyone who can open the site. It
+carries copies of the folder's images that its pages show, under `_assets/metamodels/`, as they are in the folder,
+and none of the metamodel's RDF documents. Where such a site is published is the publisher's choice.
 
 ## Shapes and parts
 

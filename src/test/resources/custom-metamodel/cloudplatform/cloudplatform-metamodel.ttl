@@ -1,0 +1,25 @@
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix cc:      <http://creativecommons.org/ns#> .
+@prefix arch:    <https://meta.linked.archi/core#> .
+@prefix cpnot:   <https://example.org/cloudplatform/notation#> .
+@prefix cppc:    <https://example.org/cloudplatform/presentation-contexts#> .
+@prefix :        <https://example.org/cloudplatform/metamodel#> .
+
+# Adapted from the Cloud Platform example of Linked.Archi Meta, CC BY 4.0: see ../README.md.
+
+<https://example.org/cloudplatform/metamodel#>
+    a                owl:Ontology ;
+    owl:imports      <https://meta.linked.archi/core#> ;
+    cc:license       "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:title    "Cloud Platform Architecture Metamodel"@en ;
+    dcterms:creator  "Kalin Maldzhanski" .
+
+:CloudPlatformMetamodel
+    a                              arch:Metamodel ;
+    skos:prefLabel                 "Cloud Platform Metamodel"@en ;
+    arch:modelConcepts             <https://example.org/cloudplatform/onto#> ;
+    arch:conceptClassification     <https://example.org/cloudplatform/tax#> ;
+    arch:notationSet               cpnot:CloudPlatformStandardNotation ;
+    arch:presentationContextScheme cppc:CloudPlatformPresentationContexts .

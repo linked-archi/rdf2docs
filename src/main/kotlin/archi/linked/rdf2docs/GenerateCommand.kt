@@ -7,16 +7,20 @@ import org.eclipse.rdf4j.rio.RDFFormat
 import org.eclipse.rdf4j.rio.Rio
 import org.eclipse.rdf4j.sail.memory.MemoryStore
 import org.slf4j.LoggerFactory
+import archi.linked.rdf2docs.notation.MetamodelFolders
 import picocli.CommandLine.Command
 import picocli.CommandLine.Option
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.Callable
 
 @Command(
     name = "generate",
-    description = ["Generate AI context document and HTML pages from RDF"]
+    description = ["Generate AI context document and HTML pages from RDF"],
+    mixinStandardHelpOptions = true,
+    versionProvider = ManifestVersion::class,
 )
-class GenerateCommand : Runnable {
+class GenerateCommand : Callable<Int> {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -70,6 +74,20 @@ class GenerateCommand : Runnable {
     )
     var chrome: String? = null
 
+    @Option(
+        names = ["--metamodels"],
+        paramLabel = "<folder>",
+        description = ["A folder of metamodel files, for a model on a metamodel rdf2docs does not carry, such as one that " +
+            "is not published. Every Turtle, TriG and N-Triples file and every image in the folder and its subfolders is " +
+            "read, as la-gram reads a folder given to Upload metamodel or asset files; a .jsonld, .rdf, .owl or .nq " +
+            "file, which la-gram also reads, a symbolic link, and an SVG that could run a script, are left out with a " +
+            "warning. The site shows the metamodel's names, groups, icons and presentation contexts, and copies its " +
+            "icons, so that nothing is fetched from where the metamodel would be published. Give the option once for " +
+            "each folder."],
+        required = false,
+    )
+    var metamodelFolders: MutableList<File> = mutableListOf()
+
     @Option(names = ["--ns-core"], description = ["Linked.Archi core namespace. Default: https://meta.linked.archi/core#"], required = false)
     var nsCore: String = "https://meta.linked.archi/core#"
 
@@ -82,15 +100,23 @@ class GenerateCommand : Runnable {
     @Option(names = ["--ns-vocab"], description = ["Vocabulary namespace for archiUrl and custom predicates."], required = false)
     var nsVocab: String? = null
 
-    override fun run() {
+    /** Runs the generation. Returns the exit code: 0 when the site is written, 2 when a `--metamodels` folder cannot be used. */
+    override fun call(): Int {
         val startTime = System.currentTimeMillis()
         require(input.exists() && input.isFile) { "Input file not found: ${input.absolutePath}" }
+        // The folders are read before anything is written, so that a folder rdf2docs cannot use leaves no partial site.
+        val folders = try {
+            MetamodelFolders.read(metamodelFolders)
+        } catch (e: MetamodelFolders.FolderError) {
+            log.error(e.message)
+            return 2
+        }
         val wanted = renderer ?: "la-gram"
         require(wanted == "built-in" || wanted == "la-gram") { "--renderer is la-gram or built-in, not $wanted" }
         val drawer = if (wanted != "la-gram") null else {
             val found = LaGramRenderer.findChrome(chrome)
             when {
-                found != null -> LaGramRenderer(found, input)
+                found != null -> LaGramRenderer(found, input, folders = folders)
                 // Asked for, it is needed; by default, the site is still made, its views drawn by the built-in renderer.
                 renderer != null -> throw IllegalArgumentException(
                     "la-gram's renderer runs in Chrome or Chromium, and none was found: give its path with --chrome or CHROME_PATH",
@@ -149,7 +175,7 @@ class GenerateCommand : Runnable {
                 val htmlStartTime = System.currentTimeMillis()
                 val htmlDir = File(outputDir, "html")
                 htmlDir.mkdirs()
-                val html = HtmlPageGenerator.generate(repository, baseIri, htmlDir, ns, graphConfig, presentationContext, drawer)
+                val html = HtmlPageGenerator.generate(repository, baseIri, htmlDir, ns, graphConfig, presentationContext, drawer, folders)
                 htmlPagesGenerated = html.pagesGenerated
                 htmlPagesByKind = html.pagesByKind
                 skippedResources = html.skipped
@@ -176,6 +202,7 @@ class GenerateCommand : Runnable {
             printStats(stats)
             writeStatsReport(stats)
             log.info("Done.")
+            return 0
         } finally {
             repository.shutDown()
         }

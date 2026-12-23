@@ -12,6 +12,10 @@
 variables:
   RDF2DOCS_MODEL: model.ttl                      # the model: Turtle (.ttl) or TriG (.trig), from the repository's root
   RDF2DOCS_BASE: https://example.org/my-model/   # the base IRI its resources are named under
+  # For a model on a metamodel rdf2docs does not carry, such as one that is not published: the folders of the
+  # repository that hold the metamodel's files, from its root, separated by spaces. The site then shows the
+  # metamodel's names, groups, icons and presentation contexts.
+  RDF2DOCS_METAMODELS: ''
   RDF2DOCS_OPTIONS: ''                           # more options, such as --presentation-context ArchitectContext
 
 pages:
@@ -21,7 +25,11 @@ pages:
     name: ghcr.io/linked-archi/rdf2docs:0.3
     entrypoint: ['']
   script:
-    - rdf2docs generate --input "$RDF2DOCS_MODEL" --output-dir rdf2docs-out --base "$RDF2DOCS_BASE" $RDF2DOCS_OPTIONS
+    # One --metamodels option for each folder in RDF2DOCS_METAMODELS.
+    - |
+      set --
+      for folder in $RDF2DOCS_METAMODELS; do set -- "$@" --metamodels "$folder"; done
+      rdf2docs generate --input "$RDF2DOCS_MODEL" --output-dir rdf2docs-out --base "$RDF2DOCS_BASE" "$@" $RDF2DOCS_OPTIONS
     # The AI context beside the pages, at <site>/ai-context.md; delete this line to leave it out.
     - cp -r rdf2docs-out/ai-context* rdf2docs-out/html/
     - mv rdf2docs-out/html public

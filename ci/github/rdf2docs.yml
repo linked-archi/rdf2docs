@@ -24,6 +24,10 @@ concurrency:
 env:
   MODEL: model.ttl                      # the model: Turtle (.ttl) or TriG (.trig), from the repository's root
   BASE: https://example.org/my-model/   # the base IRI its resources are named under
+  # For a model on a metamodel rdf2docs does not carry, such as one that is not published: the folders of the
+  # repository that hold the metamodel's files, from its root, separated by spaces. The site then shows the
+  # metamodel's names, groups, icons and presentation contexts.
+  METAMODELS: ''
   OPTIONS: ''                           # more options, such as --presentation-context ArchitectContext
 
 jobs:
@@ -37,9 +41,12 @@ jobs:
 
       - name: Generate the documentation
         run: |
+          # One --metamodels option for each folder in METAMODELS.
+          set --
+          for folder in $METAMODELS; do set -- "$@" --metamodels "$folder"; done
           # OPTIONS is split into its words on purpose: one option each.
           # shellcheck disable=SC2086
-          rdf2docs generate --input "$MODEL" --output-dir rdf2docs-out --base "$BASE" $OPTIONS
+          rdf2docs generate --input "$MODEL" --output-dir rdf2docs-out --base "$BASE" "$@" $OPTIONS
 
       # The AI context beside the pages, at <site>/ai-context.md; delete this step to leave it out.
       - name: Publish the AI context with the site
