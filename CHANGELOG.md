@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-23
+
 - **A metamodel of your own.** `--metamodels <folder>` documents a model on a metamodel rdf2docs does not carry, such
   as one that is not published. rdf2docs reads the folder as la-gram reads one given to *Upload metamodel or asset
   files…*: every Turtle, TriG and N-Triples file and every image in it, a file that describes a model left out; a

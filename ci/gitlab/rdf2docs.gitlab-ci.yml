@@ -19,10 +19,10 @@ variables:
   RDF2DOCS_OPTIONS: ''                           # more options, such as --presentation-context ArchitectContext
 
 pages:
-  # 0.3: the latest 0.3.x release — its fixes, never a change of behaviour. :0.3.0 pins one release; :latest
+  # 0.4: the latest 0.4.x release — its fixes, never a change of behaviour. :0.4.0 pins one release; :latest
   # follows every release.
   image:
-    name: ghcr.io/linked-archi/rdf2docs:0.3
+    name: ghcr.io/linked-archi/rdf2docs:0.4
     entrypoint: ['']
   script:
     # One --metamodels option for each folder in RDF2DOCS_METAMODELS.
