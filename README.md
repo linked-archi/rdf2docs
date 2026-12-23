@@ -49,7 +49,7 @@ Open `site/html/index.html`. With Java 25, and Chrome or Chromium for the drawin
 [release](https://github.com/linked-archi/rdf2docs/releases) does the same:
 
 ```bash
-java -jar rdf2docs-0.4.0-all.jar generate --input acme-shop.ttl --output-dir site --base https://example.org/acme/shop/
+java -jar rdf2docs-0.4.1-all.jar generate --input acme-shop.ttl --output-dir site --base https://example.org/acme/shop/
 ```
 
 ## In a pipeline

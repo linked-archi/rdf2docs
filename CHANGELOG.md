@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.1 — 2026-12-23
+
 - **Libraries with published security advisories are raised to versions with the fixes.** RDF4J 6.0.0 brings in
   versions of Jackson, Apache HttpClient, Guava, zstd-jni and brotli4j that have published advisories, some of them
   critical. rdf2docs now bundles Jackson 3.3.1 (jackson-core and jackson-databind, with jackson-annotations 2.23),
