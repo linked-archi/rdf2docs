@@ -5,10 +5,10 @@ This page describes the state of `rdf2docs` after validating the issues reported
 legacy converter behavior and records what has been implemented, verified, and left open.
 
 **Status date:** 2026-11-25; la-gram's renderer, the container image's Chromium and the faster subject scan,
-2026-12-05; a metamodel of your own (`--metamodels`) and a descriptor based on another (`arch-vis:basedOn`),
-2026-12-23  
-**Application version:** `0.4.0`, released on 2026-12-23  
-**Implementation status:** the 2026-12-23 changes are released in `0.4.0`
+2026-12-05; a metamodel of your own (`--metamodels`), a descriptor based on another (`arch-vis:basedOn`) and the
+libraries with published security advisories raised, 2026-12-23  
+**Application version:** `0.4.1`, released on 2026-12-23  
+**Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`
 
 ## Summary
 
@@ -39,7 +39,8 @@ legacy converter behavior and records what has been implemented, verified, and l
   image has;
 - ignores `bin/`, which is generated IDE output rather than source.
 
-The last release is `0.4.0`, which brought a metamodel of your own (`--metamodels`) and a descriptor based on another
+The last release is `0.4.1`, which raised the libraries with published security advisories to versions with the
+fixes. `0.4.0` brought a metamodel of your own (`--metamodels`) and a descriptor based on another
 (`arch-vis:basedOn`).
 
 ## Build and runtime baseline
@@ -51,6 +52,7 @@ The last release is `0.4.0`, which brought a metamodel of your own (`--metamodel
 | Gradle wrapper | 9.6.1 |
 | Shadow plugin | `com.gradleup.shadow` 9.3.1 |
 | RDF4J | 6.0.0, managed through the RDF4J BOM |
+| Libraries RDF4J brings | the BOM's versions, except five raised in `build.gradle.kts` for published security advisories: Jackson 3.3.1, Apache HttpClient 5.6.4, Guava 33.8.0-jre, zstd-jni 1.6.0-3 and brotli4j 1.24.0 |
 | CLI library | Picocli 4.7.7 |
 | Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`) |
 | Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
@@ -358,7 +360,7 @@ Recorded 2026-12-23:
 
 ### Version and release state
 
-The version is `0.4.0`, in `gradle.properties`, released on 2026-12-23. A release is a tag `v<version>`
+The version is `0.4.1`, in `gradle.properties`, released on 2026-12-23. A release is a tag `v<version>`
 pushed to [github.com/linked-archi/rdf2docs](https://github.com/linked-archi/rdf2docs): the release workflow
 builds the jar at the tag's version, attaches it to a GitHub release, pushes the image
 `ghcr.io/linked-archi/rdf2docs` and publishes the demo site ([Build and DevOps](03-devops.md)). The demo site and
@@ -479,6 +481,11 @@ The work of 2026-12-23 on a metamodel of your own was verified with:
    when a long run of spaces follows `url(` or a no-break space stands before its `#`, and a `url(#…)` of the
    drawing's own definitions, quoted or not, drawn;
 6. the 45 tests there were before: 94 in all, under JDK 25.
+
+The libraries raised for 0.4.1 were checked with the 94 tests; Grype on the jar, with no match left; the six samples,
+one of them also compressed with gzip and with zstd, and the test folder of a metamodel of your own, with each
+renderer, writing the same sites as 0.4.0; and RDF4J's code that uses Jackson and Apache HttpClient, run on the new
+versions, a SPARQL query to a local endpoint among it.
 
 ## Sources of truth
 

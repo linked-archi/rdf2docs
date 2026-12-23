@@ -35,6 +35,46 @@ dependencies {
     implementation("ch.qos.logback:logback-classic:1.5.16")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0")
     implementation("org.yaml:snakeyaml:2.5")
+
+    // The RDF4J BOM sets Jackson, Apache HttpClient, Guava, zstd-jni and brotli4j to versions with published
+    // security advisories. The constraints below, and the brotli4j BOM after them, raise these libraries to
+    // versions with the fixes. Each because() lists the advisories that the new version fixes.
+    // Gradle takes the higher version because the RDF4J BOM is imported with platform(), not enforcedPlatform().
+    // Remove a library's line once the RDF4J BOM sets that library to the same version or a later one.
+    constraints {
+        implementation("tools.jackson.core:jackson-core:3.3.1") {
+            because(
+                "GHSA-p6pp-m3f8-5c89, GHSA-7hhh-6rmp-j9qf, GHSA-649p-m576-vr99, GHSA-vvjm-vc27-799r, " +
+                    "GHSA-qfgh-52x5-cx93"
+            )
+        }
+        implementation("tools.jackson.core:jackson-databind:3.3.1") {
+            because(
+                "GHSA-5gvw-p9qm-jgwh, GHSA-vvgp-rfg2-7rr6, GHSA-wjgm-6hv5-3cvf, GHSA-q4xh-88c3-wmh7, " +
+                    "GHSA-gx83-3vf8-gh7j, GHSA-wv8q-qhhj-9h54, GHSA-cxp5-3px4-pw24, GHSA-m8xf-2cr7-77ph, " +
+                    "GHSA-6rrf-47c2-6jh9, GHSA-wvjw-39xc-4jxc"
+            )
+        }
+        implementation("org.apache.httpcomponents.client5:httpclient5:5.6.4") {
+            because("GHSA-72q8-9rgw-5g6j, GHSA-hjcp-jmpx-g3qm")
+        }
+        implementation("com.google.guava:guava:33.8.0-jre") {
+            because("GHSA-xxph-c9ww-hj94, GHSA-v5x9-67m3-7m56")
+        }
+        implementation("com.github.luben:zstd-jni:1.6.0-3") {
+            because(
+                "GHSA-6mmm-m5x8-3f7x, GHSA-gr85-4c6v-vhc8, GHSA-j5r9-m7fw-rc62, GHSA-v978-3rf5-3qqw, " +
+                    "GHSA-pr6c-c2f2-pxrx, GHSA-grxr-jpr2-94j9, GHSA-85xc-g9hc-ph9j, GHSA-vmf7-8r55-92mq, " +
+                    "GHSA-cxw8-j6xv-42hc, GHSA-825q-6m8w-vrfg, GHSA-c62c-wjcx-gjxx, GHSA-fh94-9rh7-3mwc, " +
+                    "GHSA-779h-x4xj-2f4f, GHSA-8hfr-vm4w-9gfg, GHSA-h5m7-4hv9-cvp3, GHSA-5p5w-hg9r-gx2p, " +
+                    "GHSA-8w96-r9r5-4j3r"
+            )
+        }
+    }
+    // brotli4j and its native modules move together through their BOM.
+    implementation(platform("com.aayushatharva.brotli4j:brotli4j-bom:1.24.0") {
+        because("GHSA-x524-jrqf-vwq6")
+    })
     
     testImplementation(kotlin("test"))
 }

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Libraries with published security advisories are raised to versions with the fixes.** RDF4J 6.0.0 brings in
+  versions of Jackson, Apache HttpClient, Guava, zstd-jni and brotli4j that have published advisories, some of them
+  critical. rdf2docs now bundles Jackson 3.3.1 (jackson-core and jackson-databind, with jackson-annotations 2.23),
+  Apache HttpClient 5.6.4, Guava 33.8.0-jre, zstd-jni 1.6.0-3 and brotli4j 1.24.0; `build.gradle.kts` lists the
+  advisories each version fixes. A run uses only two of these libraries: Guava, whose cache RDF4J's memory store
+  uses, and zstd-jni, when the input file is compressed with zstd. jsonld-java 0.13.6, which RDF4J also brings in,
+  keeps its own copy of an older Guava, and no release of jsonld-java has a newer one. rdf2docs cannot run
+  jsonld-java, because jsonld-java needs Jackson 2, which rdf2docs does not bundle. The sites rdf2docs writes do not
+  change.
+
 ## 0.4.0 — 2026-12-23
 
 - **A metamodel of your own.** `--metamodels <folder>` documents a model on a metamodel rdf2docs does not carry, such
