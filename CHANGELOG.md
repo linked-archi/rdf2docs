@@ -12,6 +12,9 @@
   `generate --help` says that the model file may be compressed.
 - **The notation pack** is refreshed from Linked.Archi Meta: core 0.9.0 with core-vis 0.13, and the languages' current
   ontologies and notations. The sites of the sample models do not change.
+- **rdf2docs is built with Gradle 9.9.4, Kotlin 2.4.21 and Shadow 9.6.1.** The versions used before have published
+  security advisories. The advisories concern the computer that builds rdf2docs, not the jar. The jar has Kotlin's
+  library 2.4.21. The Gradle wrapper now checks Gradle's download against its checksum.
 
 ## 0.4.1 — 2026-12-23
 

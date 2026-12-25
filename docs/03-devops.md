@@ -19,6 +19,14 @@ org.gradle.java.installations.paths=/opt/homebrew/opt/openjdk@25/libexec/openjdk
 Fat jar output: `build/libs/rdf2docs-<version>-all.jar`. The version is `gradle.properties`' `version`; a release
 sets it from its tag (`-Pversion=0.2.0`), and `rdf2docs --version` prints it, read from the jar's manifest.
 
+`./gradlew` downloads Gradle the first time it runs. It stops if the download does not have the SHA-256 checksum in
+`gradle/wrapper/gradle-wrapper.properties`. To change Gradle's version, give the checksum of the new version as well,
+from [Gradle's list of checksums](https://gradle.org/release-checksums/):
+
+```bash
+./gradlew wrapper --gradle-version <version> --gradle-distribution-sha256-sum <checksum>
+```
+
 ## Run locally
 
 ```bash

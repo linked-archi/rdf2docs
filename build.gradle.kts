@@ -1,7 +1,7 @@
 plugins {
-    kotlin("jvm") version "2.3.0"
+    kotlin("jvm") version "2.4.21"
     application
-    id("com.gradleup.shadow") version "9.3.1"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 group = "archi.linked"
@@ -112,7 +112,13 @@ application {
 tasks.shadowJar {
     archiveBaseName.set("rdf2docs")
     archiveClassifier.set("all")
+    // RDF4J finds its parsers and writers through service files, so the libraries' service files are merged. Shadow
+    // merges Kotlin's module files as well. Shadow can only merge the copies that it is given, and it warns about each
+    // of these files unless duplicates are included.
     mergeServiceFiles()
+    filesMatching(listOf("META-INF/services/**", "META-INF/*.kotlin_module")) {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
     // What `rdf2docs --version` prints.
     manifest {
         attributes("Implementation-Title" to "rdf2docs", "Implementation-Version" to project.version.toString())
