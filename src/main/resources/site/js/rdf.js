@@ -45,7 +45,7 @@
 
   function blockHtml(block, mark, inGraph) {
     var page = M.pages[block[0]];
-    var open = page ? '<a class="open" href="' + esc(page[0]) + '">' + (page[2] || '') + esc(page[1]) + ' →</a>' : '';
+    var open = page && page[0] ? '<a class="open" href="' + esc(page[0]) + '">' + (page[2] || '') + esc(page[1]) + ' →</a>' : '';
     var text = inGraph ? block[1].split('\n').map(function (l) { return '  ' + l; }).join('\n') : block[1];
     return '<div class="block">' + R.highlight(text, mark) + open + '</div>';
   }

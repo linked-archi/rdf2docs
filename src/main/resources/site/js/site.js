@@ -98,7 +98,8 @@
       var tables = Array.from(section.querySelectorAll('.property-tables > table'), function (table) {
         return { table: table, rows: Array.from(table.tBodies[0].rows, function (row) {
           var text = Array.from(row.cells, function (cell) { return cell.textContent; });
-          row.querySelectorAll('a[title]').forEach(function (link) { text.push(link.title); });
+          // A value's name has the value's IRI as its title, whether the name is a link or not.
+          row.querySelectorAll('td a[title], td span[title]').forEach(function (name) { text.push(name.title); });
           return { row: row, text: text.join(' ').toLowerCase() };
         }) };
       });

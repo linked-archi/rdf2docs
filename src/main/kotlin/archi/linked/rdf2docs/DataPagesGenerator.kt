@@ -72,13 +72,13 @@ object DataPagesGenerator {
             }
             json.append("]}")
         }
-        // Where each resource with a page is, for linking query results and subjects to it, and what it is called and
-        // its type's icon, so that a result names it as the pages do.
+        // For each resource in its own right: the address of its page, or null if it cannot have one; what it is called;
+        // and its type's icon. The SPARQL and RDF pages use them to name and link the resource as the other pages do.
         json.append("],\"pages\":{")
         subjects.values.forEachIndexed { i, info ->
             if (i > 0) json.append(',')
             val look = if (info.kind in HtmlPageGenerator.CONCEPT_KINDS) notation.lookOf(info.iri, info.kind == HtmlPageGenerator.ResourceKind.RELATIONSHIP) else null
-            json.append(SiteAssets.js(info.iri)).append(":[").append(SiteAssets.js(PagePaths.urlDir(info.iri, site.baseIri) + "index.html"))
+            json.append(SiteAssets.js(info.iri)).append(":[").append(site.href(info.iri, "")?.let(SiteAssets::js) ?: "null")
                 .append(',').append(SiteAssets.js(info.label ?: info.iri.substringAfterLast('/')))
                 .append(',').append(if (look == null) "null" else SiteAssets.js(look.iconHtml)).append(']')
         }

@@ -281,9 +281,10 @@ reaches the named graphs. *Examples* offers queries to start from; *Recent queri
 browser; *Add the model's prefixes* puts its prefixes before the query. ⌘/Ctrl+Enter runs it.
 
 A `SELECT` is a sortable, filterable table: an IRI with a page is its icon and name, linked; another, its
-prefixed name, linked; a literal, its value with its language or datatype; a triple term, `<<( s p o )>>`. Its
-results download as CSV, TSV or JSON. An `ASK` says yes or no; a `CONSTRUCT` or `DESCRIBE` is a table of its
-statements, downloaded as Turtle. The address `sparql.html#query=…` opens with the query and runs it.
+prefixed name, linked unless the IRI is under `--base`; a literal, its value with its language or datatype; a
+triple term, `<<( s p o )>>`. Its results download as CSV, TSV or JSON. An `ASK` says yes or no; a `CONSTRUCT` or
+`DESCRIBE` is a table of its statements, downloaded as Turtle. The address `sparql.html#query=…` opens with the query
+and runs it.
 
 ### `rdf.html`
 
@@ -321,7 +322,8 @@ IRI the part's extends. Everything after a view's `#`, a shape's style and route
 view's page. A former name owns nothing, though it is a prefix of every IRI in its model, so a
 part whose closest page is a former name, such as a folder entry, is shown on no page.
 
-An IRI under `--base` that no page shows is written out as text rather than linked.
+An IRI under `--base` that no page shows is written out as text rather than linked, because the link would open
+nothing. Examples are a folder, and a property or a type of the model's own vocabulary. The IRI is shown on hover.
 
 ### Relative linking
 
@@ -346,5 +348,8 @@ logged as warnings.
 
 The run completes and everything else is written. The page is not renamed or hashed to fit: the URL of
 a page is the IRI of the resource, and shortening the directory would break the one property the
-output exists to have. A skipped resource keeps its entry in the AI context document and is still
-linked from other pages, so those links resolve to nothing until the IRI is shortened upstream.
+output exists to have. To give the resource a page, change its IRI in the source.
+
+A skipped resource is still named wherever the site lists it: in the index, the model tree, the graph, the results
+of a query and the pages of other resources. Its name is not linked there. Its statements are on the RDF page and in
+`model.trig`, and it keeps its entry in the AI context document, without the address of a page.

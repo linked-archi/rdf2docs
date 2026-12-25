@@ -76,6 +76,15 @@ internal object PagePaths {
     }
 
     /**
+     * Returns the address of the page of [iri] from the site's root, such as `model/x/element/a/index.html`, or null
+     * if the resource cannot have a page ([unwritableReason]). The page of the base IRI is the site's index.
+     */
+    fun pageAddress(iri: String, baseIri: String): String? {
+        val isBase = relative(iri, baseIri).isEmpty()
+        return if (isBase || unwritableReason(iri, baseIri) == null) urlDir(iri, baseIri) + "index.html" else null
+    }
+
+    /**
      * Decodes the `%XX` escapes of one IRI path segment as UTF-8.
      *
      * Not `URLDecoder`, which decodes `application/x-www-form-urlencoded` and so turns `+` into a space: in an
@@ -110,12 +119,20 @@ internal object PagePaths {
  * and a part of a resource — a property pair, a tag, a route cell — is shown on its owner's page, so a link to
  * either goes there. [partOwner] holds that owner for every part, found by the owner rule of DD-41: a part is
  * named `{owner}/{part}` and a shape `{view}#{shape}`, so the owner is the closest page an IRI extends.
+ *
+ * [pages] also holds the resources whose page cannot be written because of their IRI ([PagePaths.unwritableReason]).
+ * The site shows their names and icons, and [href] returns no address for them, so their names are not linked.
  */
 internal class Site(
     val baseIri: String,
     val pages: Map<String, HtmlPageGenerator.SubjectInfo>,
     private val partOwner: Map<String, String>,
 ) {
+    /** The address of each page from the site's root. A resource that cannot have a page is left out. */
+    private val addresses: Map<String, String> = HashMap<String, String>().also { map ->
+        for (iri in pages.keys) PagePaths.pageAddress(iri, baseIri)?.let { map[iri] = it }
+    }
+
     private val partsByOwner: Map<String, List<String>> =
         partOwner.entries.groupBy({ it.value }, { it.key }).mapValues { (_, parts) -> parts.sorted() }
 
@@ -127,20 +144,17 @@ internal class Site(
 
     /**
      * Where a link to [iri] goes from a page whose way back to the site root is [back] (`../../`), or null when
-     * nothing in the site shows it.
+     * no page of the site shows it. A resource that cannot have a page because of its IRI is one such case.
      *
      * An IRI outside the base is linked as it is. A shape keeps its fragment, `view/{v}/index.html#node-{id}`,
      * since its view's page gives every shape its fragment as `id`.
      */
     fun href(iri: String, back: String): String? {
         if (!iri.startsWith(baseIri)) return iri
-        if (iri in pages) return back + PagePaths.urlDir(iri, baseIri) + "index.html"
+        if (iri in pages) return addresses[iri]?.let { back + it }
         val hash = iri.indexOf('#')
-        if (hash >= 0) {
-            val document = iri.substring(0, hash)
-            if (document in pages) return back + PagePaths.urlDir(document, baseIri) + "index.html" + iri.substring(hash)
-        }
-        return partOwner[iri]?.let { back + PagePaths.urlDir(it, baseIri) + "index.html" }
+        if (hash >= 0) addresses[iri.substring(0, hash)]?.let { return back + it + iri.substring(hash) }
+        return partOwner[iri]?.let { addresses[it] }?.let { back + it }
     }
 
     companion object {

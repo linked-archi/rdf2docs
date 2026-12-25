@@ -17,11 +17,11 @@ object GraphPageGenerator {
 
     private fun j(s: String?) = if (s == null) "null" else SiteAssets.js(s)
 
-    fun generate(
+    internal fun generate(
         conn: RepositoryConnection,
         subjects: Map<String, HtmlPageGenerator.SubjectInfo>,
         roots: List<Any>,
-        baseIri: String,
+        site: Site,
         outputDir: File,
         sidebarHtml: String,
         folderData: List<FolderInfo> = emptyList(),
@@ -29,7 +29,6 @@ object GraphPageGenerator {
         notation: NotationSupport? = null,
         title: String = "Architecture",
     ) {
-        val kinds = subjects.mapValues { it.value.kind }
         val nodeInfos = subjects.values.filter { it.kind != HtmlPageGenerator.ResourceKind.RELATIONSHIP }
 
         // A concept's model, for the model filter.
@@ -75,7 +74,7 @@ object GraphPageGenerator {
         nodeInfos.forEachIndexed { i, info ->
             if (i > 0) json.append(',')
             val look = notation?.lookOf(info.iri, false)
-            val href = PagePaths.urlDir(info.iri, baseIri) + "index.html"
+            val href = site.href(info.iri, "")
             json.append("{\"id\":").append(j(info.iri))
                 .append(",\"label\":").append(j(info.label ?: info.iri.substringAfterLast('/')))
                 .append(",\"kind\":").append(j(info.kind.name.lowercase()))
@@ -105,7 +104,7 @@ object GraphPageGenerator {
                 .append(",\"type\":").append(j(if (e.contains) "shows" else look?.label ?: "relationship"))
                 .append(",\"typeIri\":").append(j(if (e.contains) "view-contains" else look?.iri ?: ""))
                 .append(",\"name\":").append(j(e.label))
-                .append(",\"href\":").append(j(e.rel?.takeIf { kinds[it] != null }?.let { PagePaths.urlDir(it, baseIri) + "index.html" }))
+                .append(",\"href\":").append(j(e.rel?.takeIf { it in subjects }?.let { site.href(it, "") }))
                 .append(",\"lineStyle\":").append(j(look?.lineStyle))
                 .append(",\"sourceDecor\":").append(j(look?.sourceDecor))
                 .append(",\"targetDecor\":").append(j(look?.targetDecor))

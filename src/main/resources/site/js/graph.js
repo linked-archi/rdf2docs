@@ -268,7 +268,7 @@
     info.innerHTML = '<button type="button" class="close" data-panel-close="info" aria-label="Hide node details" title="Hide node details">×</button>' +
       '<h3>' + (n.icon || '') + esc(n.label) + '</h3>' +
       '<div class="faint">' + esc(n.type) + (n.group ? ' · ' + esc(n.group) : '') + '</div>' +
-      '<div class="actions"><a class="btn" href="' + esc(n.href) + '">Open page</a><button class="btn" data-centre="' + esc(id) + '">Centre here</button></div>' +
+      '<div class="actions">' + (n.href ? '<a class="btn" href="' + esc(n.href) + '">Open page</a>' : '') + '<button class="btn" data-centre="' + esc(id) + '">Centre here</button></div>' +
       (out.length ? '<strong>Outgoing (' + out.length + ')</strong>' + list(out, 'target') : '') +
       (inc.length ? '<strong>Incoming (' + inc.length + ')</strong>' + list(inc, 'source') : '');
     document.querySelector('[data-panel-toggle="info"]').disabled = false;

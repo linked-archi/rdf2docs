@@ -409,6 +409,14 @@ class PagePathsTest {
     }
 
     @Test
+    fun `an IRI that cannot have a page has no page address, and the base IRI has the address of the index`() {
+        assertEquals("model/x/element/a%20b/index.html", PagePaths.pageAddress("${base}model/x/element/a%20b", base))
+        assertEquals("index.html", PagePaths.pageAddress(base, base))
+        assertNull(PagePaths.pageAddress("${base}model/x/metamodel#", base))
+        assertNull(PagePaths.pageAddress("${base}model/x/" + "a".repeat(256), base))
+    }
+
+    @Test
     fun `a part's owner is the closest page it extends, and a former name owns nothing`() {
         fun info(iri: String, kind: HtmlPageGenerator.ResourceKind) = iri to HtmlPageGenerator.SubjectInfo(iri, kind)
         val pages = mapOf(
@@ -445,5 +453,27 @@ class PagePathsTest {
         assertEquals("../../model/x/view/v/index.html#node-n1-style", site.href("$view#node-n1-style", "../../"))
         assertEquals("https://meta.linked.archi/core#Element", site.href("https://meta.linked.archi/core#Element", "../../"))
         assertNull(site.href("${base}model/x/element/described-nowhere", "../../"))
+    }
+
+    @Test
+    fun `a resource that cannot have a page is not linked, and neither is a shape or a part of it`() {
+        val element = "${base}model/x/element/a"
+        val fragment = "$element#b"
+        val longView = "${base}model/x/view/" + "v".repeat(256)
+        val site = Site(
+            base,
+            mapOf(
+                element to HtmlPageGenerator.SubjectInfo(element, HtmlPageGenerator.ResourceKind.ELEMENT),
+                fragment to HtmlPageGenerator.SubjectInfo(fragment, HtmlPageGenerator.ResourceKind.ELEMENT),
+                longView to HtmlPageGenerator.SubjectInfo(longView, HtmlPageGenerator.ResourceKind.VIEW),
+            ),
+            mapOf("$longView/tag/t1" to longView),
+        )
+        assertEquals("model/x/element/a/index.html", site.href(element, ""))
+        // The page of the element before the '#' says nothing about the element after it, so there is no link to it.
+        assertNull(site.href(fragment, ""))
+        assertNull(site.href(longView, ""))
+        assertNull(site.href("$longView#node-n1", ""))
+        assertNull(site.href("$longView/tag/t1", ""))
     }
 }

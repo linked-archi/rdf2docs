@@ -70,7 +70,7 @@ internal object TreeDataGenerator {
         }
 
         // The concepts, each in its model's group.
-        data class Concept(val iri: String, val label: String, val href: String, val type: String?)
+        data class Concept(val iri: String, val label: String, val href: String?, val type: String?)
         class Contents {
             val views = mutableListOf<Pair<Concept, String>>()
             val elements = mutableListOf<Concept>()
@@ -90,7 +90,7 @@ internal object TreeDataGenerator {
         for (info in subjects.values) {
             if (info.kind !in HtmlPageGenerator.CONCEPT_KINDS) continue
             val c = contents.getOrPut(modelOf(info.iri)) { Contents() }
-            val href = PagePaths.urlDir(info.iri, site.baseIri) + "index.html"
+            val href = site.href(info.iri, "")
             val label = info.label ?: info.iri.trimEnd('/').substringAfterLast('/')
             when (info.kind) {
                 ResourceKind.VIEW -> {
@@ -130,7 +130,7 @@ internal object TreeDataGenerator {
                 val model = subjects[modelIri]
                 json.append("{\"iri\":").append(j(modelIri.ifEmpty { null }))
                     .append(",\"label\":").append(j(model?.label ?: if (modelIri.isEmpty()) "Other" else modelIri.trimEnd('/').substringAfterLast('/')))
-                    .append(",\"href\":").append(j(model?.let { PagePaths.urlDir(it.iri, site.baseIri) + "index.html" }))
+                    .append(",\"href\":").append(j(model?.let { site.href(it.iri, "") }))
                 fun concepts(name: String, list: List<Concept>) {
                     json.append(",\"").append(name).append("\":[")
                     list.forEachIndexed { k, x -> if (k > 0) json.append(','); json.append('[').append(j(x.iri)).append(',').append(j(x.label)).append(',').append(j(x.href)).append(',').append(j(x.type)).append(']') }

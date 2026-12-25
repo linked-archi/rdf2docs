@@ -39,20 +39,27 @@
     }
     return '<' + iri + '>';
   }
-  /** Where an IRI's page is, its name and its type's icon; a shape's is its view's page at the shape. */
+  /**
+   * Returns the name of the resource or shape with this IRI, the icon of its type and the address of its page. The page
+   * of a shape is the page of its view, opened at the shape. The address is null if the resource cannot have a page.
+   * Returns null for any other IRI.
+   */
   function pageOf(iri) {
     var p = M.pages[iri];
     if (p) return { href: p[0], name: p[1], icon: p[2] };
     var hashAt = iri.indexOf('#'), view = hashAt > 0 && M.pages[iri.slice(0, hashAt)];
-    if (view) return { href: view[0] + iri.slice(hashAt), name: view[1] + ' ' + iri.slice(hashAt), icon: null };
+    if (view) return { href: view[0] && view[0] + iri.slice(hashAt), name: view[1] + ' ' + iri.slice(hashAt), icon: null };
     return null;
   }
   function termHtml(t) {
     if (!t) return '';
     if (t.type === 'uri') {
-      var page = pageOf(t.value);
-      return page ? '<a href="' + esc(page.href) + '" title="' + esc(t.value) + '">' + (page.icon || '') + esc(page.name) + '</a>'
-        : '<a href="' + esc(t.value) + '" target="_blank" rel="noopener" title="' + esc(t.value) + '">' + esc(compact(t.value)) + '</a>';
+      var page = pageOf(t.value), title = ' title="' + esc(t.value) + '"';
+      var name = page ? (page.icon || '') + esc(page.name) : esc(compact(t.value));
+      if (page && page.href) return '<a href="' + esc(page.href) + '"' + title + '>' + name + '</a>';
+      // An IRI under the base is an address in this site. Without a page, a link to it would open nothing.
+      if (page || t.value.indexOf(M.base) === 0) return '<span' + title + '>' + name + '</span>';
+      return '<a href="' + esc(t.value) + '" target="_blank" rel="noopener"' + title + '>' + name + '</a>';
     }
     if (t.type === 'literal' || t.type === 'typed-literal') {
       var extra = t['xml:lang'] ? '<span class="dt">@' + esc(t['xml:lang']) + '</span>'

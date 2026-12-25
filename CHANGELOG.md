@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **No more links to pages that do not exist.** A resource has no page when its IRI cannot be a folder of the site, for
+  example because the IRI ends in `#`. Its name was still a link on the other pages, in the tree, on the graph and RDF
+  pages and in SPARQL results, and the link opened nothing. The name is now shown without a link, with the IRI on hover.
+  The same goes for a property or a type of the model's own vocabulary whose IRI is under `--base`: the site of the
+  ArchiSurance sample had 1,214 such links. The AI context gives no *Data Model* address for a resource without a page.
+
 ## 0.4.1 — 2026-12-23
 
 - **Libraries with published security advisories are raised to versions with the fixes.** RDF4J 6.0.0 brings in

@@ -63,6 +63,12 @@ object AiContextGenerator {
         repository.connection.use { conn ->
             val subjects = HtmlPageGenerator.querySubjects(conn, baseIri, ns).filterValues { it.kind in KINDS }
             val models = Models.read(conn, baseIri, ns)
+            // The address of a resource's page on the published site, or null if the document has no links to the site
+            // or if the resource cannot have a page.
+            val pageUrl = { iri: String ->
+                if (htmlBaseUrl == null) null
+                else PagePaths.pageAddress(iri, baseIri)?.let { "${htmlBaseUrl.trimEnd('/')}/$it" }
+            }
             val byPartition = subjects.values
                 .groupBy { models.partitionKey(it) }
                 .toSortedMap()
@@ -72,14 +78,14 @@ object AiContextGenerator {
                 // where every existing link and script expects it.
                 val all = byPartition.values.firstOrNull().orEmpty()
                 outputFile.parentFile?.mkdirs()
-                outputFile.writeText(renderPartition(conn, null, all, baseIri, htmlBaseUrl, ns))
+                outputFile.writeText(renderPartition(conn, null, all, pageUrl, ns))
                 listOf(partitionOf(byPartition.keys.firstOrNull() ?: "", outputFile, all))
             } else {
                 val dir = File(outputFile.parentFile, outputFile.nameWithoutExtension)
                 dir.mkdirs()
                 val written = byPartition.map { (key, infos) ->
                     val file = File(dir, "${slug(key)}.md")
-                    file.writeText(renderPartition(conn, key, infos, baseIri, htmlBaseUrl, ns))
+                    file.writeText(renderPartition(conn, key, infos, pageUrl, ns))
                     partitionOf(key, file, infos)
                 }
                 outputFile.writeText(renderIndex(written, outputFile))
@@ -227,8 +233,7 @@ object AiContextGenerator {
         conn: RepositoryConnection,
         key: String?,
         infos: List<HtmlPageGenerator.SubjectInfo>,
-        baseIri: String,
-        htmlBaseUrl: String?,
+        pageUrl: (String) -> String?,
         ns: Namespaces,
     ): String {
         val sb = StringBuilder()
@@ -255,7 +260,7 @@ object AiContextGenerator {
             modelsHere.forEach { info ->
                 sb.appendLine("### [${displayName(conn, info)}](${info.iri})")
                 sb.appendLine()
-                appendResourceBody(sb, conn, info, baseIri, htmlBaseUrl, ns)
+                appendResourceBody(sb, conn, info, pageUrl, ns)
             }
         }
 
@@ -265,17 +270,17 @@ object AiContextGenerator {
             views.forEach { info ->
                 sb.appendLine("### [${displayName(conn, info)}](${info.iri})")
                 sb.appendLine()
-                appendResourceBody(sb, conn, info, baseIri, htmlBaseUrl, ns)
+                appendResourceBody(sb, conn, info, pageUrl, ns)
             }
         }
 
-        appendTypeGroups(sb, "Elements", elements, conn, baseIri, htmlBaseUrl, ns)
-        appendTypeGroups(sb, "Relationships", relationships, conn, baseIri, htmlBaseUrl, ns)
+        appendTypeGroups(sb, "Elements", elements, conn, pageUrl, ns)
+        appendTypeGroups(sb, "Relationships", relationships, conn, pageUrl, ns)
 
         if (documentation.isNotEmpty()) {
             sb.appendLine("## Documentation")
             sb.appendLine()
-            documentation.forEach { appendDocumentation(sb, conn, it, baseIri, htmlBaseUrl) }
+            documentation.forEach { appendDocumentation(sb, conn, it, pageUrl) }
         }
 
         return sb.toString()
@@ -290,8 +295,7 @@ object AiContextGenerator {
         sb: StringBuilder,
         conn: RepositoryConnection,
         info: HtmlPageGenerator.SubjectInfo,
-        baseIri: String,
-        htmlBaseUrl: String?,
+        pageUrl: (String) -> String?,
     ) {
         sb.appendLine("### [${info.label ?: info.iri.substringAfterLast('/')}](${info.iri})")
         sb.appendLine()
@@ -329,9 +333,7 @@ object AiContextGenerator {
             }
         }
         format?.let { sb.appendLine("- **Format**: $it") }
-        if (htmlBaseUrl != null) {
-            sb.appendLine("- **Data Model**: ${htmlBaseUrl.trimEnd('/')}/${PagePaths.urlDir(info.iri, baseIri)}index.html")
-        }
+        pageUrl(info.iri)?.let { sb.appendLine("- **Data Model**: $it") }
         sb.appendLine()
         text?.let { body ->
             body.trimEnd().lines().forEach { line -> sb.appendLine(if (line.isBlank()) ">" else "> $line") }
@@ -344,8 +346,7 @@ object AiContextGenerator {
         section: String,
         infos: List<HtmlPageGenerator.SubjectInfo>,
         conn: RepositoryConnection,
-        baseIri: String,
-        htmlBaseUrl: String?,
+        pageUrl: (String) -> String?,
         ns: Namespaces,
     ) {
         if (infos.isEmpty()) return
@@ -359,7 +360,7 @@ object AiContextGenerator {
                 group.sortedBy { displayKey(it) }.forEach { info ->
                     sb.appendLine("#### [${displayName(conn, info)}](${info.iri})")
                     sb.appendLine()
-                    appendResourceBody(sb, conn, info, baseIri, htmlBaseUrl, ns)
+                    appendResourceBody(sb, conn, info, pageUrl, ns)
                 }
             }
     }
@@ -368,16 +369,13 @@ object AiContextGenerator {
         sb: StringBuilder,
         conn: RepositoryConnection,
         info: HtmlPageGenerator.SubjectInfo,
-        baseIri: String,
-        htmlBaseUrl: String?,
+        pageUrl: (String) -> String?,
         ns: Namespaces,
     ) {
         sb.appendLine("- **IRI**: `${info.iri}`")
         if (info.types.isNotEmpty()) sb.appendLine("- **Type**: ${info.types.joinToString(", ")}")
         if (info.imageUrl != null) sb.appendLine("- **Diagram**: ${info.imageUrl}")
-        if (htmlBaseUrl != null) {
-            sb.appendLine("- **Data Model**: ${htmlBaseUrl.trimEnd('/')}/${PagePaths.urlDir(info.iri, baseIri)}index.html")
-        }
+        pageUrl(info.iri)?.let { sb.appendLine("- **Data Model**: $it") }
         val props = getCustomProperties(conn, info.iri)
         if (props.isNotEmpty()) {
             sb.appendLine("- **Metadata**:")

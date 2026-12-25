@@ -61,7 +61,7 @@ h2 { font-size: 1.15em; margin: 1.4em 0 .5em; }
 a.type-badge:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
 .group-badge { font-size: .72em; color: var(--text-faint); border: 1px dashed var(--line-strong); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
 .name-cell { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.name-cell a { overflow-wrap: anywhere; }
+.name-cell a, .name-cell span[title] { overflow-wrap: anywhere; }
 
 /* ── Tables ────────────────────────────────────────────────────────────── */
 table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: .93em; }
