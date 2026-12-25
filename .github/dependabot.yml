@@ -1,0 +1,12 @@
+# Keeps the actions that .github/workflows/ pins to commits up to date. Once a week, Dependabot opens one pull request
+# with the new commits and their versions. Read what changed in an action before merging, because an action runs with
+# the job's token, and the token of the release job can write releases and packages.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

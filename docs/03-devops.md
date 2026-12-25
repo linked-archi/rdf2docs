@@ -108,8 +108,12 @@ Three GitHub Actions workflows, in `.github/workflows/`:
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
 
 The workflows name each action by the commit of one of its releases, with the version in a comment beside it. A tag
-such as `v7` can be moved to other code, but a commit always stands for the same code. To take a newer version of an
-action, change the commit and the comment together. This command prints the commit of a version:
+such as `v7` can be moved to other code, but a commit always stands for the same code.
+
+Once a week, Dependabot looks for newer versions of these actions and opens one pull request that changes the commits
+and the comments (`.github/dependabot.yml`). Before you merge it, read what changed in each action, because an action
+runs with the job's token. To take a newer version by hand, change the commit and the comment together. This command
+prints the commit of a version:
 
 ```bash
 gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
