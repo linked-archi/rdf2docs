@@ -10,6 +10,8 @@
 - **Drawings of a compressed model.** la-gram's renderer drew no views when the model file was compressed with gzip or
   zstd, so the site had no diagrams. The renderer now draws the same views as for the uncompressed file.
   `generate --help` says that the model file may be compressed.
+- **The notation pack** is refreshed from Linked.Archi Meta: core 0.9.0 with core-vis 0.13, and the languages' current
+  ontologies and notations. The sites of the sample models do not change.
 
 ## 0.4.1 — 2026-12-23
 

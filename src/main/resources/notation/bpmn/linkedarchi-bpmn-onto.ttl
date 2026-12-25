@@ -20,6 +20,7 @@
 <https://meta.linked.archi/bpmn/onto#>
     a owl:Ontology ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official BPMN documentation and is not endorsed by the Object Management Group; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/bpmn/onto#" ;
     vann:preferredNamespacePrefix "bpmn" ;
     dcterms:title "Linked.Archi BPMN 2.0.2 Ontology"@en ;

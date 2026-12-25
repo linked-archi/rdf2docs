@@ -14,8 +14,7 @@
 
 <https://meta.linked.archi/core-vis#>
     rdf:type        owl:Ontology ;
-    cc:license      <http://creativecommons.org/licenses/by-sa/3.0/> ;
-    cc:license      "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 Unported License."@en ;
+    cc:license      "http://creativecommons.org/licenses/by/4.0/" ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/core-vis#" ;
     vann:preferredNamespacePrefix "arch-vis" ;
     dcterms:creator      "Kalin Maldzhanski"^^xsd:string ;
@@ -24,13 +23,40 @@ Provides vocabulary for diagram interchange (nodes, links, bounds) and visual st
 (colors, fonts, shapes, icons). Used both at the instance level (diagram elements) and
 at the type level (default notation for model concepts via NotationSet).'''@en ;
     dcterms:issued       "2019-03-17"^^xsd:date ;
-    dcterms:modified     "2026-12-04"^^xsd:date ;
+    dcterms:modified     "2026-12-19"^^xsd:date ;
     dcterms:publisher    <https://linked.archi> ;
     dcterms:publisher    "Linked.Archi"@en ;
     dcterms:title        "Core Linked.Archi Ontology for Diagrams and Visual Notation"@en ;
-    owl:versionInfo "0.11"@en ;
+    owl:versionInfo "0.13"@en ;
     rdfs:seeAlso    <https://meta.linked.archi/core-vis-shapes#> ;
-    skos:historyNote '''0.11: Looks to share, and a concept's own. arch-vis:StyleSet is a named set of styles — a team's
+    skos:historyNote '''0.13: What is drawn over a diagram to present it, and may be left out. arch-vis:Overlay is a
+named set of annotations over a model's diagrams — notes, plain shapes, groups, lines that draw no relationship, and
+highlights — made for an occasion, such as a presentation to a board, without changing the diagrams. Each says it is
+in the overlay (arch-vis:inOverlay), and none stands for a model concept, so a diagram drawn without its overlays
+lacks nothing of the model. A reader draws an overlay or leaves it out, on screen or in an export; which it does is not
+in the data. A highlight is a Style that names its overlay and the diagram element it is laid over (arch-vis:styleFor):
+where the overlay is drawn, its values come before every other look of that diagram element. The diagram element says
+nothing of it, so the diagram's own statements are the same with the overlay and without, and a reader that knows no
+overlays draws no highlight; it draws an overlay's notes and lines as the diagram's. Before, a note made for one
+meeting was a note of the diagram, in every export of it, and a colour given to point something out replaced the
+diagram element's own. And each end of a Link that stands for no relationship is a Node or a Link: a note's line may
+end on a relationship's line, where the comments had said its ends were Nodes. core-vis-shapes has accepted a Link at
+either end of any Link since its 0.2.0.
+
+0.12: A notation may be based on another. arch-vis:basedOn, a Style's until now, is said of a
+VisualNotation too: the descriptor it takes what it does not say from, following it as it changes — typically a
+specialization's, based on its parent type's, which then says only what differs, such as a stereotype in its label or
+a glyph of its own. It takes every value of the other's but its concept, its notation sets and its own description:
+its default style value by value; its label expressions, after its own; and each other value — alternative styles,
+pictures, a relationship's line, decorations, label anchor and nested ends — where it says none of that kind. Drawn in
+a presentation context whose notation set has a descriptor of the other's concept, it takes them from that one, so it
+looks like its parent in every set. A notation based on another may itself be based on, as a specialization may be of
+a specialization, but none on itself. basedOn says where it is used with arch:domainIncludes and arch:rangeIncludes
+(Style, VisualNotation) in place of its rdfs:domain and rdfs:range (Style). Before, a descriptor of its own replaced
+its parent's: one that wanted only a stereotype restated its parent's shape, colours, glyph and size, and missed every
+later change to them.
+
+0.11: Looks to share, and a concept's own. arch-vis:StyleSet is a named set of styles — a team's
 or an organisation's standard looks, such as "To retire" or "Strategic" — each a Style that says it is in it
 (arch-vis:inStyleSet) and has a name (skos:prefLabel), kept in a model or in a document of its own that a model
 names with arch-vis:usesStyleSet. A named style is for every presentation context, and may look otherwise to one
@@ -156,7 +182,8 @@ drawn inside it (arch-vis:inNode), a pool, a lane — or a plain shape, a rectan
 diamond, whose own arch-vis:style gives its arch-vis:shapeType. It carries no arch-vis:archElement.
 Its text, when it has one (a group's name), is its skos:prefLabel, language-tagged; its colours
 are its style's (arch-vis:fillColor, arch-vis:lineColor, arch-vis:fontColor). The ArchiMate
-exchange format's Container node is one.'''@en ;
+exchange format's Container node is one. It may be in an overlay (arch-vis:inOverlay): a shape or a
+group made to present the diagram, drawn only where the overlay is.'''@en ;
 .
 
 arch-vis:LabelNode
@@ -169,7 +196,9 @@ and the text is the name of what that element draws, unless the LabelNode gives 
 skos:prefLabel. Pointed at by none, it is free-standing text: a note, its text its skos:prefLabel,
 language-tagged, its colours its arch-vis:style's. The ArchiMate exchange format's Label node is
 one. Either way it stands for no model element and carries no arch-vis:archElement. A Label node
-with a viewRef is not one: it stands for the view it opens, an arch-vis:ViewReferenceNode.'''@en ;
+with a viewRef is not one: it stands for the view it opens, an arch-vis:ViewReferenceNode.
+Free-standing, it may be in an overlay (arch-vis:inOverlay): a note made to present the diagram,
+drawn only where the overlay is.'''@en ;
 .
 
 arch-vis:ArchNode
@@ -204,8 +233,10 @@ the edge draws has a relationship as its source or target. A relationship may be
 than one Link in one view, each joining the nodes it is drawn between.
 
 A Link with no arch-vis:archRelationship stands for no relationship: a line drawn on the diagram
-only — from a note to what it is about, as the ArchiMate exchange format's Line connection — its
-ends Nodes. It puts nothing in the view's arch:inView.'''@en ;
+only — from a note to what it is about, as the ArchiMate exchange format's Line connection. Each of
+its ends is a Node, or a Link where the note is about a relationship: its line then ends on that
+relationship's line. It puts nothing in the view's arch:inView, and may be in an overlay
+(arch-vis:inOverlay); a line with an end in an overlay is in that overlay.'''@en ;
 .
 
 arch-vis:Point
@@ -364,8 +395,9 @@ arch-vis:source
     a            owl:ObjectProperty,
                  owl:FunctionalProperty ;
     rdfs:label   "source"@en ;
-    rdfs:comment '''The diagram element a Link starts from: a Node, or another Link where the
-relationship the Link draws starts at a relationship.'''@en ;
+    rdfs:comment '''The diagram element a Link starts from: a Node, or another Link — where the
+relationship the Link draws starts at a relationship, or where a line that draws no relationship
+starts on a relationship's line.'''@en ;
     rdfs:domain  arch-vis:Link ;
     rdfs:range   arch-vis:DiagElement ;
 .
@@ -374,8 +406,9 @@ arch-vis:target
     a            owl:ObjectProperty,
                  owl:FunctionalProperty ;
     rdfs:label   "target"@en ;
-    rdfs:comment '''The diagram element a Link ends at: a Node, or another Link where the
-relationship the Link draws ends at a relationship.'''@en ;
+    rdfs:comment '''The diagram element a Link ends at: a Node, or another Link — where the
+relationship the Link draws ends at a relationship, or where a line that draws no relationship ends
+on a relationship's line.'''@en ;
     rdfs:domain  arch-vis:Link ;
     rdfs:range   arch-vis:DiagElement ;
 .
@@ -399,7 +432,8 @@ arch-vis:inNode
 container moves what is in it, and it stays large enough to hold it. Stated by the nested
 node, as membership is (arch:inView). Bounds stay in the diagram's coordinates, not the
 container's. Nesting is drawing: what it means in the model, if anything, is a relationship of
-its own (see arch-vis:nestedEnd).'''@en ;
+its own (see arch-vis:nestedEnd). A node and the node it is drawn inside are in the same overlay
+(arch-vis:inOverlay), or in none.'''@en ;
     rdfs:domain  arch-vis:Node ;
     rdfs:range   arch-vis:Node ;
 .
@@ -415,7 +449,9 @@ later above, so that every tool draws them alike. Only the order counts, not the
 to the front gives it one more than the highest beside it, sending it to the back one less than the
 lowest. A nested node is drawn above its container, whatever either's zOrder; where lines go is the
 tool's. The ArchiMate exchange format draws a view's nodes in the order its file lists them, the last
-above: a converter keeps that order as zOrder.'''@en ;
+above: a converter keeps that order as zOrder. What is in an overlay (arch-vis:inOverlay) is drawn
+above all that is in none, lines included; an overlay's nodes are ordered among themselves the same
+way.'''@en ;
     rdfs:domain  arch-vis:Node ;
     rdfs:range   xsd:integer ;
 .
@@ -426,8 +462,8 @@ arch-vis:Style
     a            owl:Class ;
     rdfs:label   "Style"@en ;
     rdfs:comment '''A look — fill, line, font, figure: a diagram element's own (arch-vis:style), a concept type's
-in its notation (arch-vis:defaultStyle), one of a StyleSet's named styles (arch-vis:inStyleSet), or a model
-concept's own (arch-vis:conceptStyle).'''@en ;
+in its notation (arch-vis:defaultStyle), one of a StyleSet's named styles (arch-vis:inStyleSet), a model
+concept's own (arch-vis:conceptStyle), or an overlay's, laid over a diagram element (arch-vis:styleFor).'''@en ;
 .
 
 arch-vis:style
@@ -448,7 +484,10 @@ the first that says it:
    context;
 3. its concept's notation: that of the notation set the context is drawn with, then the default.
 Drawn for no context: its style for every context, then the style that one is based on, for every context; then 3.
-A concept's own look (arch-vis:conceptStyle) is drawn where one of these styles is based on it, never by itself.'''@en ;
+A concept's own look (arch-vis:conceptStyle) is drawn where one of these styles is based on it, never by itself.
+
+Where an overlay is drawn, the style that overlay lays over the diagram element (arch-vis:styleFor) comes before all
+of these, value by value. It is none of the diagram element's arch-vis:style values.'''@en ;
     rdfs:domain  arch-vis:DiagElement ;
     rdfs:range   arch-vis:Style ;
 .
@@ -490,16 +529,36 @@ arch-vis:basedOn
     a            owl:ObjectProperty,
                  owl:FunctionalProperty ;
     rdfs:label   "basedOn"@en ;
-    rdfs:comment '''The style a Style takes its values from wherever it sets none of its own, following it as it
-changes. On a diagram element's style: a StyleSet's style for every presentation context (arch-vis:inStyleSet), or
-the diagram element's concept's look for every presentation context (arch-vis:conceptStyle); drawn for a context,
+    rdfs:comment '''What a Style or a VisualNotation takes its values from wherever it says none of its own,
+following it as it changes: a style is based on a style, a notation on a notation.
+
+On a Style. On a diagram element's style: a StyleSet's style for every presentation context (arch-vis:inStyleSet),
+or the diagram element's concept's look for every presentation context (arch-vis:conceptStyle); drawn for a context,
 the look for that context of the style based on comes first — the set's style for that context based on it, the
 concept's look for that context. On a StyleSet's style for one context: the set's style for every context whose
-look it is there. The style based on is based on none, so the values come from one place. Where the style based on
+look it is there. On an overlay's style (arch-vis:styleFor): a StyleSet's style for every context, read the same
+way. The style based on is based on none, so the values come from one place. Where the style based on
 is not there — a set the model no longer uses, a copy pasted into another model — its values are written on the
-style instead, and its looks for each context on the diagram element's style for that context.'''@en ;
-    rdfs:domain  arch-vis:Style ;
-    rdfs:range   arch-vis:Style ;
+style instead, and its looks for each context on the diagram element's style for that context.
+
+On a VisualNotation (core-vis 0.12): the descriptor it takes what it does not say from — typically that of a class
+its concept is a subclass of, such as a specialization's notation based on its parent type's, which then says only
+what differs: a stereotype in its label, a glyph or a colour of its own. It takes every value of the other's but its
+concept (arch-vis:notationFor), its notation sets (arch-vis:inNotationSet) and its own description — names,
+definition, notes, sources:
+- its default style (arch-vis:defaultStyle) value by value, the values of its own default style first;
+- its label expressions (arch-vis:labelExpression) after its own: its own for the context shown, then for every
+  context, then the other's the same way;
+- each other value — its alternative styles, its pictures (core's arch:prefVisNotation, arch:altVisNotation), a
+  relationship's line style, decorations and label anchor, its nested ends — where it says none of that kind.
+Drawn in a presentation context whose notation set has a descriptor of the other's concept, it takes them from that
+one in place of the one it names, as its concept's parent is drawn there: a notation based on the standard set's
+descriptor of a type looks, in a context drawn with another set, like that type in that set. A notation based on may
+itself be based on another, as a specialization may be of a specialization — the values come from the nearest
+first — but none is based on itself, through others or not. A notation that wants a picture of its own where its look
+differs gives one: the picture it takes is the other's.'''@en ;
+    arch:domainIncludes arch-vis:Style, arch-vis:VisualNotation ;
+    arch:rangeIncludes  arch-vis:Style, arch-vis:VisualNotation ;
 .
 
 arch-vis:conceptStyle
@@ -517,6 +576,68 @@ look of its own, and its diagram elements are drawn as its type is until one is 
 on no other style, and is in no StyleSet.'''@en ;
     arch:domainIncludes arch:ModelConcept ;
     rdfs:range   arch-vis:Style ;
+.
+
+# Overlay
+
+arch-vis:Overlay
+    a            owl:Class ;
+    rdfs:label   "Overlay"@en ;
+    rdfs:comment '''A named set of what is drawn over a model's diagrams to present them, and may be left out: notes,
+plain shapes, groups, lines that draw no relationship, and highlights, made for an occasion such as a presentation to
+a board or a review. Its name is its skos:prefLabel. It is the model's, kept in the model whose diagrams it is drawn
+over, and may hold annotations in several of its views. Overlays are optional: a model need have none, a diagram with
+none is complete, and a note, a shape or a line that is part of a diagram is written as before, in no overlay.
+
+What is in it says so (arch-vis:inOverlay): a ContainerNode, a LabelNode that is no diagram element's arch-vis:label,
+a Link with no arch-vis:archRelationship — each placed on a view as any diagram element is (arch-vis:view) — or a
+Style laid over a diagram element (arch-vis:styleFor), a highlight. Nothing in it stands for a model concept. An
+ArchNode, a ViewReferenceNode and a relationship's Link are the diagram's, in no overlay, so a diagram drawn without
+its overlays lacks nothing of the model, and what an overlay adds puts nothing in a view's arch:inView.
+
+Whether an overlay is drawn is the reader's choice — on screen, in an export, on a page that shows the diagram — and
+is not in the data: the same model is drawn with an overlay and without it. Drawn, its nodes and lines are above all
+that is in no overlay, its nodes ordered among themselves by arch-vis:zOrder, and each of its styles is laid over its
+diagram element. A line with an end in an overlay is in that overlay, so that leaving the overlay out leaves no line
+without an end. A node and the node it is drawn inside (arch-vis:inNode) are in the same overlay, or in none.
+
+An overlay is not a presentation context (core's arch:inPresentationContext). A context is an audience a metamodel
+names, and changes how what is in the diagram is named and drawn. An overlay adds to the diagram, for any
+audience.'''@en ;
+.
+
+arch-vis:inOverlay
+    a            owl:ObjectProperty,
+                 owl:FunctionalProperty ;
+    rdfs:label   "inOverlay"@en ;
+    rdfs:comment '''The Overlay a node, a line or a style is in. Stated by the member, as membership is (core's
+arch:inView, arch-vis:inNode, arch-vis:inStyleSet), and of one overlay at most. What says it stands for no model
+concept and is drawn only where its overlay is drawn: a ContainerNode, a LabelNode that is no diagram element's
+arch-vis:label, a Link with no arch-vis:archRelationship, or a Style laid over a diagram element (arch-vis:styleFor).
+What says none is the diagram's own, always drawn.'''@en ;
+    arch:domainIncludes arch-vis:ContainerNode, arch-vis:LabelNode, arch-vis:Link, arch-vis:Style ;
+    rdfs:range   arch-vis:Overlay ;
+.
+
+arch-vis:styleFor
+    a            owl:ObjectProperty,
+                 owl:FunctionalProperty ;
+    rdfs:label   "styleFor"@en ;
+    rdfs:comment '''The diagram element an overlay's Style is laid over, a Node or a Link: a highlight, such as a
+heavier, red line for one relationship, or a fill for one element's box. The style says it, with its overlay
+(arch-vis:inOverlay), as a VisualNotation names its concept (arch-vis:notationFor). The diagram element says nothing,
+and the style is none of its arch-vis:style values: the diagram's own statements are the same with the overlay and
+without it, and a reader that knows no overlays draws the diagram element as it was.
+
+Where its overlay is drawn, the diagram element takes the style's values first, value by value, before every look
+arch-vis:style lists; what the style does not say stays as the diagram element is otherwise drawn. The style is for
+every presentation context — it names an overlay, not a context — and is in no StyleSet. It may be based on a
+StyleSet's style (arch-vis:basedOn), such as a team's standard highlight, whose values it takes where it says none:
+the named style's look for the context shown, then its look for every context. A diagram element has at most one such
+style in each overlay. Where several overlays that lay a style over it are drawn, which comes first is the
+reader's.'''@en ;
+    rdfs:domain  arch-vis:Style ;
+    rdfs:range   arch-vis:DiagElement ;
 .
 
 arch-vis:fillColor
@@ -1184,6 +1305,10 @@ Visual layout:
 Requires: iconSymbol MUST be present. If absent, fall back to ShapeOnly with warning.
 Used by: AWS Architecture Icons, Azure service icons, GCP icons, Kubernetes.
 
+Where the style a diagram element is drawn with says an arch-vis:textPosition, its label goes over
+the icon instead, inside its bounds — from their top, in their middle or at their bottom — and
+arch-vis:textAlignment places the label across, below the icon or over it.
+
 The icon of a diagram element drawn so, in this order: the arch-vis:iconSymbol of its own style (for the
 presentation context shown, else for every context); its model element's picture for that context —
 its core arch:altVisNotation with that arch:inPresentationContext, else its arch:prefVisNotation; its
@@ -1348,7 +1473,8 @@ arch-vis:VisualNotation
     rdfs:comment '''A structured visual notation descriptor for a single ModelConcept.
 Bundles a default Style (shape, color, icon) with the rendered composite image
 (arch:prefVisNotation). Used by palette generators and diagram editors to construct
-element renderings from primitives.'''@en ;
+element renderings from primitives. A descriptor may be based on another (arch-vis:basedOn) and say
+only what differs from it, as a specialization's descriptor does from its parent type's.'''@en ;
 .
 
 arch-vis:notationFor
@@ -1399,7 +1525,8 @@ nothing else says for. The first that applies wins, in this order:
 1. the diagram element's own, for the context shown (arch:inPresentationContext);
 2. the diagram element's own, for every context;
 3. its concept's notation's, for the context shown;
-4. its concept's notation's, for every context;
+4. its concept's notation's, for every context — and where the notation has none, that of the notation
+   it is based on (arch-vis:basedOn), for the context shown, then for every context, and so on;
 5. the context's;
 with none, the label is the concept's name for the context shown.'''@en ;
     arch:domainIncludes arch-vis:Style, arch-vis:VisualNotation, skos:Concept ;
@@ -1450,7 +1577,9 @@ arch-vis:defaultStyle
                  owl:FunctionalProperty ;
     rdfs:label   "defaultStyle"@en ;
     rdfs:comment '''Links a VisualNotation to its default Style — the construction recipe
-for rendering this concept. Contains shape type, colors, icon, and dimensions.'''@en ;
+for rendering this concept. Contains shape type, colors, icon, and dimensions. A descriptor based on
+another (arch-vis:basedOn) may have none, or one that sets only what differs: the other's default
+style gives the rest, value by value.'''@en ;
     rdfs:domain  arch-vis:VisualNotation ;
     rdfs:range   arch-vis:Style ;
 .

@@ -21,6 +21,7 @@
     rdf:type                      owl:Ontology ;
     owl:imports                   <https://meta.linked.archi/core#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official UML documentation and is not endorsed by the Object Management Group; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/uml/onto#" ;
     vann:preferredNamespacePrefix "uml" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;

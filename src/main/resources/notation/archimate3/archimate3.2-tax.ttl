@@ -23,6 +23,7 @@
     dcterms:description  "Classification of ArchiMate elements by layer and aspect, and relationship types by category, with the order of the layers, of the aspects and of the relationship categories, the grouping of a palette and the order of the groups a diagram keeps in bands."@en ;
     skos:hasTopConcept :Layer, :Aspect, :Relationship, :Junction ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate3/tax#" ;
     vann:preferredNamespacePrefix "amtax" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
@@ -58,7 +59,7 @@ element it is, the ontology says (rdfs:subClassOf). A relationship
 type is a kind of its category, and an and- or or-junction a kind
 of junction (iso-thes:narrowerGeneric).'''@en ;
     dcterms:created               "2019-03-17"^^xsd:date ;
-    dcterms:modified              "2026-11-29"^^xsd:date ;
+    dcterms:modified              "2026-12-10"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionInfo               "3.2"@en ;
@@ -311,7 +312,7 @@ aspects, kept apart from their classification.
     skos:prefLabel "Active Structure"@en ;
     skos:definition "The active structure aspect: the entities that can perform behaviour, the subjects of activity — actors, components, nodes and their interfaces. Active structure elements are assigned to behaviour elements."@en ;
     skos:scopeNote "Active structure elements are the 'who' or 'what' that performs behavior. Internal active structure (actors, components, nodes) can be assigned to behavior. External active structure (interfaces) exposes services to the environment. Assignment relationships connect active structure to behavior."@en ;
-    skos:editorialNote "Direct narrower list contains only elements that are ActiveStructureElement but not InternalActiveStructureElement or ExternalActiveStructureElement (i.e., Path, CommunicationNetwork, DistributionNetwork, Resource). Internal and external sub-concepts carry the rest."@en ;
+    skos:editorialNote "Direct narrower list contains only elements that are ActiveStructureElement but not InternalActiveStructureElement or ExternalActiveStructureElement (i.e., Path, CommunicationNetwork, DistributionNetwork). Internal and external sub-concepts carry the rest."@en ;
     skos:broader   :StructureAspect ;
     iso-thes:broaderGeneric :StructureAspect ;
     skos:inScheme  <https://meta.linked.archi/archimate3/tax#> ;

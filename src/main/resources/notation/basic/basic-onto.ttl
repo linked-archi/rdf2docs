@@ -29,7 +29,7 @@ https://meta.linked.archi/basic/metamodel#Basic ties it to its taxonomy, its pre
 contexts and its two notation sets. Version 0.1.0 is the initial release of these element and
 relationship patterns.'''@en ;
     dcterms:issued                "2019-03-17"^^xsd:date ;
-    dcterms:modified              "2026-10-05"^^xsd:date ;
+    dcterms:modified              "2026-12-17"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionIRI                <https://meta.linked.archi/basic/0.1.0#> ;
@@ -83,6 +83,7 @@ relationship patterns.'''@en ;
     a                    owl:Class ;
     rdfs:subClassOf      arch:QualifiedRelationship ;
     arch:unqualifiedForm :association ;
+    arch:undirected      true ;
     skos:prefLabel       "Association"@en ;
     skos:definition      '''Qualified form of association. A first-class resource representing an
     association occurrence with metadata, provenance, and lifecycle.'''@en ;

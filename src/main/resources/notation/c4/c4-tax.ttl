@@ -18,6 +18,7 @@
     dcterms:description  "Classification of C4 model elements by abstraction level."@en ;
     skos:hasTopConcept :C4Element, :C4Relationship ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official C4 model documentation and is not endorsed by Simon Brown; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/c4/tax#" ;
     vann:preferredNamespacePrefix "c4tax" ;
     dcterms:title                      "Linked.Archi C4 Model Taxonomy"@en ;

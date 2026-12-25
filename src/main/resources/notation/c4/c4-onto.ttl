@@ -20,6 +20,7 @@
     rdf:type                      owl:Ontology ;
     owl:imports                   <https://meta.linked.archi/core#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official C4 model documentation and is not endorsed by Simon Brown; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/c4/onto#" ;
     vann:preferredNamespacePrefix "c4" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;

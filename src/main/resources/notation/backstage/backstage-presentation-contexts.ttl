@@ -15,6 +15,7 @@
 :BackstagePresentationContexts
     a                skos:ConceptScheme ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official Backstage documentation and is not endorsed by the Backstage Project Authors; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/backstage/presentation-contexts#" ;
     vann:preferredNamespacePrefix "bspc" ;
     dcterms:title                 "Linked.Archi Backstage Presentation Contexts"@en ;

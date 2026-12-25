@@ -51,7 +51,8 @@ This is not an official Spotify document.'''@en ;
     dcterms:rights                '''Terms and definitions quoted from the Backstage documentation remain the
 copyright of the Backstage Project Authors and are published by them under Apache-2.0. They are quoted here
 for identification and alignment. The cc:license above covers the modelling work — the IRIs, the class and
-property structure, the scope statement and the editorial notes — not the quoted definition text.'''@en ;
+property structure, the scope statement and the editorial notes — not the quoted definition text.
+This document is not the official Backstage documentation and is not endorsed by the Backstage Project Authors.'''@en ;
     skos:editorialNote            '''Attribution convention (DD-16). Every class, property and individual carries
 dcterms:source pointing at the specific documentation section it derives from, and rdfs:seeAlso
 pointing at the /docs/next/ variant of that section plus any second section that also bears on the
