@@ -26,7 +26,7 @@ Loads an RDF file into an in-memory repository and generates an AI context Markd
 
 | Option | Description |
 |---|---|
-| `-i, --input <file>` | Input RDF file (Turtle `.ttl` or TriG `.trig`). Format is inferred from the file extension. |
+| `-i, --input <file>` | Input RDF file (Turtle `.ttl` or TriG `.trig`). Format is inferred from the file extension. The file may be compressed with gzip or zstd: `model.trig.gz`, `model.trig.zst`. |
 | `-o, --output-dir <dir>` | Output directory. Created if it does not exist. |
 | `--base <iri>` | Base IRI of the graph. Used to scope index queries and resolve relative links in HTML pages. |
 

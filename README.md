@@ -66,7 +66,7 @@ rdf2docs generate --input model.ttl --output-dir output --base https://example.o
 
 ### Options
 
-- `-i, --input`: Input RDF file (Turtle or TriG format)
+- `-i, --input`: Input RDF file (Turtle or TriG format, which may be compressed with gzip or zstd)
 - `-o, --output-dir`: Output directory for generated files
 - `--base`: Base IRI of the graph
 - `--ai-context`: Generate AI context document (default: true)

@@ -7,6 +7,9 @@
   pages and in SPARQL results, and the link opened nothing. The name is now shown without a link, with the IRI on hover.
   The same goes for a property or a type of the model's own vocabulary whose IRI is under `--base`: the site of the
   ArchiSurance sample had 1,214 such links. The AI context gives no *Data Model* address for a resource without a page.
+- **Drawings of a compressed model.** la-gram's renderer drew no views when the model file was compressed with gzip or
+  zstd, so the site had no diagrams. The renderer now draws the same views as for the uncompressed file.
+  `generate --help` says that the model file may be compressed.
 
 ## 0.4.1 — 2026-12-23
 

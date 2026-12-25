@@ -3,15 +3,12 @@ package archi.linked.rdf2docs
 import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.repository.Repository
 import org.eclipse.rdf4j.repository.sail.SailRepository
-import org.eclipse.rdf4j.rio.RDFFormat
-import org.eclipse.rdf4j.rio.Rio
 import org.eclipse.rdf4j.sail.memory.MemoryStore
 import org.slf4j.LoggerFactory
 import archi.linked.rdf2docs.notation.MetamodelFolders
 import picocli.CommandLine.Command
 import picocli.CommandLine.Option
 import java.io.File
-import java.nio.file.Files
 import java.util.concurrent.Callable
 
 @Command(
@@ -24,7 +21,7 @@ class GenerateCommand : Callable<Int> {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    @Option(names = ["-i", "--input"], description = ["Input RDF file (Turtle/TriG)"], required = true)
+    @Option(names = ["-i", "--input"], description = ["Input RDF file (Turtle or TriG). It may be compressed with gzip or zstd."], required = true)
     lateinit var input: File
 
     @Option(names = ["-o", "--output-dir"], description = ["Output directory"], required = true)
@@ -209,14 +206,12 @@ class GenerateCommand : Callable<Int> {
     }
 
     private fun loadRdf(file: File, baseIri: String): Repository {
-        val format = Rio.getParserFormatForFileName(file.name).orElse(RDFFormat.TURTLE)
+        val model = ModelFile(file)
         val repository = SailRepository(MemoryStore())
         repository.init()
 
         repository.connection.use { conn ->
-            Files.newInputStream(file.toPath()).use { ins ->
-                conn.add(ins, baseIri, format)
-            }
+            model.open().use { ins -> conn.add(ins, baseIri, model.format) }
         }
 
         return repository

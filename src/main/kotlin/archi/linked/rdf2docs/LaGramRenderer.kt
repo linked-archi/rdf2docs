@@ -33,12 +33,13 @@ fun interface ViewDrawer {
  */
 class LaGramRenderer(
     private val chrome: String,
-    private val input: File,
+    input: File,
     private val language: String = "en",
     private val timeoutMinutes: Long = 30,
     private val folders: MetamodelFolders = MetamodelFolders.NONE,
 ) : ViewDrawer {
     private val log = LoggerFactory.getLogger(LaGramRenderer::class.java)
+    private val model = ModelFile(input)
 
     /** A view drawn for one presentation context (`null`: each language's own notation), and the shapes and lines drawn. */
     data class Drawing(val context: String?, val svg: String, val drawn: Set<String>)
@@ -50,7 +51,8 @@ class LaGramRenderer(
         val heard = AtomicLong(System.currentTimeMillis())
         val lastProgress = AtomicReference("none")
         val job = buildString {
-            append("{\"model\":\"model\",\"name\":").append(SiteAssets.js(input.name))
+            // The page tells the model's format from the extension of this name.
+            append("{\"model\":\"model\",\"name\":").append(SiteAssets.js("model.${model.format.defaultFileExtension}"))
             append(",\"language\":").append(SiteAssets.js(language))
             append(",\"views\":[").append(views.joinToString(",") { SiteAssets.js(it) }).append(']')
             append(",\"contexts\":[").append(contexts.joinToString(",") { it?.let(SiteAssets::js) ?: "null" }).append(']')
@@ -167,7 +169,7 @@ class LaGramRenderer(
             ".." in path -> null
             path == "/" || path == "/index.html" -> resource("/lagram/index.html")
             path == "/job.json" -> job.toByteArray()
-            path == "/model" -> input.readBytes()
+            path == "/model" -> model.open().use { it.readAllBytes() }
             path.startsWith("/pack/") -> resource("/notation/" + path.removePrefix("/pack/"))
             else -> resource("/lagram$path")
         }

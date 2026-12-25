@@ -3,6 +3,7 @@ package archi.linked.rdf2docs
 import archi.linked.rdf2docs.StaticPublishingTest.Companion.BASE
 import archi.linked.rdf2docs.StaticPublishingTest.Companion.GRAPH
 import archi.linked.rdf2docs.StaticPublishingTest.Companion.NS
+import org.eclipse.rdf4j.rio.helpers.RioCompression
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -88,6 +89,21 @@ class LaGramRendererTest {
         assertTrue("""id="link-l1" data-frag="link-l1"""" in svg, "no target for #link-l1")
         assertTrue("""href="../../../../model/shop/element/web/index.html"""" in svg, "the shape does not open its element's page")
         assertTrue("""href="../../../../model/shop/relationship/r1/index.html"""" in svg, "the line does not open its relationship's page")
+    }
+
+    @Test
+    fun `la-gram's renderer draws a compressed model as it draws the same model uncompressed`() {
+        val chrome = LaGramRenderer.findChrome(null)
+        assumeTrue(chrome != null, "no Chrome or Chromium to run la-gram's renderer in")
+        fun drawings(name: String, content: ByteArray): Map<String, List<LaGramRenderer.Drawing>> {
+            val input = File(out, name).apply { writeBytes(content) }
+            return LaGramRenderer(chrome!!, input).draw(listOf(main), listOf(null))
+        }
+        val model = GRAPH.toByteArray()
+        val expected = drawings("shop.trig", model)
+        assertTrue("djs-element" in expected.getValue(main).single().svg, "not la-gram's drawing")
+        assertEquals(expected, drawings("shop.trig.gz", RioCompression.GZIP.compress(model)))
+        assertEquals(expected, drawings("shop.trig.zst", RioCompression.ZSTD.compress(model)))
     }
 
     @Test
