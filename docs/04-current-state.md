@@ -6,9 +6,11 @@ legacy converter behavior and records what has been implemented, verified, and l
 
 **Status date:** 2026-11-25; la-gram's renderer, the container image's Chromium and the faster subject scan,
 2026-12-05; a metamodel of your own (`--metamodels`), a descriptor based on another (`arch-vis:basedOn`) and the
-libraries with published security advisories raised, 2026-12-23  
-**Application version:** `0.4.1`, released on 2026-12-23  
-**Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`
+libraries with published security advisories raised, 2026-12-23; links only to pages that exist, the drawings of a
+compressed model and the refreshed notation pack, 2026-12-25  
+**Application version:** `0.4.2`, released on 2026-12-25  
+**Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
+released, in `0.4.2`
 
 ## Summary
 
@@ -33,14 +35,16 @@ libraries with published security advisories raised, 2026-12-23
 - generates AI context Markdown partitioned by model for multi-model datasets, the model read from the
   triples;
 - isolates per-resource HTML failures instead of aborting an entire run;
+- links a name only when there is a page to open, and shows the name of a resource without a page as text;
 - reports skipped resources and AI-context partitions in `generation-stats.md`;
 - uses RDF4J 6.0.0, matching `converters/linked-archi-converters`;
 - requires JDK 25 to build and run, and Chrome or Chromium to draw with la-gram's renderer, which the container
   image has;
 - ignores `bin/`, which is generated IDE output rather than source.
 
-The last release is `0.4.1`, which raised the libraries with published security advisories to versions with the
-fixes. `0.4.0` brought a metamodel of your own (`--metamodels`) and a descriptor based on another
+The last release is `0.4.2`. It links a name only when there is a page to open, draws the views of a compressed model
+and has the notation pack of core 0.9.0. `0.4.1` raised the libraries with published security advisories to versions
+with the fixes. `0.4.0` brought a metamodel of your own (`--metamodels`) and a descriptor based on another
 (`arch-vis:basedOn`).
 
 ## Build and runtime baseline
@@ -48,13 +52,13 @@ fixes. `0.4.0` brought a metamodel of your own (`--metamodels`) and a descriptor
 | Concern | Current state |
 |---|---|
 | Java | JDK 25 for both build and runtime |
-| Kotlin | 2.3.0 |
-| Gradle wrapper | 9.6.1 |
-| Shadow plugin | `com.gradleup.shadow` 9.3.1 |
+| Kotlin | 2.4.21 |
+| Gradle wrapper | 9.9.4, whose download it checks against the checksum in `gradle/wrapper/gradle-wrapper.properties` |
+| Shadow plugin | `com.gradleup.shadow` 9.6.1 |
 | RDF4J | 6.0.0, managed through the RDF4J BOM |
 | Libraries RDF4J brings | the BOM's versions, except five raised in `build.gradle.kts` for published security advisories: Jackson 3.3.1, Apache HttpClient 5.6.4, Guava 33.8.0-jre, zstd-jni 1.6.0-3 and brotli4j 1.24.0 |
 | CLI library | Picocli 4.7.7 |
-| Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`) |
+| Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`), which may be compressed with gzip or zstd (`.trig.gz`, `.trig.zst`) |
 | Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
 | Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.6.0` on `@linked.archi/kernel` `0.1.8`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
 | Building la-gram's renderer again | Node 22 or later (`scripts/la-gram-renderer/build.sh`) |
@@ -171,8 +175,8 @@ For such a resource, `rdf2docs` now:
 5. lists the resource under **Skipped resources** in `generation-stats.md`.
 
 The generator does not shorten the path because that would break the page-URL-to-resource-IRI
-identity. The resource remains present in AI context and may remain linked from other generated pages;
-those links cannot resolve until the source IRI is shortened upstream.
+identity. The resource remains present in the AI context, and the site shows its name without a link
+([Resources without a page](02-output-format.md#resources-without-a-page)).
 
 `generation-stats.md` currently reports:
 
@@ -259,11 +263,11 @@ above that boundary must therefore be treated as lower bounds.
 This is a converter validation concern, not an `rdf2docs` generation failure. It is the one item from
 the validation work still worth raising upstream.
 
-### Skipped-resource links
+### Resources without a page
 
-Failure isolation allows a run to complete, but references to a skipped resource are not rewritten or
-removed. They intentionally remain the original IRI and may point to a page that could not be created.
-The source converter or source model must mint a shorter IRI to make the page dereferenceable.
+A resource whose IRI cannot be a directory of its own has no page, and its name is not linked. Its statements are on
+the RDF page only. The source converter or source model must give it another IRI to make it dereferenceable: a shorter
+one, or one without a fragment.
 
 ### The notation's gaps and choices
 
@@ -360,9 +364,9 @@ Recorded 2026-12-23:
 
 ### Version and release state
 
-The version is `0.4.1`, in `gradle.properties`, released on 2026-12-23. A release is a tag `v<version>`
+The version is `0.4.2`, in `gradle.properties`, released on 2026-12-25. A release is a tag `v<version>`
 pushed to [github.com/linked-archi/rdf2docs](https://github.com/linked-archi/rdf2docs): the release workflow
-builds the jar at the tag's version, attaches it to a GitHub release, pushes the image
+builds the jar at the tag's version, attaches it and its checksum to a GitHub release, pushes the image
 `ghcr.io/linked-archi/rdf2docs` and publishes the demo site ([Build and DevOps](03-devops.md)). The demo site and
 `playground/run-sample.sh` read [linked-archi/sample-models](https://github.com/linked-archi/sample-models).
 
@@ -486,6 +490,21 @@ The libraries raised for 0.4.1 were checked with the 94 tests; Grype on the jar,
 one of them also compressed with gzip and with zstd, and the test folder of a metamodel of your own, with each
 renderer, writing the same sites as 0.4.0; and RDF4J's code that uses Jackson and Apache HttpClient, run on the new
 versions, a SPARQL query to a local endpoint among it.
+
+The work of 2026-12-25 was verified with:
+
+1. `SiteLinksTest`: a site with resources that cannot have a page and with a vocabulary of the model's own. Every link
+   of its pages, tree, graph and data files opens a file, and the names without a page are shown without a link: 6
+   tests. Two more in `PagePathsTest` cover the address of a page and the resources without one;
+2. `ModelFileTest`: the format of a model file and its text, compressed or not: 2 tests. One more in
+   `LaGramRendererTest`: la-gram's renderer draws a model compressed with gzip or zstd as it draws the same model
+   uncompressed;
+3. the 94 tests there were before: 105 in all, under JDK 25;
+4. the sites of the six sample models, with no broken link in them, where 0.4.1 left 1,303, of which 1,214 in
+   ArchiSurance and 89 in VIO Group. The sites have the same files and drawings as before;
+5. VIO Group's index, tree, graph, SPARQL and RDF pages and an element's page in Chrome, with no script error;
+6. the sample sites before and after the refresh of the notation pack, with either renderer: the same, blank-node
+   labels aside. The pack's Turtle files are the ones that meta.linked.archi serves.
 
 ## Sources of truth
 
