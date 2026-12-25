@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.2 — 2026-12-25
+
 - **No more links to pages that do not exist.** A resource has no page when its IRI cannot be a folder of the site, for
   example because the IRI ends in `#`. Its name was still a link on the other pages, in the tree, on the graph and RDF
   pages and in SPARQL results, and the link opened nothing. The name is now shown without a link, with the IRI on hover.
