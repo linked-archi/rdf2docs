@@ -52,6 +52,9 @@ Open `site/html/index.html`. With Java 25, and Chrome or Chromium for the drawin
 java -jar rdf2docs-0.4.1-all.jar generate --input acme-shop.ttl --output-dir site --base https://example.org/acme/shop/
 ```
 
+Each release from 0.4.2 on also has the jar's checksum, so that you can
+[check the download](docs/03-devops.md#checking-a-download).
+
 ## In a pipeline
 
 [`ci/`](ci/) has a GitHub Actions workflow and a GitLab CI job that publish the documentation of a model kept in a
@@ -158,21 +161,17 @@ npm publish ./build/linked.archi-diagram-viewport-<version>.tgz --ignore-scripts
 
 ## Releasing a version
 
-A release is a tag. Pushing `v<major>.<minor>.<patch>` to GitHub builds the jar at that version and attaches it to
-a GitHub release, pushes the image `ghcr.io/linked-archi/rdf2docs` tagged `<version>`, `<major>.<minor>` and
-`latest`, and republishes the demo site. `scripts/release.sh` prepares the release commit and tag.
+A release is a tag. Pushing `v<major>.<minor>.<patch>` to GitHub builds the jar at that version, attaches it and its
+checksum to a GitHub release, pushes the image `ghcr.io/linked-archi/rdf2docs` tagged `<version>`, `<major>.<minor>`
+and `latest`, and republishes the demo site. `scripts/release.py` makes the release commit and the tag.
 
 ```bash
-scripts/release.sh <version> --dry-run   # preview the changes and checks
-scripts/release.sh <version> --push      # the commit and the tag; push main, wait for CI, push the tag
+scripts/release.py <version>             # shows what the release would change, and changes nothing
+scripts/release.py <version> --publish   # commits, pushes main, waits for CI, pushes the tag, watches the release
 ```
 
-It dates the changelog's `## Unreleased`, sets the version in `gradle.properties` and names it in the docs and the
-CI templates, and builds and tests at it first. [Build and DevOps](docs/03-devops.md#continuous-integration-and-releases)
-has the details.
-
-The [Python release helper](docs/03-devops.md#python-release-helper) previews changes without network calls and
-can publish, watch, or resume a release through GitHub Actions.
+The script dates the changelog's `## Unreleased`, sets the version in `gradle.properties`, and updates it in the
+examples of the docs and the CI templates. [Build and DevOps](docs/03-devops.md#making-a-release) has the details.
 
 A sample model needs no release: add it to [sample-models](https://github.com/linked-archi/sample-models) and a
 line for it to `playground/samples.txt`, push both, and run the demo by hand (`gh workflow run demo.yml`, or

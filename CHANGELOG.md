@@ -12,9 +12,17 @@
   `generate --help` says that the model file may be compressed.
 - **The notation pack** is refreshed from Linked.Archi Meta: core 0.9.0 with core-vis 0.13, and the languages' current
   ontologies and notations. The sites of the sample models do not change.
+- **A checksum for the jar.** Each release has a file `SHA256SUMS` to check a downloaded jar with
+  ([Checking a download](docs/03-devops.md#checking-a-download)).
+- **The GitHub Actions template** (`ci/github/rdf2docs.yml`) uses the current major versions of GitHub's actions. On a
+  runner of your own, they need version 2.327.1 or later of GitHub's runner. The upload step now sets
+  `include-hidden-files`, because the new version of its action otherwise leaves out files and folders whose names start
+  with a dot, and a page's folder can have such a name.
 - **rdf2docs is built with Gradle 9.9.4, Kotlin 2.4.21 and Shadow 9.6.1.** The versions used before have published
   security advisories. The advisories concern the computer that builds rdf2docs, not the jar. The jar has Kotlin's
-  library 2.4.21. The Gradle wrapper now checks Gradle's download against its checksum.
+  library 2.4.21. The Gradle wrapper now checks Gradle's download against its checksum, and rdf2docs' own workflows name
+  each GitHub action by its commit.
+- `scripts/release.sh` is removed. `scripts/release.py` makes the releases.
 
 ## 0.4.1 — 2026-12-23
 

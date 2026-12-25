@@ -23,7 +23,8 @@ as a conversion from another format.
 
 **Setting it up on GitHub:** copy `github/rdf2docs.yml` into `.github/workflows/`, set the values, and choose
 *GitHub Actions* as the source under *Settings → Pages*. Push; the site is at the address the workflow's *deploy*
-job shows.
+job shows. On a runner of your own, the workflow needs version 2.327.1 or later of GitHub's runner, because its actions
+run on Node 24.
 
 **Setting it up on GitLab:** copy `gitlab/rdf2docs.gitlab-ci.yml` beside `.gitlab-ci.yml`, include it from there
 as the file's header shows, and set the values. Push; the site is at the address under *Deploy → Pages*.

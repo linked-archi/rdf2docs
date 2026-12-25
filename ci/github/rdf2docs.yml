@@ -37,7 +37,7 @@ jobs:
     # pins one release; :latest follows every release.
     container: ghcr.io/linked-archi/rdf2docs:0.4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Generate the documentation
         run: |
@@ -52,9 +52,12 @@ jobs:
       - name: Publish the AI context with the site
         run: cp -r rdf2docs-out/ai-context* rdf2docs-out/html/
 
-      - uses: actions/upload-pages-artifact@v3
+      # A page's folder is named after a part of the resource's IRI, and that name may start with a dot. The action
+      # leaves out files and folders with such a name unless it is told to include them.
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: rdf2docs-out/html
+          include-hidden-files: true
 
   deploy:
     needs: build
@@ -64,4 +67,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

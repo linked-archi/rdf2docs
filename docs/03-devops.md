@@ -104,65 +104,77 @@ Three GitHub Actions workflows, in `.github/workflows/`:
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `ci.yml` | every push to `main`, every pull request | the tests, the jar, and the image built from it, which draws a sample model's views with no network, as root and as the runner's user |
-| `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version, attached to a GitHub release with generated notes; the image pushed to GHCR; then the demo site |
+| `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version and its checksum, attached to a GitHub release with generated notes; the image pushed to GHCR; then the demo site |
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
 
-To release, run `scripts/release.sh` on `main`, with `--dry-run` first to see what it would change:
+The workflows name each action by the commit of one of its releases, with the version in a comment beside it. A tag
+such as `v7` can be moved to other code, but a commit always stands for the same code. To take a newer version of an
+action, change the commit and the comment together. This command prints the commit of a version:
 
 ```bash
-scripts/release.sh <version> --dry-run   # preview the changes and checks
-scripts/release.sh <version>             # the release commit and its tag, here
-scripts/release.sh <version> --push      # ... then push main, wait for its CI run to pass, and push the tag
+gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
 ```
 
-It stops, changing nothing, when the working tree has changes, `main` is behind `origin`, the version is not newer
-than the last release's tag or its tag is taken, or the build fails. Otherwise it:
+The GitHub template in [`ci/`](../ci/README.md) names its actions by their major version instead, so that a repository
+that copies the template gets their fixes without changing it.
 
-1. turns `## Unreleased` in `CHANGELOG.md` into `## <version> — <date>`, or keeps a heading for the version that is
-   there already;
-2. sets `version=<version>` in `gradle.properties`. The release builds the jar at the tag's version whatever this
-   says, but a build from source between releases reads it;
-3. names the version where the README, `ci/`, `docs/00-cli.md` and this page name the last release's: the jar,
-   the image tag a release is pinned by, the examples. At a new minor or major version, the image tag the CI
-   templates run, `:<major>.<minor>`, becomes the new one too. A patch version leaves it: it is the latest of its
-   fixes, so the pipelines that use the templates get the patch at their next run;
-4. builds and tests at the version, `./gradlew -Pversion=<version> clean test shadowJar`, and checks that the jar's
-   manifest has the version `--version` prints. It needs Java 25; `--skip-build` leaves the build to CI;
-5. commits `rdf2docs <version>` and tags it `v<version>`;
-6. with `--push`, pushes `main`, waits for CI to pass on it, and pushes the tag. Without `--push`, it says how to
-   push them, or undo them. Run with `--push` later, it pushes the tag it made.
+### Making a release
 
-To wait for CI it asks GitHub's API, which allows 60 requests an hour without a token; `GH_TOKEN`, if set, raises
-that. The release notes are generated from the commits: `gh release edit v<version> --notes-file <file>` replaces
-them with the changelog's section.
+`scripts/release.py` makes a release. It needs Python 3.9 or later, Git, and the GitHub CLI signed in to an account
+that may push `main` and tags to `origin` on GitHub. Before the release:
 
-### Python release helper
+- write the release notes under `## Unreleased` in `CHANGELOG.md`;
+- update the version and the last release in [Current state](04-current-state.md), which the script does not edit;
+- commit both, with everything else that goes into the release.
 
-`scripts/release.py` needs Python 3.9+, Git and an authenticated GitHub CLI with permission to push `main`
-and tags to `origin` on GitHub. Put the release notes under `## Unreleased` in `CHANGELOG.md`.
+Then run it from a checkout of `main` without uncommitted changes:
 
 ```bash
-scripts/release.py 0.2.0 --dry-run   # preview without changing files or contacting GitHub
-scripts/release.py 0.2.0 --publish   # from a clean main checkout with release notes already committed
+scripts/release.py <version>             # shows what the release would change, and changes nothing
+scripts/release.py <version> --publish   # makes the release
 ```
 
-The version must be a stable `major.minor.patch` greater than the current version and existing release tags.
-The helper updates the version and the JAR and container examples, moves the notes to a dated release heading,
-and opens a fresh `Unreleased` section. It commits those files, pushes `main` and waits for that commit's CI run.
-A successful run permits the tag push. It then waits for the release workflow and demo deployment.
+The version is `major.minor.patch`. It must be greater than the version in `gradle.properties`, and no tag of the
+same or a later version may exist. With `--publish`, the script:
 
-To recover after an interrupted run, inspect `git status` and GitHub Actions, commit any prepared files or
-fixes, and run:
+1. sets the version in `gradle.properties`, and moves the release notes from `## Unreleased` to a new section
+   `## <version> — <date>`;
+2. puts the version in the examples in the README, `ci/`, `docs/00-cli.md` and this page: the jar's name and the
+   image tag that pins one release. The image tag the CI templates run, `:<major>.<minor>`, changes only at a new
+   minor or major version, because it stands for the latest patch release;
+3. commits these files as `Release v<version>` and pushes `main`;
+4. waits for CI to pass on that commit, then tags the commit `v<version>` and pushes the tag;
+5. waits for the release workflow, which also publishes the demo site.
+
+CI and the release workflow run the tests. The script runs none, so run `./gradlew test` first.
+
+GitHub generates the text of the release: the merged pull requests and a link to the changes since the last release.
+To show the changelog's section instead, save it to a file and run `gh release edit v<version> --notes-file <file>`.
+
+If the script stops, it undoes nothing. Look at `git status` and at GitHub Actions, commit any files it prepared and
+any fix, and run:
 
 ```bash
-scripts/release.py 0.2.0 --publish --resume
+scripts/release.py <version> --publish --resume
 ```
 
-Resuming requires the version and dated changelog entry to be committed. It reuses a tag only when it points
-to the current commit and still checks CI. If the release workflow failed after the tag was pushed, rerun its
-failed jobs in GitHub Actions before resuming. Repositories that require pull requests for `main` can merge the
-version changes through their normal review process and run `--publish --resume` from the clean `main` checkout.
-See `scripts/release.sh --help` for the manual release steps.
+Resuming needs the version and the dated changelog section committed on `main`. The script waits for CI again. If the
+tag already exists, the script uses it only when it points to the current commit. If the release workflow failed after
+the tag was pushed, rerun its failed jobs in GitHub Actions before resuming. If `main` takes changes through pull
+requests only, merge the version changes that way, then run `--publish --resume` from a clean checkout of `main`.
+
+### Checking a download
+
+Each release from 0.4.2 on has a file `SHA256SUMS` with the SHA-256 checksum of its jar. To check a jar, download both
+files to one folder and run there:
+
+```bash
+sha256sum --check SHA256SUMS         # Linux
+shasum -a 256 --check SHA256SUMS     # macOS
+```
+
+The command prints the jar's name and `OK`. For an earlier release, compare the jar's checksum with the one that
+GitHub shows beside the file on the release's page.
 
 ### Demo deployment
 
