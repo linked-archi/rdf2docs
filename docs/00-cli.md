@@ -11,9 +11,9 @@ rdf2docs generate [options]
 ## Global help
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar --help
-java -jar build/libs/rdf2docs-0.4.2-all.jar --version
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate --help
+java -jar build/libs/rdf2docs-0.4.3-all.jar --help
+java -jar build/libs/rdf2docs-0.4.3-all.jar --version
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate --help
 ```
 
 In the container image the same command is `rdf2docs`: `docker run --rm ghcr.io/linked-archi/rdf2docs rdf2docs --help`.
@@ -68,7 +68,7 @@ Picocli accepts both flag form and explicit assignment:
 ### Generate both outputs
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
   --input         model.ttl \
   --output-dir    output \
   --base          https://example.org/la/ \
@@ -78,7 +78,7 @@ java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
 ### With custom namespaces
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
   --input         model.ttl \
   --output-dir    output \
   --base          https://example.org/la/ \
@@ -94,7 +94,7 @@ java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
 `acme-shop.ttl` is a [sample model](https://github.com/linked-archi/sample-models/tree/main/archimate4/acme-shop).
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
   --input                acme-shop.ttl \
   --output-dir           output \
   --base                 https://example.org/acme/shop/ \
@@ -106,7 +106,7 @@ java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
 The views drawn by the built-in renderer, in the JVM, where no Chrome or Chromium may run:
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
   --input model.ttl \
   --output-dir output \
   --base https://example.org/la/ \
@@ -120,7 +120,7 @@ taxonomy, notation sets, presentation contexts and icons. The model declares the
 `arch:modelConformsToMetamodel`.
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
   --input      payment-platform.ttl \
   --output-dir output \
   --base       https://example.org/payments \
@@ -133,7 +133,7 @@ The same folder can be given to la-gram's *Upload metamodel or asset files…*. 
 ### AI context only
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
   --input model.ttl \
   --output-dir output \
   --base https://example.org/la/ \
@@ -143,7 +143,7 @@ java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
 ### HTML pages only
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
+java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
   --input model.ttl \
   --output-dir output \
   --base https://example.org/la/ \
