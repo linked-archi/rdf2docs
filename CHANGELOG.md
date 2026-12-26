@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A model in a ZIP archive is refused.** The run stops with exit code 2 before it writes anything, and the message
+  says to unpack the archive. ZIP was never a documented input, but the run did not stop: it wrote a site without
+  diagrams, because la-gram's renderer cannot open a ZIP archive. A run with `--renderer built-in`, which did draw
+  them, now stops as well. Models compressed with gzip or zstd are read as before.
+
 ## 0.4.2 — 2026-12-25
 
 - **No more links to pages that do not exist.** A resource has no page when its IRI cannot be a folder of the site, for

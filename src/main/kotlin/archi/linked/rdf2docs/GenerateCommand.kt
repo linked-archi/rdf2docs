@@ -97,10 +97,23 @@ class GenerateCommand : Callable<Int> {
     @Option(names = ["--ns-vocab"], description = ["Vocabulary namespace for archiUrl and custom predicates."], required = false)
     var nsVocab: String? = null
 
-    /** Runs the generation. Returns the exit code: 0 when the site is written, 2 when a `--metamodels` folder cannot be used. */
+    /**
+     * Runs the generation. Returns the exit code: 0 when the site is written, 2 when the model is a ZIP archive or a
+     * `--metamodels` folder cannot be used.
+     */
     override fun call(): Int {
         val startTime = System.currentTimeMillis()
         require(input.exists() && input.isFile) { "Input file not found: ${input.absolutePath}" }
+        // RDF4J would unpack the archive by itself and load every file in it, but la-gram's renderer cannot open it, so
+        // the site would have no diagrams.
+        if (ModelFile(input).isZip()) {
+            log.error(
+                "--input {}: this is a ZIP archive, which rdf2docs does not read. Unpack it, and give the path of the " +
+                    "unpacked model file.",
+                input.path,
+            )
+            return 2
+        }
         // The folders are read before anything is written, so that a folder rdf2docs cannot use leaves no partial site.
         val folders = try {
             MetamodelFolders.read(metamodelFolders)

@@ -1,13 +1,22 @@
 package archi.linked.rdf2docs
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.slf4j.LoggerFactory
 import picocli.CommandLine
+import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
-/** The help and version options of the `generate` command. */
+/** The help and version options of the `generate` command, and a model that the command refuses. */
 class MainCommandTest {
 
     /** Runs `rdf2docs` with [args] and returns its exit code and what it printed. */
@@ -30,5 +39,32 @@ class MainCommandTest {
         val (exit, out) = run("generate", "--version")
         assertEquals(0, exit, out)
         assertTrue(out.startsWith("rdf2docs "), out)
+    }
+
+    @Test
+    fun `a model in a ZIP archive stops the run with exit code 2 before anything is written`(@TempDir folder: File) {
+        val archive = File(folder, "model.zip")
+        ZipOutputStream(archive.outputStream()).use {
+            it.putNextEntry(ZipEntry("model.ttl"))
+            it.write("<https://example.org/la/a> a <https://example.org/la/B> .\n".toByteArray())
+        }
+        val site = File(folder, "site")
+        val messages = ListAppender<ILoggingEvent>().apply { start() }
+        val log = LoggerFactory.getLogger(GenerateCommand::class.java) as Logger
+        log.addAppender(messages)
+        val (exit, out) = try {
+            run("generate", "-i", archive.path, "-o", site.path, "--base", "https://example.org/la/")
+        } finally {
+            log.detachAppender(messages)
+        }
+        assertEquals(2, exit, out)
+        assertEquals(
+            listOf(
+                "--input ${archive.path}: this is a ZIP archive, which rdf2docs does not read. Unpack it, and give the " +
+                    "path of the unpacked model file.",
+            ),
+            messages.list.map { it.formattedMessage },
+        )
+        assertFalse(site.exists(), "something was written")
     }
 }

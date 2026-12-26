@@ -1,5 +1,6 @@
 package archi.linked.rdf2docs
 
+import org.eclipse.rdf4j.common.io.ZipUtil
 import org.eclipse.rdf4j.rio.RDFFormat
 import org.eclipse.rdf4j.rio.Rio
 import org.eclipse.rdf4j.rio.helpers.RioCompression
@@ -15,6 +16,9 @@ internal class ModelFile(private val file: File) {
      * is TriG. The format is Turtle when the name says nothing about it.
      */
     val format: RDFFormat = Rio.getParserFormatForFileName(file.name).orElse(RDFFormat.TURTLE)
+
+    /** Checks whether the file is a ZIP archive, from its first bytes and not from its name. */
+    fun isZip(): Boolean = Files.newInputStream(file.toPath()).buffered().use { ZipUtil.isZipStream(it) }
 
     /** Opens the model's text. A compressed file is recognised by its first bytes and decompressed as it is read. */
     fun open(): InputStream = RioCompression.decompressIfDetected(Files.newInputStream(file.toPath()))

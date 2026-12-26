@@ -26,7 +26,7 @@ Loads an RDF file into an in-memory repository and generates an AI context Markd
 
 | Option | Description |
 |---|---|
-| `-i, --input <file>` | Input RDF file (Turtle `.ttl` or TriG `.trig`). Format is inferred from the file extension. The file may be compressed with gzip or zstd: `model.trig.gz`, `model.trig.zst`. |
+| `-i, --input <file>` | Input RDF file (Turtle `.ttl` or TriG `.trig`). Format is inferred from the file extension. The file may be compressed with gzip or zstd: `model.trig.gz`, `model.trig.zst`. A ZIP archive is refused: unpack it first. |
 | `-o, --output-dir <dir>` | Output directory. Created if it does not exist. |
 | `--base <iri>` | Base IRI of the graph. Used to scope index queries and resolve relative links in HTML pages. |
 
@@ -154,9 +154,9 @@ java -jar build/libs/rdf2docs-0.4.2-all.jar generate \
 
 - `0`: success.
 - `2`: an option is unknown or missing, an option's value cannot be read as its type (such as `--ai-context=maybe`),
-  or a `--metamodels` folder cannot be used: there is no such folder, the path is a file, one of its documents does
-  not parse, the folder is given twice or is inside another folder given, or two folders hold the same document. The
-  error names the path, and nothing is written.
+  the `--input` file is a ZIP archive, or a `--metamodels` folder cannot be used: there is no such folder, the path is
+  a file, one of its documents does not parse, the folder is given twice or is inside another folder given, or two
+  folders hold the same document. The error names the path, and nothing is written.
 - `1`: any other failure: a missing input file, a value rdf2docs rejects (such as `--renderer foo`), an RDF parse
   error in the input, or la-gram's renderer stopped (Chrome did not start or stopped, or its page said nothing for
   two minutes), with the last lines of Chrome's log.
