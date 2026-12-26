@@ -7,10 +7,10 @@ legacy converter behavior and records what has been implemented, verified, and l
 **Status date:** 2026-11-25; la-gram's renderer, the container image's Chromium and the faster subject scan,
 2026-12-05; a metamodel of your own (`--metamodels`), a descriptor based on another (`arch-vis:basedOn`) and the
 libraries with published security advisories raised, 2026-12-23; links only to pages that exist, the drawings of a
-compressed model and the refreshed notation pack, 2026-12-25  
-**Application version:** `0.4.2`, released on 2026-12-25  
+compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26  
+**Application version:** `0.4.3`, released on 2026-12-26  
 **Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
-released, in `0.4.2`
+released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`
 
 ## Summary
 
@@ -42,9 +42,10 @@ released, in `0.4.2`
   image has;
 - ignores `bin/`, which is generated IDE output rather than source.
 
-The last release is `0.4.2`. It links a name only when there is a page to open, draws the views of a compressed model
-and has the notation pack of core 0.9.0. `0.4.1` raised the libraries with published security advisories to versions
-with the fixes. `0.4.0` brought a metamodel of your own (`--metamodels`) and a descriptor based on another
+The last release is `0.4.3`. It refuses a model in a ZIP archive, and Java prints no warning for a model compressed with
+zstd. `0.4.2` links a name only when there is a page to open, draws the views of a compressed model and has the notation
+pack of core 0.9.0. `0.4.1` raised the libraries with published security advisories to versions with the fixes. `0.4.0`
+brought a metamodel of your own (`--metamodels`) and a descriptor based on another
 (`arch-vis:basedOn`).
 
 ## Build and runtime baseline
@@ -58,7 +59,7 @@ with the fixes. `0.4.0` brought a metamodel of your own (`--metamodels`) and a d
 | RDF4J | 6.0.0, managed through the RDF4J BOM |
 | Libraries RDF4J brings | the BOM's versions, except five raised in `build.gradle.kts` for published security advisories: Jackson 3.3.1, Apache HttpClient 5.6.4, Guava 33.8.0-jre, zstd-jni 1.6.0-3 and brotli4j 1.24.0 |
 | CLI library | Picocli 4.7.7 |
-| Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`), which may be compressed with gzip or zstd (`.trig.gz`, `.trig.zst`) |
+| Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`), which may be compressed with gzip or zstd (`.trig.gz`, `.trig.zst`); a ZIP archive is refused |
 | Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
 | Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.6.0` on `@linked.archi/kernel` `0.1.8`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
 | Building la-gram's renderer again | Node 22 or later (`scripts/la-gram-renderer/build.sh`) |
@@ -364,7 +365,7 @@ Recorded 2026-12-23:
 
 ### Version and release state
 
-The version is `0.4.2`, in `gradle.properties`, released on 2026-12-25. A release is a tag `v<version>`
+The version is `0.4.3`, in `gradle.properties`, released on 2026-12-26. A release is a tag `v<version>`
 pushed to [github.com/linked-archi/rdf2docs](https://github.com/linked-archi/rdf2docs): the release workflow
 builds the jar at the tag's version, attaches it and its checksum to a GitHub release, pushes the image
 `ghcr.io/linked-archi/rdf2docs` and publishes the demo site ([Build and DevOps](03-devops.md)). The demo site and
@@ -505,6 +506,15 @@ The work of 2026-12-25 was verified with:
 5. VIO Group's index, tree, graph, SPARQL and RDF pages and an element's page in Chrome, with no script error;
 6. the sample sites before and after the refresh of the notation pack, with either renderer: the same, blank-node
    labels aside. The pack's Turtle files are the ones that meta.linked.archi serves.
+
+The work of 2026-12-26 was verified with:
+
+1. `ModelFileTest` and `MainCommandTest`, one test more in each: a ZIP archive is recognised by its first bytes,
+   whatever the file is called, and a model in one stops the run with exit code 2 and a message, with nothing written;
+2. the 105 tests there were before: 107 in all, under JDK 25;
+3. the built jar on a sample model. In a ZIP archive, the model is refused with either renderer. As a plain file, and
+   compressed with gzip or zstd, it gives the same site as 0.4.2, and Java prints no warning for zstd;
+4. the sites of the six sample models: the same as 0.4.2's, blank-node labels aside.
 
 ## Sources of truth
 
