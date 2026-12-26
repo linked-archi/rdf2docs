@@ -119,8 +119,14 @@ tasks.shadowJar {
     filesMatching(listOf("META-INF/services/**", "META-INF/*.kotlin_module")) {
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
     }
-    // What `rdf2docs --version` prints.
     manifest {
-        attributes("Implementation-Title" to "rdf2docs", "Implementation-Version" to project.version.toString())
+        attributes(
+            // What `rdf2docs --version` prints.
+            "Implementation-Title" to "rdf2docs",
+            "Implementation-Version" to project.version.toString(),
+            // Lets zstd-jni load its native library, which reads a model compressed with zstd. Without this line, Java
+            // prints a warning, and a later version of Java will refuse to load the library.
+            "Enable-Native-Access" to "ALL-UNNAMED",
+        )
     }
 }

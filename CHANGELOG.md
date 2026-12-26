@@ -6,6 +6,9 @@
   says to unpack the archive. ZIP was never a documented input, but the run did not stop: it wrote a site without
   diagrams, because la-gram's renderer cannot open a ZIP archive. A run with `--renderer built-in`, which did draw
   them, now stops as well. Models compressed with gzip or zstd are read as before.
+- **No Java warning for a model compressed with zstd.** Java 25 printed four lines of warning, because zstd-jni, which
+  reads the file, loads a native library. The jar's manifest now allows this. A later version of Java will refuse to
+  load the library without it.
 
 ## 0.4.2 — 2026-12-25
 
