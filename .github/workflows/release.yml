@@ -1,7 +1,8 @@
 # A release, from a tag such as v0.2.0. scripts/release.py makes the tag and pushes it.
 #
-# Builds the jar at the tag's version, attaches it and its checksum to a GitHub release, pushes the container image to
-# ghcr.io/linked-archi/rdf2docs (tagged 0.2.0, 0.2 and latest) and publishes the demo site.
+# Builds the jar at the tag's version, attaches it and its checksum to a GitHub release with the changelog's section as
+# its text, pushes the container image to ghcr.io/linked-archi/rdf2docs (tagged 0.2.0, 0.2 and latest) and publishes the
+# demo site.
 name: Release
 
 on:
@@ -30,6 +31,12 @@ jobs:
       - name: The version, from the tag
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      # Made before anything is published, so that a version without release notes in the changelog stops here.
+      - name: The release's text, from the changelog
+        run: |
+          python3 scripts/release.py "${{ steps.version.outputs.version }}" --notes > "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md"
 
       - name: Test and build the jar
         run: ./gradlew -Pversion=${{ steps.version.outputs.version }} test shadowJar
@@ -72,7 +79,8 @@ jobs:
         run: |
           (cd build/libs && sha256sum rdf2docs-*-all.jar > SHA256SUMS && cat SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" build/libs/rdf2docs-*-all.jar build/libs/SHA256SUMS \
-            --title "rdf2docs ${{ steps.version.outputs.version }}" --generate-notes --verify-tag
+            --title "rdf2docs ${{ steps.version.outputs.version }}" --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --verify-tag
 
   # Called rather than triggered by the release: a release made with the workflow's token starts no other workflow.
   demo:

@@ -9,6 +9,8 @@
 - **No Java warning for a model compressed with zstd.** Java 25 printed four lines of warning, because zstd-jni, which
   reads the file, loads a native library. The jar's manifest now allows this. A later version of Java will refuse to
   load the library without it.
+- **The text of a release on GitHub** is the version's section of the changelog. `scripts/release.py <version> --notes`
+  prints it.
 
 ## 0.4.2 — 2026-12-25
 

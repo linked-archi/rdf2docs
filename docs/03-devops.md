@@ -104,7 +104,7 @@ Three GitHub Actions workflows, in `.github/workflows/`:
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `ci.yml` | every push to `main`, every pull request | the tests, the jar, and the image built from it, which draws a sample model's views with no network, as root and as the runner's user |
-| `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version and its checksum, attached to a GitHub release with generated notes; the image pushed to GHCR; then the demo site |
+| `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version and its checksum, attached to a GitHub release with the changelog's section as its text; the image pushed to GHCR; then the demo site |
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
 
 The workflows name each action by the commit of one of its releases, with the version in a comment beside it. A tag
@@ -127,7 +127,8 @@ that copies the template gets their fixes without changing it.
 `scripts/release.py` makes a release. It needs Python 3.9 or later, Git, and the GitHub CLI signed in to an account
 that may push `main` and tags to `origin` on GitHub. Before the release:
 
-- write the release notes under `## Unreleased` in `CHANGELOG.md`;
+- write the release notes under `## Unreleased` in `CHANGELOG.md`, which also become the text of the release on
+  GitHub;
 - update the version and the last release in [Current state](04-current-state.md), which the script does not edit;
 - commit both, with everything else that goes into the release.
 
@@ -152,8 +153,16 @@ same or a later version may exist. With `--publish`, the script:
 
 CI and the release workflow run the tests. The script runs none, so run `./gradlew test` first.
 
-GitHub generates the text of the release: the merged pull requests and a link to the changes since the last release.
-To show the changelog's section instead, save it to a file and run `gh release edit v<version> --notes-file <file>`.
+The text of the release on GitHub is the version's section of the changelog, followed by a link to all changes since
+the release before it. The release workflow makes the text with this command, which works for every version that has a
+section:
+
+```bash
+scripts/release.py <version> --notes
+```
+
+To change the text of a release that is already on GitHub, save the new text to a file and run
+`gh release edit v<version> --notes-file <file>`.
 
 If the script stops, it undoes nothing. Look at `git status` and at GitHub Actions, commit any files it prepared and
 any fix, and run:

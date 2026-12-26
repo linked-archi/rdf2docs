@@ -101,6 +101,33 @@ def github_repo(url):
     return match[1]
 
 
+def release_text(version):
+    """Return the text of a version's release on GitHub, made from the version's section of the changelog.
+
+    Fails if the changelog has no section for the version, or if the section is empty.
+    """
+    sections = re.split(r"^## ", (ROOT / "CHANGELOG.md").read_text(), flags=re.M)[1:]
+    versions = [section.split(maxsplit=1)[0] for section in sections]
+    if version not in versions:
+        fail(f"CHANGELOG.md has no section for {version}.")
+    index = versions.index(version)
+    text = sections[index].partition("\n")[2].strip()
+    if not text:
+        fail(f"CHANGELOG.md has no release notes for {version}.")
+    # GitHub shows every line break in the text of a release, so the lines of a paragraph or of a list entry are joined.
+    # Every second part is a code block, which keeps its lines.
+    parts = re.split(r"(^ *```.*?^ *```$)", text, flags=re.M | re.S)
+    parts[::2] = [re.sub(r"(?<=\S)\n *(?=\S)(?!- |#+ )", " ", part) for part in parts[::2]]
+    text = "".join(parts)
+    # A relative link does not work on the release's page, so it gets the file's address at the release's tag.
+    address = "https://github.com/" + github_repo(run("git", "remote", "get-url", "origin"))
+    text = re.sub(r"\]\((?!https?://)", f"]({address}/blob/v{version}/", text)
+    # The section below a version's is the one of the release before it.
+    if index + 1 < len(versions):
+        text += f"\n\n**Full Changelog**: {address}/compare/v{versions[index + 1]}...v{version}"
+    return text
+
+
 def remote_tags():
     tags = {}
     for line in run("git", "ls-remote", "--tags", "origin").splitlines():
@@ -212,6 +239,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--publish", action="store_true", help="commit, push main, wait for CI, push the tag, and watch the release")
     mode.add_argument("--dry-run", action="store_true", help="preview the diff without changes or network calls (default)")
+    mode.add_argument("--notes", action="store_true", help="print the text of the version's release on GitHub, from its section of CHANGELOG.md")
     parser.add_argument("--resume", action="store_true", help="with --publish, resume an already committed release after an interruption")
     args = parser.parse_args()
     try:
@@ -220,6 +248,8 @@ def main():
             fail("--resume requires --publish.")
         if args.publish:
             publish(args.version, args.resume)
+        elif args.notes:
+            print(release_text(args.version))
         else:
             check_tags(args.version, local_tags())
             for path, (before, after) in prepare(args.version).items():

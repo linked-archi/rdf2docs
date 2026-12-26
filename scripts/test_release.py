@@ -226,6 +226,43 @@ class ReleaseTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Add release notes"):
             release.prepare("0.2.0")
 
+    def test_release_text_is_the_versions_section_of_the_changelog(self):
+        (self.root / "CHANGELOG.md").write_text(
+            "# Changelog\n\n## Unreleased\n\n- Not released yet.\n\n"
+            "## 0.2.0 — 2026-12-26\n\n"
+            "- **A feature.** This entry is wrapped\n  over three lines, and the last one starts with\n  `code`.\n"
+            "- A [link to a\n  page](docs/00-cli.md#exit-codes) and [one elsewhere](https://example.org/).\n\n"
+            "### Fixed\n\nA paragraph\nof two lines:\n\n```bash\nfirst command\n  second command\n```\n\n"
+            "## 0.1.0 — 2026-11-25\n\n- First release.\n")
+        self.assertEqual(
+            release.release_text("0.2.0"),
+            "- **A feature.** This entry is wrapped over three lines, and the last one starts with `code`.\n"
+            "- A [link to a page](https://github.com/example/rdf2docs/blob/v0.2.0/docs/00-cli.md#exit-codes) and "
+            "[one elsewhere](https://example.org/).\n\n"
+            "### Fixed\n\nA paragraph of two lines:\n\n```bash\nfirst command\n  second command\n```\n\n"
+            "**Full Changelog**: https://github.com/example/rdf2docs/compare/v0.1.0...v0.2.0")
+        # The first release has no earlier one to compare with.
+        self.assertEqual(release.release_text("0.1.0"), "- First release.")
+
+    def test_release_text_needs_release_notes_for_the_version(self):
+        for changelog, message in (
+            ("# Changelog\n\n## Unreleased\n\n- A new feature.\n", "no section for 0.2.0"),
+            ("# Changelog\n\n## 0.2.0 — 2026-12-26\n\n## 0.1.0\n\n- First release.\n", "no release notes for 0.2.0"),
+        ):
+            (self.root / "CHANGELOG.md").write_text(changelog)
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                release.release_text("0.2.0")
+
+    def test_notes_prints_the_text_of_a_published_release_and_changes_nothing(self):
+        self.publish()
+        self.calls.clear()
+        with patch("sys.argv", ["release.py", "0.2.0", "--notes"]), contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(release.main(), 0)
+        self.assertEqual(output.getvalue(), "- A new feature.\n\n"
+                         "**Full Changelog**: https://github.com/example/rdf2docs/compare/v0.1.0...v0.2.0\n")
+        self.assertEqual(self.calls, [("git", "remote", "get-url", "origin")])
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
     def test_github_origin_urls(self):
         for url in ("git@github.com:linked-archi/rdf2docs.git", "https://github.com/linked-archi/rdf2docs",
                     "ssh://git@github.com/linked-archi/rdf2docs.git"):
