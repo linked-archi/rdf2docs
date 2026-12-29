@@ -99,13 +99,14 @@ hand: `./gradlew clean shadowJar && docker build --tag rdf2docs .`.
 
 ## Continuous integration and releases
 
-Three GitHub Actions workflows, in `.github/workflows/`:
+Four GitHub Actions workflows, in `.github/workflows/`:
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `ci.yml` | every push to `main`, every pull request | the tests, the jar, and the image built from it, which draws a sample model's views with no network, as root and as the runner's user |
 | `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version and its checksum, attached to a GitHub release with the changelog's section as its text; the image pushed to GHCR; then the demo site |
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
+| `dependency-graph.yml` | a push to `main` that changes a build file, and by hand | the list of the Java libraries in the jar, sent to GitHub, so that its security alerts cover them. GitHub does not read Gradle builds by itself |
 
 The workflows name each action by the commit of one of its releases, with the version in a comment beside it. A tag
 such as `v7` can be moved to other code, but a commit always stands for the same code.
@@ -202,6 +203,8 @@ Once per repository:
   `gh workflow run demo.yml` (*Actions → Demo site → Run workflow*).
 - A tag rule `v*` under *Settings → Environments → github-pages → Deployment branches and tags*. Pages deploys
   only from `main` until then, and a release deploys the demo from its tag.
+- *Dependency graph* and *Dependabot alerts* switched on in the repository's security settings. Without the first,
+  GitHub refuses the list of `dependency-graph.yml`. Without the second, it reports nothing about the libraries.
 - After the first release, the `rdf2docs` package's visibility set to *Public* under the organisation's
   *Packages*, so that anyone can pull the image.
 
