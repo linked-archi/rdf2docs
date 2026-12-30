@@ -15,6 +15,7 @@ the ArchiMate or BPMN converters. It expects the following RDF patterns:
 | `?s a arch:Folder ; schema:name ?n ; schema:itemListElement ?li` | The model tree's and the index's folders | recommended |
 | `?li schema:item ?member ; schema:position ?pos` | Ordered folder membership | recommended |
 | `?folder dcterms:isPartOf ?parent` | A folder's place in its parent folder | optional |
+| `?member dcterms:isPartOf ?folder` | Folder membership without an order, as la-gram writes it | optional |
 | `?s a arch:Element` | Enables Relationships tab | for elements |
 | `?s a arch:QualifiedRelationship ; arch:source ?src ; arch:target ?tgt` | Enables Endpoints tab | for relationships |
 | `?node archvis:view ?view ; archvis:archElement ?elem` | Enables Views tab and view content | for views |

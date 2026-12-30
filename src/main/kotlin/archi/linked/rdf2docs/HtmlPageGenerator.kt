@@ -1241,66 +1241,84 @@ ${PageLayout.scripts(back, *(if (hasDiagram)
 </body></html>""".trimIndent()
     }
 
+    /**
+     * Returns the folders at the top of the tree, each with its subfolders and its members.
+     *
+     * What is in a folder can be stated from either end: by the folder, in its ordered list (`schema:itemListElement`),
+     * or by the member or subfolder (`dcterms:isPartOf`). The converters write both, and la-gram writes only the
+     * member's statement. What a folder lists comes first, in the order of the list. The others follow in name order.
+     */
     private fun queryFolderTree(conn: RepositoryConnection, baseIri: String, subjects: Map<String, SubjectInfo>): List<FolderNode> {
-        // 1. Load all folders
-        val folderQuery = """
+        val prefixes = """
             PREFIX arch: <${ns.core}>
             PREFIX schema: <https://schema.org/>
             PREFIX dcterms: <http://purl.org/dc/terms/>
+        """.trimIndent()
+        // 1. The folders, with the folder that each one says it is part of.
+        val folderMap = mutableMapOf<String, FolderNode>()
+        val parentOf = mutableMapOf<String, String>() // child iri -> parent iri
+        conn.prepareTupleQuery("""$prefixes
             SELECT ?folder ?name ?parent WHERE {
                 ?folder a arch:Folder .
                 OPTIONAL { ?folder schema:name ?name }
                 OPTIONAL { ?folder dcterms:isPartOf ?parent . ?parent a arch:Folder }
-            }
-        """.trimIndent()
-        val folderMap = mutableMapOf<String, FolderNode>()
-        val parentOf = mutableMapOf<String, String>() // child iri -> parent iri
-        conn.prepareTupleQuery(folderQuery).evaluate().use { res ->
+            }""").evaluate().use { res ->
             while (res.hasNext()) {
                 val b = res.next()
                 val iri = (b.getValue("folder") as? IRI)?.stringValue() ?: continue
                 val name = (b.getValue("name") as? Literal)?.stringValue() ?: iri.substringAfterLast('/')
                 folderMap.getOrPut(iri) { FolderNode(iri, name) }
-                (b.getValue("parent") as? IRI)?.stringValue()?.let { parentOf[iri] = it }
+                (b.getValue("parent") as? IRI)?.stringValue()?.takeIf { it != iri }?.let { parentOf[iri] = it }
             }
         }
-        // 2. Load ordered members (subfolders + elements/rels/views) via schema:itemListElement
-        val memberQuery = """
-            PREFIX arch: <${ns.core}>
-            PREFIX schema: <https://schema.org/>
-            SELECT ?folder ?item ?pos WHERE {
+        // Folders can be stated to be inside each other. Such a circle is never closed in the tree.
+        fun descends(from: FolderNode, target: FolderNode, seen: MutableSet<String> = mutableSetOf()): Boolean =
+            from.iri == target.iri || (seen.add(from.iri) && from.children.any { descends(it, target, seen) })
+        fun addChild(parent: FolderNode, child: FolderNode) {
+            if (parent.children.none { it.iri == child.iri } && !descends(child, parent)) parent.children.add(child)
+        }
+        // 2. What each folder lists, in the order of the list. An entry without a position comes last.
+        val memberIris = HashMap<String, LinkedHashSet<String>>()
+        conn.prepareTupleQuery("""$prefixes
+            SELECT ?folder ?item WHERE {
                 ?folder a arch:Folder ;
                     schema:itemListElement ?li .
-                ?li schema:item ?item ; schema:position ?pos .
-            } ORDER BY ?folder ?pos
-        """.trimIndent()
-        conn.prepareTupleQuery(memberQuery).evaluate().use { res ->
+                ?li schema:item ?item .
+                OPTIONAL { ?li schema:position ?pos }
+            } ORDER BY ?folder (!BOUND(?pos)) ?pos""").evaluate().use { res ->
+            while (res.hasNext()) {
+                val b = res.next()
+                val folder = folderMap[(b.getValue("folder") as? IRI)?.stringValue()] ?: continue
+                val itemIri = (b.getValue("item") as? IRI)?.stringValue() ?: continue
+                val childFolder = folderMap[itemIri]
+                if (childFolder != null) {
+                    addChild(folder, childFolder)
+                    if (itemIri != folder.iri) parentOf.putIfAbsent(itemIri, folder.iri)
+                } else memberIris.getOrPut(folder.iri) { linkedSetOf() }.add(itemIri)
+            }
+        }
+        // 3. The members that say themselves which folder they are part of.
+        val partOf = HashMap<String, MutableList<SubjectInfo>>()
+        conn.prepareTupleQuery("""$prefixes
+            SELECT ?folder ?item WHERE { ?folder a arch:Folder . ?item dcterms:isPartOf ?folder }""").evaluate().use { res ->
             while (res.hasNext()) {
                 val b = res.next()
                 val folderIri = (b.getValue("folder") as? IRI)?.stringValue() ?: continue
-                val itemIri = (b.getValue("item") as? IRI)?.stringValue() ?: continue
-                val folder = folderMap[folderIri] ?: continue
-                val childFolder = folderMap[itemIri]
-                if (childFolder != null) {
-                    if (!folder.children.any { it.iri == itemIri }) folder.children.add(childFolder)
-                } else {
-                    subjects[itemIri]?.let { if (!folder.members.any { m -> m.iri == itemIri }) folder.members.add(it) }
-                }
+                val item = subjects[(b.getValue("item") as? IRI)?.stringValue()] ?: continue
+                partOf.getOrPut(folderIri) { mutableListOf() }.add(item)
             }
         }
-        // 2b. A folder placed in its parent by dcterms:isPartOf alone is a child of it as well. The converters'
-        //     standard Elements, Relationships and Views folders are placed that way, and were otherwise neither
-        //     a root nor anyone's child, so their members all ended up under "Unorganised". Added in name order,
-        //     after the children the parent lists, and never where it would close a cycle.
-        fun descends(from: FolderNode, target: FolderNode, seen: MutableSet<String> = mutableSetOf()): Boolean =
-            from.iri == target.iri || (seen.add(from.iri) && from.children.any { descends(it, target, seen) })
+        partOf.forEach { (folderIri, items) ->
+            memberIris.getOrPut(folderIri) { linkedSetOf() }.addAll(items.sortedBy { (it.label ?: it.iri).lowercase() }.map { it.iri })
+        }
+        memberIris.forEach { (folderIri, iris) -> folderMap[folderIri]?.members?.addAll(iris.mapNotNull { subjects[it] }) }
+        // 4. The subfolders that say themselves which folder they are part of, such as the converters' standard folders
+        //    Elements, Relationships and Views.
         parentOf.entries.groupBy({ it.value }, { it.key }).forEach { (parentIri, childIris) ->
             val parent = folderMap[parentIri] ?: return@forEach
-            childIris.mapNotNull { folderMap[it] }.sortedBy { it.name }.forEach { child ->
-                if (parent.children.none { it.iri == child.iri } && !descends(child, parent)) parent.children.add(child)
-            }
+            childIris.mapNotNull { folderMap[it] }.sortedBy { it.name }.forEach { addChild(parent, it) }
         }
-        // 3. Return only root folders (no parent)
+        // 5. The folders in no other folder.
         return folderMap.values.filter { !parentOf.containsKey(it.iri) }.sortedBy { it.name }
     }
 
