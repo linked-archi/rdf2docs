@@ -281,7 +281,7 @@ site. A run asks whether each picture and glyph is served, leaving out one that 
 reads the decoration symbols there to draw the lines' ends. la-gram's renderer reads the symbols from the kernel's own
 copy of the metamodels, which the jar carries.
 Without a network, a run links the pictures unchecked, the built-in renderer draws the ends from their built-in
-geometry, and the pages show no icons until they are online.
+geometry, and the pages show the published pictures and glyphs only once they are online.
 
 ## The libraries the pages carry
 

@@ -290,19 +290,22 @@ Recorded 2026-11-25:
 - **Presentation contexts.** ArchiMate's contexts all use its standard notation set, so a view draws alike in each
   unless the model gives an audience names, pictures, label expressions or looks of its own; the page then has one
   drawing for every context.
-- **Icons** are what meta.linked.archi publishes for a type: its picture, else its glyph alone, else none. A
-  picture is the whole figure, so at 32 × 16 it reads as a bar in the type's colours with a small glyph. ArchiMate
-  4's types have pictures; BPMN's tasks and gateways a glyph only; BPMN's events neither, and have no icon. Basic
-  publishes pictures of its relationship types, which are shown; ArchiMate's and BPMN's publish none, so each is its
-  line drawn from its notation, with its end decorations — BPMN's flows, which have no notation, plain lines.
+- **Icons** are what meta.linked.archi publishes for a type: its picture, else its glyph alone. A type with neither is
+  its shape in its colours, drawn from its notation as la-gram's palette draws it. A picture is the whole figure, so
+  at 32 × 16 it reads as a bar in the type's colours with a small glyph. ArchiMate 4's types have pictures, BPMN's
+  tasks and gateways a glyph only. BPMN's events have neither, so a start event is a green circle and an end event a
+  red one. Types that no notation describes, such as BPMN's `Definitions`, have no icon. Basic publishes pictures of
+  its relationship types, which are shown; ArchiMate's and BPMN's publish none, so each is its line drawn from its
+  notation, with its end decorations — BPMN's flows, which have no notation, plain lines.
 - **A picture meta.linked.archi does not serve is passed over.** ArchiMate 3.x's ontologies named pictures under
   `https://meta.linked.archi/archimate/v3/img/`, which it answers 404 for; the eleven of the relationship types were
   reached, since 3.2's notation gives a relationship no picture. linked-archi-meta was corrected on 2026-11-25 —
   the element types' pictures are those under `archimate3/icons/` its notation gives, the relationship types have
   none — and the pack refreshed: a 3.2 relationship is drawn as its line, as ArchiMate 4's is. The check
   stays, for any other; it costs a run about 2.5 s (one `HEAD` request a picture or glyph).
-- **Offline**, the pages show no icons, and a run links the pictures unchecked and draws the lines' end decorations
-  from their built-in geometry rather than their published symbols.
+- **Offline**, the pages show only the icons that are drawn from the notation, not the published pictures and glyphs. A
+  run links the pictures unchecked and draws the lines' end decorations from their built-in geometry rather than their
+  published symbols.
 - **Cytoscape's PNG export** cannot include pictures from another site, which a browser keeps out of a canvas:
   with meta.linked.archi's pictures on its nodes, *Export PNG* says so rather than saving.
 
@@ -446,7 +449,7 @@ The notation, graph, SPARQL and RDF work of 2026-11-25 was verified with:
    under 0.2 s) and RDF.
 
 The model tree, the header's menus, the icons from meta.linked.archi and the diagram's zoom and pan (also
-2026-11-25) were verified with `NotationTest` (a type's icon: its published picture, else its glyph, else none; a
+2026-11-25) were verified with `NotationTest` (a type's icon: its published picture, else its glyph; a
 relationship's line, drawn character for character as la-gram draws it; the tree's data; every page with the tree's panel and the menus; no icon copied into the site), the
 playground sites link-checked again, and Chrome driving a view's diagram: five wheel steps zoom to 246%, a drag
 pans it and opens nothing, the page's view is selected in the tree and the concepts it draws are marked.

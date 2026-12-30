@@ -272,11 +272,13 @@ context that draws it differently a second drawing, shown when the context is ch
 
 **Type looks.** `TypeLooks` gives each type its icon: what meta.linked.archi publishes for it, as published. That is
 the type's picture (`arch:prefVisNotation`), its whole figure, drawn 32 × 16; else its glyph (`arch-vis:iconSymbol`)
-alone, 16 × 16; else no icon, an empty place so that names line up. A relationship type without a picture is its
-whole line, drawn from its notation (`Shapes.relationshipIconDataUri`, a port of la-gram's `relationshipIconDataUri`):
-a 24 × 24 SVG, a short diagonal from the source at the lower left, in its line style and colour, with both ends'
-decorations at three quarters of their size — a `data:` URI, so that its markers' ids are its own. A type with no
-notation is a plain line. A view has the tree's mark for one: ▦, ☰ for a catalogue, ▤ for a matrix.
+alone, 16 × 16; else its shape in its fill and line colours, drawn from its notation (`Shapes.elementIconDataUri`, a
+port of la-gram's `elementIconDataUri`), also 16 × 16. A type that no notation describes has no icon, but an empty
+place so that names line up. A relationship type without a picture is its whole line, drawn from its notation
+(`Shapes.relationshipIconDataUri`, a port of la-gram's `relationshipIconDataUri`): a 24 × 24 SVG, a short diagonal
+from the source at the lower left, in its line style and colour, with both ends' decorations at three quarters of
+their size — a `data:` URI, so that its markers' ids are its own. A relationship type with no notation is a plain line.
+A view has the tree's mark for one: ▦, ☰ for a catalogue, ▤ for a matrix.
 An IRI meta.linked.archi answers 404 or 410 for is passed over for the next choice, in the icons and in the
 diagrams' badges alike: `Published.serves` asks once a run (a `HEAD` request), and when meta.linked.archi cannot be
 reached the IRIs are linked unchecked. It also gives the graph each type's glyph, picture, shape and colours, and each

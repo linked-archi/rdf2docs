@@ -451,6 +451,29 @@ object Shapes {
         return "data:image/svg+xml;charset=utf-8," + encodeUriComponent(svg)
     }
 
+    /** Width and height of the figure on an element type's icon, in the units of the icon's 24 × 24 viewBox. */
+    private const val ICON_FIGURE_WIDTH = 22.0
+    private const val ICON_FIGURE_HEIGHT = 15.0
+
+    /**
+     * Returns an element type's icon drawn from its notation, for a type whose notation publishes neither a picture nor
+     * a glyph: its shape in its fill and line colours, as a diagram draws it. A notation's own shape is drawn from its
+     * templates, with its inner lines. Colours that [style] does not state are the defaults, black on white.
+     *
+     * The icon is a `data:` URI of a standalone SVG, for an `<img>`. It is a port of la-gram's `elementIconDataUri`
+     * (`notation-shapes.ts`).
+     */
+    fun elementIconDataUri(style: VisualStyle): String {
+        val geometry = shapeGeometry(style.shapeType, style.customShape, ICON_FIGURE_WIDTH, ICON_FIGURE_HEIGHT)
+        val attrs = geometry.attrs.joinToString("") { (name, value) -> " $name=\"${xml(value)}\"" }
+        val svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\">" +
+            "<g transform=\"translate(1 ${fmt((24 - ICON_FIGURE_HEIGHT) / 2)})\" stroke=\"${xml(style.lineColor ?: Defaults.LINE)}\" stroke-width=\"1.2\">" +
+            "<${geometry.tag}$attrs fill=\"${xml(style.fillColor ?: Defaults.FILL)}\"/>" +
+            (geometry.details?.let { "<path d=\"${xml(it)}\" fill=\"none\"/>" } ?: "") +
+            "</g></svg>"
+        return "data:image/svg+xml;charset=utf-8," + encodeUriComponent(svg)
+    }
+
     /** JavaScript's `encodeURIComponent`: UTF-8, every byte but `A–Z a–z 0–9 - _ . ! ~ * ' ( )` percent-encoded. */
     fun encodeUriComponent(s: String): String {
         val sb = StringBuilder(s.length * 2)
