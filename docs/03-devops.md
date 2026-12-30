@@ -43,6 +43,7 @@ into `playground/out/<name>/`:
 playground/run-sample.sh                     # every sample
 playground/run-sample.sh archisurance        # ArchiMate 3.1, BPMN, PlantUML, LeanIX and Backstage in one graph
 playground/run-sample.sh vio                 # ArchiMate 3.2, C4, BPMN, LeanIX, Backstage and decisions in one graph
+playground/run-sample.sh santa-workshop      # ArchiMate 4 with a metamodel of the model's own, and annotation layers
 playground/run-sample.sh acme-shop           # ArchiMate 4, drawn in la-gram
 playground/run-sample.sh payment-platform    # ArchiMate 3.2, from the ArchiMate Exchange Format
 playground/run-sample.sh order-domain        # BPMN, two processes collected as one model's views
@@ -50,9 +51,10 @@ playground/run-sample.sh uml-shop            # UML, three PlantUML diagrams shar
 SAMPLE_MODELS=../sample-models playground/run-sample.sh   # from a local checkout
 ```
 
-`playground/samples.txt` lists the samples: each one's name, file, base IRI, and what the demo's index says of it.
-A sample added there is documented by the script and listed by the demo. The script downloads a model into
-`playground/models/` the first time (`SAMPLE_MODELS_REF` picks a branch or tag other than `main`). When the
+`playground/samples.txt` lists the samples: each one's name, file, base IRI, what the demo's index says of it, and the
+folder of its own metamodel when it has one, which the script gives to rdf2docs with `--metamodels`.
+A sample added there is documented by the script and listed by the demo. The script downloads a model and its metamodel
+into `playground/models/` the first time (`SAMPLE_MODELS_REF` picks a branch or tag other than `main`). When the
 default `java` is older than 25, it runs the Java 25 that macOS's `java_home` finds, and stops with an error when
 there is none.
 
@@ -244,7 +246,8 @@ scripts/la-gram-renderer/build.sh linked.archi-la-gram-canvas-0.7.1.tgz   # a pa
 
 The kernel is the version `scripts/la-gram-renderer/package.json` pins, the one la-gram-canvas names as its peer;
 change it there and in its lock (`npm install --package-lock-only`). A packed la-gram-canvas comes from la-gram's
-repository: `npm run build:canvas`, then `npm pack ./dist/canvas`.
+repository: `npm run build:canvas`, then `npm pack ./dist/canvas`. The page in the repository is built from such a
+package until la-gram-canvas 0.7.0 is on npm. Before a release of rdf2docs, it is built from the published package.
 
 `LaGramRendererTest`, `AnnotationLayersTest` and `CustomMetamodelTest` draw views in the Chrome or Chromium they find.
 `LaGramRendererTest` also draws one as a container would, without Chrome's sandbox. `AnnotationLayersTest` opens the

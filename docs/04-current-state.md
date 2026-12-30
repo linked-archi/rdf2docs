@@ -64,7 +64,7 @@ brought a metamodel of your own (`--metamodels`) and a descriptor based on anoth
 | CLI library | Picocli 4.7.7 |
 | Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`), which may be compressed with gzip or zstd (`.trig.gz`, `.trig.zst`); a ZIP archive is refused |
 | Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
-| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.7.0` on `@linked.archi/kernel` `0.1.17`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
+| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.7.0-alpha`, a build of la-gram's `main` from before the release of 0.7.0, on `@linked.archi/kernel` `0.1.17`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
 | Building la-gram's renderer again | Node 22 or later (`scripts/la-gram-renderer/build.sh`) |
 
 Build with:
@@ -328,7 +328,9 @@ Recorded 2026-12-05:
 - **Chrome or Chromium is needed** for la-gram's drawings. Without one, the default draws with the built-in
   renderer, and says so.
 - **The renderer is a build of la-gram's packages**, kept in the jar: a new la-gram-canvas or kernel reaches the
-  drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)).
+  drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)). Since 2026-12-30 it is built from
+  a package of la-gram's `main`, because la-gram-canvas 0.7.0 is not on npm yet. It has to be built again from the
+  published package before the next release of rdf2docs.
 
 Recorded 2026-12-30:
 
@@ -539,17 +541,24 @@ The work of 2026-12-30 on annotation layers and la-gram's canvas 0.7.0 was verif
    keeps the layers that are shown: 13 tests;
 2. one test more in `LaGramRendererTest`, for an element drawn as its icon. `CustomMetamodelTest` now also checks that a
    type based on one of ArchiMate's has the colour and the icon of that type in every presentation;
-3. the 107 tests there were before: 121 in all, under JDK 25;
-4. random models with up to four layers in a view, and six models that were each made for one case: 4,112 combinations
+3. `RecordedRoutesTest`, for the lines of the built-in renderer: a route recorded from outline to outline, an end inside
+   a shape, at a rounded corner and on another line, and bends alone: 6 tests;
+4. the 107 tests there were before: 127 in all, under JDK 25;
+5. random models with up to four layers in a view, and six models that were each made for one case: 4,112 combinations
    of layers and presentations, in which a page shows the same as la-gram's own drawing, and 2,055 in which it shows the
    same as the built-in renderer's own. Models with a note or a line in another layer than the one it belongs to, which
    core-vis does not allow, show all parts, but an annotation can lie above another one that la-gram draws on top;
-5. a view's page in Chrome 159, Firefox 155 and WebKit 26.6: the tick boxes, another view, reloading, going back,
+6. a view's page in Chrome 159, Firefox 155 and WebKit 26.6: the tick boxes, another view, reloading, going back,
    another presentation, *Download SVG*, links to hidden annotations, full screen, the site opened from disk, and the
    page without JavaScript;
-6. the sites of the six sample models, made with 0.4.3 and with this version: 58 of the 79 drawings differ, as the
+7. the sites of the six sample models, made with 0.4.3 and with this version: 58 of the 79 drawings differ, as the
    [changelog](../CHANGELOG.md) describes. The other pages and data files are the same, blank-node labels aside, and no
-   link is broken.
+   link is broken;
+8. Santa's Workshop, the seventh sample model, given with its metamodel's folder. Its five views in the six
+   presentations show the same as la-gram's own drawing in all 144 combinations of layers. Its views were used in
+   Chrome, Firefox and WebKit, and none of the 7,781 links between its pages is broken;
+9. the lines of the sample models, drawn by the built-in renderer and by la-gram's: 620 of the 627 lines run through the
+   same points to within one unit, and the other 7 to within three. Before the change, 69 did.
 
 ## Sources of truth
 

@@ -134,8 +134,9 @@ rdf2docs generate -i model.ttl -o output --base https://example.org/ --html-page
 ```
 
 `playground/run-sample.sh` documents the [sample models](https://github.com/linked-archi/sample-models) into
-`playground/out/`, downloading them on first use: ArchiMate 4 and 3.2, BPMN and UML models, and two case studies,
-ArchiSurance and VIO Group, that join several languages in one graph.
+`playground/out/`, downloading them on first use: ArchiMate 4 and 3.2, BPMN and UML models, Santa's Workshop, which
+has a metamodel of its own and annotation layers, and two case studies, ArchiSurance and VIO Group, that join several
+languages in one graph.
 
 ## Build from source
 

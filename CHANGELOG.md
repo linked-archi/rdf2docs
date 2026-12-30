@@ -27,6 +27,9 @@
 - **Arrowheads in the built-in renderer point along their lines.** la-gram records where a line starts and ends as well
   as its bends. The built-in renderer took these two points for bends and drew each end twice, at the same place, so the
   arrowhead had no direction and always pointed to the right. It now draws a recorded route as la-gram does.
+- **Santa's Workshop**, one more sample model, in the playground and on the demo site: ArchiMate 4 with a metamodel of its
+  own, five views and three annotation layers. A line of `playground/samples.txt` can name the folder of a model's own
+  metamodel. `playground/run-sample.sh` downloads the folder and gives it to rdf2docs with `--metamodels`.
 - **`@linked.archi/diagram-viewport`**: `showDrawing` takes the area that a drawing covers as a second argument, for a
   drawing of which a part is shown or hidden.
 
