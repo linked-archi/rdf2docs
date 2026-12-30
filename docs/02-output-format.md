@@ -223,9 +223,11 @@ Drawn by la-gram's renderer, as la-gram draws the view, or by the built-in rende
   small view and linked to it. A node of no kind, a bare `arch-vis:Node` — as earlier ArchiMate conversions wrote
   an exchange file's groups and notes — is a group to the built-in renderer; la-gram's renderer draws none, and the
   page lists it under *Shapes not drawn*.
-- **A line** in its notation's line style, with its end decorations drawn from core-vis's published symbols; from each
-  end's centre through its bend points, docked where it meets the outline drawn; above every shape. Its name, when it
-  has one, shows with *Names on lines*; la-gram's renderer draws a name where the view shows it, and the toolbar offers
+- **A line** in its notation's line style, with its end decorations drawn from core-vis's published symbols; above
+  every shape. It runs through the points that the view records for it. A first or last point on the outline of the
+  shape there is the end of the line, and one inside the shape is what the line aims at. Any other point is a bend. An
+  end that is not recorded aims at the middle of its shape. The line is drawn up to the outline. Its name, when it has
+  one, shows with *Names on lines*; la-gram's renderer draws a name where the view shows it, and the toolbar offers
   *Names on lines* when a drawing has one.
 - **What is above what** (la-gram's renderer): a nested shape inside its container, above it; shapes in one place
   by their drawing order (`arch-vis:zOrder`), the same by IRI, the later above (meta's DD-45).

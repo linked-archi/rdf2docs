@@ -19,7 +19,7 @@ the ArchiMate or BPMN converters. It expects the following RDF patterns:
 | `?s a arch:QualifiedRelationship ; arch:source ?src ; arch:target ?tgt` | Enables Endpoints tab | for relationships |
 | `?node archvis:view ?view ; archvis:archElement ?elem` | Enables Views tab and view content | for views |
 | `?node archvis:bounds-x ?x ; archvis:bounds-y ?y ; archvis:bounds-w ?w ; archvis:bounds-h ?h` | SVG diagram rendering | for views |
-| `?link archvis:points ( ?p … ) . ?p archvis:point-x ?x ; archvis:point-y ?y` | A link's bend points, in list order | optional |
+| `?link archvis:points ( ?p … ) . ?p archvis:point-x ?x ; archvis:point-y ?y` | The points of a link's route, in list order: its bends and, where recorded, its ends | optional |
 | `?shape archvis:inOverlay ?layer . ?layer a archvis:Overlay ; skos:prefLabel ?name` | A note, a shape or a line in an annotation layer, which a view's page shows and hides | optional |
 | `?st archvis:styleFor ?shape ; archvis:inOverlay ?layer` | A highlight: a look that an annotation layer lays over a shape or a line | optional |
 | `?s schema:additionalProperty ?pair . ?pair schema:name ?k ; schema:value ?v` | Properties tab; the pair an IRI or a blank node | optional |

@@ -55,6 +55,11 @@ class DiagramRenderer(
     private val labels: ModelLabels,
     private val types: TypeChooser,
 ) {
+    private companion object {
+        /** How far from an outline, in units of the view, a recorded point may lie and still count as on it, as in la-gram. */
+        const val NEAR = 3.0
+    }
+
     private data class Point(val x: Double, val y: Double, val fragment: String? = null)
 
     private data class Node(
@@ -220,7 +225,7 @@ class DiagramRenderer(
             parts.add(Part(svg, false, needs, listOf(Point(n.bounds.x, n.bounds.y), Point(n.bounds.x + n.bounds.width, n.bounds.y + n.bounds.height))))
         }
 
-        // Lines: from the reference of each end (a node's centre, a line's middle), through the bend points, docked.
+        // Lines: each along the points its view records, with its ends on the outlines of what it connects.
         val routes = HashMap<String, List<Point>>()
         var pending = view.links.filter { (it.source in byIri || view.links.any { l -> l.iri == it.source }) && (it.target in byIri || view.links.any { l -> l.iri == it.target }) }
         var progress = true
@@ -228,14 +233,10 @@ class DiagramRenderer(
             progress = false
             val next = mutableListOf<Link>()
             for (l in pending) {
-                fun ref(end: String): Point? = byIri[end]?.let { Point(it.bounds.x + it.bounds.width / 2, it.bounds.y + it.bounds.height / 2) }
-                    ?: routes[end]?.let { midpoint(it) }
-                val a = ref(l.source); val b = ref(l.target)
-                if (a == null || b == null) { next.add(l); continue }
-                val path = listOf(a) + l.points + listOf(b)
-                val start = outlines[l.source]?.let { dock(it, path, true) } ?: a
-                val end = outlines[l.target]?.let { dock(it, path, false) } ?: b
-                val waypoints = listOf(start) + l.points + listOf(end)
+                fun end(iri: String): LineEnd? = byIri[iri]?.let { LineEnd.Shape(it.bounds, outlines[iri].orEmpty()) } ?: routes[iri]?.let { LineEnd.Line(it) }
+                val source = end(l.source); val target = end(l.target)
+                if (source == null || target == null) { next.add(l); continue }
+                val waypoints = drawnRoute(l.points, source, target)
                 routes[l.iri] = waypoints
                 drawn.add(l.iri)
                 // A line is shown only together with what it ends on.
@@ -559,7 +560,7 @@ class DiagramRenderer(
         body.append("<polyline class=\"la-connection${if (connector) " la-connector" else ""}\" points=\"$pts\" fill=\"none\" stroke=\"${xml(lineColor)}\"" +
             " stroke-width=\"${fmt(look.lineWidth ?: Defaults.STROKE_WIDTH)}\" stroke-linejoin=\"round\"" + (dash?.let { " stroke-dasharray=\"$it\"" } ?: "") +
             " data-line-style=\"${lineStyle ?: "SolidLine"}\"$markers/>")
-        val points = waypoints.drop(1).dropLast(1).joinToString("") { p ->
+        val points = waypoints.joinToString("") { p ->
             if (p.fragment == null) "" else "<circle class=\"point\"${idAttr(p.fragment, withIds)} cx=\"${fmt(p.x)}\" cy=\"${fmt(p.y)}\" r=\"4\" fill=\"none\"/>"
         }
         body.append(points)
@@ -617,6 +618,96 @@ class DiagramRenderer(
         val reach = if (length == 0.0) width / 2 else (Math.abs(b.x - a.x) * width + Math.abs(b.y - a.y) * height) / (2 * length)
         val total = route.zipWithNext().sumOf { (p, q) -> hypot(q.x - p.x, q.y - p.y) }
         return pointAlong(route, min(total / 2, reach + 8))
+    }
+
+    /** What a line starts or ends on: a shape, or another line. */
+    private sealed interface LineEnd {
+        class Shape(val bounds: Box, val outline: List<Pair<Double, Double>>) : LineEnd
+        class Line(val route: List<Point>) : LineEnd
+    }
+
+    /**
+     * Returns the points that a line is drawn through, first to last, from the [recorded] points of its link in the view.
+     * The rule is that of la-gram's canvas (`drawnRoute`):
+     *
+     * - A first or last point on the outline of the shape there, or on the line there, is the end of the line. la-gram
+     *   records routes in this way.
+     * - A first or last point on the edge of the shape's bounds but off its outline, for example at a rounded corner, is
+     *   moved along its segment to the outline.
+     * - A first or last point inside the shape is what the line aims at. The line ends where it meets the outline.
+     * - Every other point is a bend. The line runs from the middle of its source or to the middle of its target, and
+     *   ends where it meets the outline.
+     *
+     * An end taken for a bend would be drawn twice, at the same place, and its arrowhead would have no direction.
+     */
+    private fun drawnRoute(recorded: List<Point>, source: LineEnd, target: LineEnd): List<Point> {
+        val points = recorded.toMutableList()
+        if (points.size >= 2) {
+            ontoOutline(points[0], points[1], source)?.let { points[0] = it }
+            ontoOutline(points.last(), points[points.size - 2], target)?.let { points[points.size - 1] = it }
+        }
+        val fromSource = points.size >= 2 && isAtEnd(points.first(), source)
+        val toTarget = points.size >= 2 && isAtEnd(points.last(), target)
+        if (fromSource && toTarget) return points
+        val startsThere = fromSource || (points.isNotEmpty() && isInside(points.first(), source))
+        // One point inside both shapes is where the line starts.
+        val stopsThere = toTarget || (points.isNotEmpty() && isInside(points.last(), target) && !(points.size == 1 && startsThere))
+        val start = if (startsThere) points.first() else middleOf(source)
+        val end = if (stopsThere) points.last() else middleOf(target)
+        val bends = points.subList(if (startsThere) 1 else 0, if (stopsThere) points.size - 1 else points.size)
+        val path = listOf(start) + bends + end
+        // A recorded point keeps its fragment when its end is moved to the outline, so that a link to it still leads there.
+        fun docked(at: LineEnd, point: Point, cropStart: Boolean): Point =
+            (at as? LineEnd.Shape)?.let { dock(it.outline, path, cropStart) }?.copy(fragment = point.fragment) ?: point
+        return listOf(docked(source, start, true)) + bends + docked(target, end, false)
+    }
+
+    private fun middleOf(end: LineEnd): Point = when (end) {
+        is LineEnd.Shape -> end.bounds.let { Point(it.x + it.width / 2, it.y + it.height / 2) }
+        is LineEnd.Line -> midpoint(end.route)
+    }
+
+    /** Whether [point] lies on the outline of a shape, or on a line, to within [NEAR]. */
+    private fun isAtEnd(point: Point, end: LineEnd): Boolean {
+        val route = when (end) {
+            is LineEnd.Shape -> (end.outline + end.outline.take(1)).map { (x, y) -> Point(x, y) }
+            is LineEnd.Line -> end.route
+        }
+        return route.zipWithNext().any { (a, b) -> distance(point, a, b) <= NEAR }
+    }
+
+    /** Whether [point] lies inside the bounds of a shape, not on their edge. A line has no inside. */
+    private fun isInside(point: Point, end: LineEnd): Boolean = end is LineEnd.Shape &&
+        point.x > end.bounds.x && point.x < end.bounds.x + end.bounds.width && point.y > end.bounds.y && point.y < end.bounds.y + end.bounds.height
+
+    /** Whether [point] lies on one of the four sides of [bounds], to within [NEAR]. */
+    private fun isOnEdge(point: Point, bounds: Box): Boolean {
+        fun near(a: Double, b: Double) = Math.abs(a - b) <= NEAR
+        val right = bounds.x + bounds.width; val bottom = bounds.y + bounds.height
+        val besideX = point.x in bounds.x - NEAR..right + NEAR; val besideY = point.y in bounds.y - NEAR..bottom + NEAR
+        return ((near(point.x, bounds.x) || near(point.x, right)) && besideY) || ((near(point.y, bounds.y) || near(point.y, bottom)) && besideX)
+    }
+
+    /**
+     * Returns where the segment from [from] through [point] meets the outline when it is carried on into the shape, for a
+     * [point] on the edge of the shape's bounds but off its outline. Returns null for any other point, and when the
+     * segment misses the outline.
+     */
+    private fun ontoOutline(point: Point, from: Point, end: LineEnd): Point? {
+        if (end !is LineEnd.Shape || !isOnEdge(point, end.bounds) || isAtEnd(point, end)) return null
+        val length = hypot(point.x - from.x, point.y - from.y)
+        if (length == 0.0) return null
+        val reach = hypot(end.bounds.width, end.bounds.height) / length
+        val beyond = Point(point.x + (point.x - from.x) * reach, point.y + (point.y - from.y) * reach)
+        return dock(end.outline, listOf(point, beyond), false)?.copy(fragment = point.fragment)
+    }
+
+    /** The distance from [point] to the segment from [a] to [b]. */
+    private fun distance(point: Point, a: Point, b: Point): Double {
+        val dx = b.x - a.x; val dy = b.y - a.y
+        val square = dx * dx + dy * dy
+        val f = if (square == 0.0) 0.0 else (((point.x - a.x) * dx + (point.y - a.y) * dy) / square).coerceIn(0.0, 1.0)
+        return hypot(point.x - (a.x + f * dx), point.y - (a.y + f * dy))
     }
 
     /**

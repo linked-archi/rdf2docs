@@ -14,7 +14,7 @@
   opens with all its layers shown. `diagram.svg` is the view as its page opens. A layer that is hidden is still in the
   site, with its text: to keep it out, take it out of the model before the site is made.
 - **The views look as la-gram draws them now.** The renderer is built on la-gram-canvas 0.7.0 with kernel 0.1.17. In the
-  sites of the sample models, 58 of the 79 drawings change a little:
+  sites of the six sample models of 0.4.3, 58 of the 79 drawings change a little:
   - A line ends at the border of the shapes it joins. If its first or last bend point was inside one of them, the line
     ran on to that point, and its arrowhead could point the wrong way.
   - The icon in a shape's corner is 14 units wide instead of 20, so more of a name fits on a line. In an octagon, such
@@ -24,6 +24,9 @@
 - **A type based on another one** (`arch-vis:basedOn`) has that type's colours, shape and icon with la-gram's renderer
   as well. Up to 0.4.3, only the built-in renderer drew them, and la-gram's drew a white box. A metamodel given with
   `--metamodels` can extend a published language such as ArchiMate in this way.
+- **Arrowheads in the built-in renderer point along their lines.** la-gram records where a line starts and ends as well
+  as its bends. The built-in renderer took these two points for bends and drew each end twice, at the same place, so the
+  arrowhead had no direction and always pointed to the right. It now draws a recorded route as la-gram does.
 - **`@linked.archi/diagram-viewport`**: `showDrawing` takes the area that a drawing covers as a second argument, for a
   drawing of which a part is shown or hidden.
 
