@@ -32,6 +32,11 @@
   graph's filter, such a type had an empty place instead of an icon, for example BPMN's events and most types of a
   metamodel given with `--metamodels`. Its icon is now its shape in its own colours, as in la-gram's palette. It is part
   of the page, so it is shown offline as well. A type that no notation describes still has no icon.
+- **The index page shows what is in the folders of a model saved by la-gram.** Each folder said 0, and everything was
+  under *Unorganised*, because the page read only the lists that the converters write. It now also reads the elements
+  that say which folder they are part of, as the model tree does. The graph's filter by folder follows the same rule. A
+  folder that only its parent lists is no longer shown a second time at the top, and two folders that list each other no
+  longer stop the run.
 - **Santa's Workshop**, one more sample model, in the playground and on the demo site: ArchiMate 4 with a metamodel of its
   own, five views and three annotation layers. A line of `playground/samples.txt` can name the folder of a model's own
   metamodel. `playground/run-sample.sh` downloads the folder and gives it to rdf2docs with `--metamodels`.

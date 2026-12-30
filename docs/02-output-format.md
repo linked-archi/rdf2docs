@@ -122,8 +122,9 @@ page. A BPMN process that is its collaboration diagram's view is a view, and has
 
 Two ways to list the same resources, *By folder* and *By type*; the one last chosen is kept per reader.
 
-- **By folder**: resources listed in folders appear under their folder, following the `arch:Folder` tree; a
-  folder is in its parent's when the parent lists it or when it states `dcterms:isPartOf` the parent. The rest
+- **By folder**: the resources that are in a folder appear under it, following the `arch:Folder` tree. A resource or a
+  subfolder is in a folder when the folder lists it, or when it states `dcterms:isPartOf` the folder, as in a model
+  saved by la-gram. What the folder lists comes first, in the order of its list, and the others follow by name. The rest
   are listed by kind: *Models*, *Documentation*, *Unorganised* (views, elements and relationships in no folder)
   and *Provenance*. A folder chosen in the header's *Folders* menu or in the model tree (`index.html#sec-…`) is
   shown alone, until *Show all folders*.
