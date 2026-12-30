@@ -9,6 +9,7 @@ import archi.linked.rdf2docs.notation.NotationPack
 import archi.linked.rdf2docs.notation.Shapes
 import archi.linked.rdf2docs.notation.ShapeTemplateError
 import archi.linked.rdf2docs.notation.Triples
+import archi.linked.rdf2docs.notation.VisualStyle
 import archi.linked.rdf2docs.notation.xml
 import org.eclipse.rdf4j.model.impl.LinkedHashModel
 import org.eclipse.rdf4j.rio.RDFFormat
@@ -217,7 +218,38 @@ class NotationTest {
     }
 
     @Test
-    fun `a type's icon is what meta linked archi publishes for it - its picture, else its glyph, else none`() {
+    fun `an element type's figure is drawn as la-gram draws it, character for character`() {
+        // The expected strings are la-gram's elementIconDataUri for the same styles.
+        fun drawn(style: VisualStyle) =
+            URLDecoder.decode(Shapes.elementIconDataUri(style).removePrefix("data:image/svg+xml;charset=utf-8,"), Charsets.UTF_8)
+        fun svg(line: String, body: String) = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\">" +
+            "<g transform=\"translate(1 4.5)\" stroke=\"$line\" stroke-width=\"1.2\">$body</g></svg>"
+        val figures = mapOf(
+            "Rectangle" to "<rect x=\"0\" y=\"0\" width=\"22\" height=\"15\"",
+            "RoundedRectangle" to "<rect x=\"0\" y=\"0\" width=\"22\" height=\"15\" rx=\"7.5\" ry=\"7.5\"",
+            "Ellipse" to "<ellipse cx=\"11\" cy=\"7.5\" rx=\"11\" ry=\"7.5\"",
+            "Circle" to "<circle cx=\"11\" cy=\"7.5\" r=\"7.5\"",
+            "Octagon" to "<polygon points=\"3.75,0 18.25,0 22,3.75 22,11.25 18.25,15 3.75,15 0,11.25 0,3.75\"",
+            "Hexagon" to "<polygon points=\"5.5,0 16.5,0 22,7.5 16.5,15 5.5,15 0,7.5\"",
+            "Diamond" to "<polygon points=\"11,0 22,7.5 11,15 0,7.5\"",
+            "Parallelogram" to "<polygon points=\"4.4,0 22,0 17.6,15 0,15\"",
+        )
+        for ((shape, figure) in figures) {
+            assertEquals(svg("#333333", "$figure fill=\"#FFFFB5\"/>"), drawn(VisualStyle(shapeType = shape, fillColor = "#FFFFB5", lineColor = "#333333")), shape)
+        }
+        // A notation's own shape comes from its templates, with its inner lines, or is its fallback when they cannot be read.
+        val tab = CustomShape("urn:tab", fallback = "Ellipse", outline = "M0,0 L{w},0 L{w},{h} L0,{h} Z", details = "M0,4 L{w},4")
+        assertEquals(svg("#000000", "<path d=\"M0,0L22,0L22,15L0,15Z\" fill=\"#FFF\"/><path d=\"M0,4L22,4\" fill=\"none\"/>"),
+            drawn(VisualStyle(customShape = tab, fillColor = "#FFF")))
+        assertEquals(svg("#000000", "${figures["Ellipse"]} fill=\"#FFFFFF\"/>"), drawn(VisualStyle(customShape = tab.copy(outline = "M0,0 L{nope},0 Z"))))
+        // A colour cannot end the attribute it is written in.
+        assertEquals(svg("#000000", "${figures["Rectangle"]} fill=\"&quot;/&gt;&lt;script/&gt;\"/>"), drawn(VisualStyle(fillColor = "\"/><script/>")))
+        assertEquals("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cg%20transform%3D%22translate(1%204.5)%22%20stroke%3D%22%23000000%22%20stroke-width%3D%221.2%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2222%22%20height%3D%2215%22%20fill%3D%22%23FFFFFF%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
+            Shapes.elementIconDataUri(VisualStyle()))
+    }
+
+    @Test
+    fun `a type's icon is its published picture, else its glyph, else its shape drawn from its notation, else none`() {
         val pack = pack("archimate4")
         val looks = TypeLooks(pack, pack.styles(null))
         // The picture the notation publishes of the type: its whole figure.
@@ -232,11 +264,15 @@ class NotationTest {
         // A line with no decoration is a plain line.
         assertTrue("marker" !in URLDecoder.decode(looks.look(am4 + "Association", true).iconHtml.substringAfter(","), Charsets.UTF_8))
         assertTrue(looks.look("https://meta.linked.archi/core#Diagram", false).iconHtml.contains("▦"))
-        // BPMN publishes glyphs and no pictures: a task its glyph alone, an event nothing.
+        // BPMN publishes glyphs and no pictures. A task is its glyph alone, and an event, which has no glyph, its circle.
         val bpmn = pack("bpmn")
         val bpmnLooks = TypeLooks(bpmn, bpmn.styles(null))
         assertTrue(bpmnLooks.look("https://meta.linked.archi/bpmn/onto#UserTask", false).iconHtml.contains("class=\"ti bare\""))
-        assertTrue(bpmnLooks.look("https://meta.linked.archi/bpmn/onto#StartEvent", false).iconHtml.startsWith("<span class=\"ti none\""))
+        val start = bpmnLooks.look("https://meta.linked.archi/bpmn/onto#StartEvent", false)
+        assertTrue(start.iconHtml.startsWith("<span class=\"ti bare figure\" title=\"${xml(start.label)}\"><img src=\"data:image/svg+xml;charset=utf-8,"), start.iconHtml)
+        assertTrue("<circle " in URLDecoder.decode(start.iconHtml, Charsets.UTF_8), start.iconHtml)
+        // A type that no notation describes has an empty place.
+        assertTrue(bpmnLooks.look("https://meta.linked.archi/bpmn/onto#Definitions", false).iconHtml.startsWith("<span class=\"ti none\""))
         assertFalse(actor.iconHtml.contains("style="), "no colour or shape of rdf2docs's own")
     }
 

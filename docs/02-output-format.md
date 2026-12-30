@@ -331,9 +331,11 @@ as one TriG document. `model.trig` is the whole graph.
 The data are scripts rather than JSON files, and Oxigraph a classic script, so that the pages work opened from disk
 as well as served. Except the images of a `--metamodels` folder, the notation's icons, glyphs, pictures and
 decoration symbols are not in the site: the pages show them at their IRIs, where meta.linked.archi publishes them, so
-a page shows them when it is online. A type's icon is its picture, else its glyph, else none; one meta.linked.archi
-does not serve is not shown. A relationship type without a picture is its whole line, drawn from its notation: its
-line style and colour, with both ends' decorations.
+a page shows them when it is online. A type's icon is its picture, else its glyph, else its shape in its colours, drawn
+from its notation. A picture or glyph that meta.linked.archi does not serve is passed over. A type that no notation
+describes has no icon. A relationship type without a picture is its whole line, drawn from its notation: its line style
+and colour, with both ends' decorations. An icon drawn from the notation is part of the page, so it is shown offline as
+well.
 
 ### Shapes and parts
 

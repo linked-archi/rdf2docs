@@ -9,6 +9,7 @@ import archi.linked.rdf2docs.notation.Published
 import archi.linked.rdf2docs.notation.Shapes
 import archi.linked.rdf2docs.notation.Triples
 import archi.linked.rdf2docs.notation.TypeGroup
+import archi.linked.rdf2docs.notation.VisualStyle
 import archi.linked.rdf2docs.notation.localName
 import archi.linked.rdf2docs.notation.xml
 import archi.linked.rdf2docs.notation.MetamodelFolders
@@ -210,9 +211,10 @@ data class TypeLook(
 /**
  * Each type's look for the lists, the tree and the graph, from the default presentation context's notation. Its icon
  * is the type's picture (`arch:prefVisNotation`, its whole figure); else its glyph (`arch-vis:iconSymbol`) alone; else
- * none. Each is shown where [icons] says: at its own address for the published notation, or from the site's copy for
- * a metamodel given with `--metamodels`. A relationship without a picture is its whole line, drawn from its notation
- * ([Shapes.relationshipIconDataUri]). A view has the tree's mark for one, ▦.
+ * its shape in its colours, drawn from its notation ([Shapes.elementIconDataUri]). A type without a notation has no
+ * icon. A picture or glyph is shown where [icons] says: at its own address for the published notation, or from the
+ * site's copy for a metamodel given with `--metamodels`. A relationship without a picture is its whole line, drawn from
+ * its notation ([Shapes.relationshipIconDataUri]). A view has the tree's mark for one, ▦.
  */
 class TypeLooks(
     private val pack: NotationPack,
@@ -246,7 +248,7 @@ class TypeLooks(
             val rs = styles.relationshipStyleFor(typeIri)
             val line = rs?.lineColor ?: Defaults.LINE
             // Its picture, else the whole line drawn from its notation — its style, colour and both ends' decorations.
-            val icon = if (picture != null) icon(picture, null, title) else {
+            val icon = if (picture != null) icon(picture, null, null, title) else {
                 val drawn = Shapes.relationshipIconDataUri(line, rs?.lineStyle, rs?.sourceDecor, rs?.targetDecor)
                 "<span class=\"ti bare line\" title=\"$title\"><img src=\"${xml(drawn)}\" alt=\"\"></span>"
             }
@@ -264,14 +266,18 @@ class TypeLooks(
         val fill = style?.fillColor ?: Defaults.FILL
         val line = style?.lineColor ?: Defaults.LINE
         val shape = style?.customShape?.fallback ?: style?.shapeType ?: Defaults.SHAPE_TYPE
-        return TypeLook(typeIri, label, false, icon(picture, glyph, title), glyph, picture, fill, line, shape, mode,
+        return TypeLook(typeIri, label, false, icon(picture, glyph, style, title), glyph, picture, fill, line, shape, mode,
             style?.defaultWidth ?: Defaults.WIDTH, style?.defaultHeight ?: Defaults.HEIGHT, null, null, null, pack.groupOf(typeIri), language(typeIri))
     }
 
-    /** The icon: the picture, else the glyph alone, else an empty place, so that names line up. */
-    private fun icon(picture: String?, glyph: String?, title: String): String = when {
+    /**
+     * Returns the HTML of a type's icon: the picture, else the glyph alone, else the shape that [style] describes. A
+     * type with none of them gets an empty place of the same width, so that the names in a list line up.
+     */
+    private fun icon(picture: String?, glyph: String?, style: VisualStyle?, title: String): String = when {
         picture != null -> "<span class=\"ti pic\" title=\"$title\"><img src=\"${xml(picture)}\" alt=\"\"></span>"
         glyph != null -> "<span class=\"ti bare\" title=\"$title\"><img src=\"${xml(glyph)}\" alt=\"\"></span>"
+        style != null -> "<span class=\"ti bare figure\" title=\"$title\"><img src=\"${xml(Shapes.elementIconDataUri(style))}\" alt=\"\"></span>"
         else -> "<span class=\"ti none\" title=\"$title\"></span>"
     }
 

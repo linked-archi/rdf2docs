@@ -28,6 +28,10 @@
 - **Arrowheads in the built-in renderer point along their lines.** la-gram records where a line starts and ends as well
   as its bends. The built-in renderer took these two points for bends and drew each end twice, at the same place, so the
   arrowhead had no direction and always pointed to the right. It now draws a recorded route as la-gram does.
+- **A type without a published icon is shown as its shape.** In lists, headings, the legend, the model tree and the
+  graph's filter, such a type had an empty place instead of an icon, for example BPMN's events and most types of a
+  metamodel given with `--metamodels`. Its icon is now its shape in its own colours, as in la-gram's palette. It is part
+  of the page, so it is shown offline as well. A type that no notation describes still has no icon.
 - **Santa's Workshop**, one more sample model, in the playground and on the demo site: ArchiMate 4 with a metamodel of its
   own, five views and three annotation layers. A line of `playground/samples.txt` can name the folder of a model's own
   metamodel. `playground/run-sample.sh` downloads the folder and gives it to rdf2docs with `--metamodels`.
