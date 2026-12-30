@@ -18,6 +18,7 @@
     owl:imports                   <https://meta.linked.archi/core#>,
                                   <https://meta.linked.archi/core-shapes#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate3/shapes#" ;
     vann:preferredNamespacePrefix "amsh" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;

@@ -14,7 +14,7 @@
   dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en>;
   dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
   dcterms:issued "2024-06-01"^^xsd:date;
-  dcterms:modified "2026-12-04"^^xsd:date;
+  dcterms:modified "2026-12-26"^^xsd:date;
   dcterms:publisher <https://linked.archi>;
   foaf:homepage <https://meta.linked.archi/>;
   dcat:themeTaxonomy <https://meta.linked.archi/catalog#themes>;
@@ -97,12 +97,14 @@
     <https://meta.linked.archi/examples/archimate3.2-questions/>, <https://meta.linked.archi/examples/archimate4-questions/>,
     <https://meta.linked.archi/examples/archimate4-viewpoint/>, <https://meta.linked.archi/examples/atlas-bank/>,
     <https://meta.linked.archi/examples/cloudplatform/deliverable-templates>, <https://meta.linked.archi/examples/cloudplatform/metamodel>,
-    <https://meta.linked.archi/examples/cloudplatform/model/>, <https://meta.linked.archi/examples/cloudplatform/onto>,
-    <https://meta.linked.archi/examples/cloudplatform/reference-data>, <https://meta.linked.archi/examples/cloudplatform/shapes>,
-    <https://meta.linked.archi/examples/cloudplatform/tax>, <https://meta.linked.archi/examples/cloudplatform/viewpoints>,
-    <https://meta.linked.archi/examples/diagram-nesting/>, <https://meta.linked.archi/examples/diagram/>,
-    <https://meta.linked.archi/examples/labels/>, <https://meta.linked.archi/examples/leanix-docs-example/>,
-    <https://meta.linked.archi/examples/meridian/>, <https://meta.linked.archi/examples/nordfreight/>,
+    <https://meta.linked.archi/examples/cloudplatform/model/>, <https://meta.linked.archi/examples/cloudplatform/notation>,
+    <https://meta.linked.archi/examples/cloudplatform/notation-board>, <https://meta.linked.archi/examples/cloudplatform/onto>,
+    <https://meta.linked.archi/examples/cloudplatform/presentation-contexts>, <https://meta.linked.archi/examples/cloudplatform/reference-data>,
+    <https://meta.linked.archi/examples/cloudplatform/shapes>, <https://meta.linked.archi/examples/cloudplatform/tax>,
+    <https://meta.linked.archi/examples/cloudplatform/viewpoints>, <https://meta.linked.archi/examples/diagram-nesting/>,
+    <https://meta.linked.archi/examples/diagram/>, <https://meta.linked.archi/examples/labels/>,
+    <https://meta.linked.archi/examples/leanix-docs-example/>, <https://meta.linked.archi/examples/meridian/>,
+    <https://meta.linked.archi/examples/nordfreight/>, <https://meta.linked.archi/examples/overlay/>,
     <https://meta.linked.archi/examples/payflow/>, <https://meta.linked.archi/examples/styles-invalid/>,
     <https://meta.linked.archi/examples/styles/>, <https://meta.linked.archi/examples/uml/>,
     <https://meta.linked.archi/financial-architecture/metamodel>, <https://meta.linked.archi/financial-architecture/onto>,
@@ -398,7 +400,7 @@ This is not an official IASA document."""@en;
   owl:versionInfo "0.1.0";
   dcterms:modified "2026-05-02"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
-  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -751,7 +753,7 @@ vocabularies under standards/."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/arch-processes#";
   vann:preferredNamespacePrefix "ap";
   owl:versionInfo "0.4.0";
-  dcterms:modified "2026-11-17"^^xsd:date;
+  dcterms:modified "2026-12-14"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1078,7 +1080,7 @@ official Open Group document."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate3/onto#";
   vann:preferredNamespacePrefix "am";
   owl:versionInfo "3.2";
-  dcterms:modified "2026-11-25"^^xsd:date;
+  dcterms:modified "2026-12-17"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1112,7 +1114,7 @@ official Open Group document."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate3/onto/3.0#";
   vann:preferredNamespacePrefix "am30";
   owl:versionInfo "3.0";
-  dcterms:modified "2026-11-25"^^xsd:date;
+  dcterms:modified "2026-12-15"^^xsd:date;
   dcterms:license <http://creativecommons.org/licenses/by-sa/3.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
@@ -1143,7 +1145,7 @@ official Open Group document."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate3/onto/3.1#";
   vann:preferredNamespacePrefix "amate";
   owl:versionInfo "3.1";
-  dcterms:modified "2026-11-25"^^xsd:date;
+  dcterms:modified "2026-12-11"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1217,7 +1219,7 @@ Or load manually alongside other shapes:
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate3/principle-shapes#";
   vann:preferredNamespacePrefix "ampsh";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-12-02"^^xsd:date;
+  dcterms:modified "2026-12-25"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1390,7 +1392,7 @@ relationship instances and unqualified direct triples. Pure SHACL core — no SP
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate3/tax#";
   vann:preferredNamespacePrefix "amtax";
   owl:versionInfo "3.2";
-  dcterms:modified "2026-11-29"^^xsd:date;
+  dcterms:modified "2026-12-10"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1582,7 +1584,7 @@ Generated from Appendix B (inline style)."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/derivation#";
   vann:preferredNamespacePrefix "am4deriv";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-11-19"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1609,7 +1611,7 @@ from the specification's relationship tables (Appendix B), and is not repeated h
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/element-shapes#";
   vann:preferredNamespacePrefix "am4elsh";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-11-27"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1636,7 +1638,7 @@ the ArchiMate 4.0 modeling language definition."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/metamodel#";
   vann:preferredNamespacePrefix "am4mm";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-12-03"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1665,7 +1667,7 @@ rendering from structured metadata."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/notation#";
   vann:preferredNamespacePrefix "archimate4not";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-11-07"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1697,7 +1699,7 @@ document."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/onto#";
   vann:preferredNamespacePrefix "am4";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-11-27"^^xsd:date;
+  dcterms:modified "2026-12-17"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1753,7 +1755,7 @@ domain-based structure."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/principle-shapes#";
   vann:preferredNamespacePrefix "am4psh";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-12-02"^^xsd:date;
+  dcterms:modified "2026-12-25"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1777,7 +1779,7 @@ concern the ArchiMate 4.0 viewpoints frame is not met. Each is executable SPARQL
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/questions#";
   vann:preferredNamespacePrefix "am4q";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-10-27"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1874,7 +1876,7 @@ This is not an official Open Group document."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/relationship-tables#";
   vann:preferredNamespacePrefix "am4rt";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-10-15"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1899,7 +1901,7 @@ unqualified direct triples. Pure SHACL core."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/shapes#";
   vann:preferredNamespacePrefix "am4sh";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-10-11"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1921,7 +1923,7 @@ unqualified direct triples. Pure SHACL core."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/tax#";
   vann:preferredNamespacePrefix "am4tax";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-11-29"^^xsd:date;
+  dcterms:modified "2026-12-10"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1965,7 +1967,7 @@ the data."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/viewpoint-shapes#";
   vann:preferredNamespacePrefix "am4vpsh";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-11-06"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -2006,7 +2008,7 @@ organizations may define their own."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/viewpoints#";
   vann:preferredNamespacePrefix "am4vp";
   owl:versionInfo "4.0";
-  dcterms:modified "2026-10-11"^^xsd:date;
+  dcterms:modified "2026-12-09"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -2388,7 +2390,7 @@ relationship patterns."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/basic#";
   vann:preferredNamespacePrefix "basic";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-10-05"^^xsd:date;
+  dcterms:modified "2026-12-17"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -3577,8 +3579,8 @@ Trademarked names (UML, BPMN, ArchiMate, TOGAF, etc.) referenced herein are prop
   dcterms:conformsTo owl:Ontology;
   vann:preferredNamespaceUri "https://meta.linked.archi/core#";
   vann:preferredNamespacePrefix "arch";
-  owl:versionInfo "0.8.0";
-  dcterms:modified "2026-12-04"^^xsd:date;
+  owl:versionInfo "0.9.0";
+  dcterms:modified "2026-12-17"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -3668,7 +3670,7 @@ is. Each is executable SPARQL bound to the concerns it informs (see arch:ModelQu
   vann:preferredNamespaceUri "https://meta.linked.archi/core-questions#";
   vann:preferredNamespacePrefix "archq";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-11-22"^^xsd:date;
+  dcterms:modified "2026-12-14"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -3748,9 +3750,9 @@ at the type level (default notation for model concepts via NotationSet)."""@en;
   dcterms:conformsTo owl:Ontology;
   vann:preferredNamespaceUri "https://meta.linked.archi/core-vis#";
   vann:preferredNamespacePrefix "arch-vis";
-  owl:versionInfo "0.11";
-  dcterms:modified "2026-12-04"^^xsd:date;
-  dcterms:license <http://creativecommons.org/licenses/by-sa/3.0/>;
+  owl:versionInfo "0.13";
+  dcterms:modified "2026-12-19"^^xsd:date;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -3779,7 +3781,8 @@ at the type level (default notation for model concepts via NotationSet)."""@en;
   dcterms:description """SHACL shapes for the Linked.Archi diagram and visual notation
 layer (core-vis). Constrains the diagram interchange classes — ArchNode, LabelNode,
 ViewReferenceNode, ContainerNode, Link, Point, PointList — the type-level notation classes NotationSet,
-VisualNotation and Style, and the shared styles of a StyleSet and a concept's own look.
+VisualNotation and Style, what a notation is based on, the shared styles of a StyleSet and a concept's own look,
+and what is in an Overlay.
 
 Until 0.1.0 the diagram layer had no shapes at all: a validate run loaded the notation's
 own shapes and the core shapes, none of which target a core-vis class, so nothing checked
@@ -3791,8 +3794,8 @@ must belong to exactly one view); the remainder is cardinality and datatype hygi
   dcterms:conformsTo <http://www.w3.org/ns/shacl#>;
   vann:preferredNamespaceUri "https://meta.linked.archi/core-vis-shapes#";
   vann:preferredNamespacePrefix "archvissh";
-  owl:versionInfo "0.7.0";
-  dcterms:modified "2026-12-04"^^xsd:date;
+  owl:versionInfo "0.9.0";
+  dcterms:modified "2026-12-19"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -3833,7 +3836,7 @@ Editorial, not normative: The Open Group publishes no machine-readable mapping."
   vann:preferredNamespaceUri "https://meta.linked.archi/crossmappings/archimate3-archimate4#";
   vann:preferredNamespacePrefix "archimate3-archimate4";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-12-03"^^xsd:date;
+  dcterms:modified "2026-12-10"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -4823,7 +4826,7 @@ journey maps, service blueprints, enterprise overviews, and identity documents."
   vann:preferredNamespaceUri "https://meta.linked.archi/edgy/deliverable-templates#";
   vann:preferredNamespacePrefix "edgydt";
   owl:versionInfo "23";
-  dcterms:modified "2026-04-17"^^xsd:date;
+  dcterms:modified "2026-12-16"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by-sa/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -5126,7 +5129,8 @@ their intersections, and cross-cutting enterprise-wide perspectives."""@en;
   dcterms:conformsTo arch:Model;
   vann:preferredNamespaceUri "https://meta.linked.archi/examples/atlas-bank/";
   vann:preferredNamespacePrefix "atlasbank";
-  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcterms:modified "2026-12-26"^^xsd:date;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -5163,6 +5167,7 @@ their intersections, and cross-cutting enterprise-wide perspectives."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/examples/cloudplatform/metamodel#";
   vann:preferredNamespacePrefix "cpmm";
   owl:versionInfo "0.1.0";
+  dcterms:modified "2026-12-10"^^xsd:date;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
@@ -5187,7 +5192,7 @@ their intersections, and cross-cutting enterprise-wide perspectives."""@en;
   dcterms:conformsTo arch:Model;
   vann:preferredNamespaceUri "https://meta.linked.archi/examples/cloudplatform/model/";
   vann:preferredNamespacePrefix "cloudplatform";
-  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -5196,6 +5201,59 @@ their intersections, and cross-cutting enterprise-wide perspectives."""@en;
   dcat:distribution [ a dcat:Distribution;
       dcat:accessURL <https://meta.linked.archi/examples/cloudplatform/model/example-model.ttl>;
       dcat:downloadURL <https://meta.linked.archi/examples/cloudplatform/model/example-model.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
+<https://meta.linked.archi/examples/cloudplatform/notation> a dcat:Dataset;
+  dcterms:title "Cloud Platform Notation"@en;
+  dcterms:description """The default visual notation set of the Cloud Platform example metamodel, which its
+manifest names with arch:notationSet. Each Cloud Platform element type specializes an ArchiMate 4.0
+one, so its descriptor is based on its parent type's descriptor in the ArchiMate 4.0 standard notation
+(arch-vis:basedOn) and says only what differs: its type above its name, and for the API gateway a
+glyph of its own. The three relationship types specialize none of ArchiMate's, and their descriptors
+say all of their look."""@en;
+  dcterms:conformsTo <https://meta.linked.archi/core-vis#NotationSet>;
+  vann:preferredNamespaceUri "https://meta.linked.archi/examples/cloudplatform/notation#";
+  vann:preferredNamespacePrefix "cpnot";
+  owl:versionInfo "0.1.0";
+  dcterms:modified "2026-12-10"^^xsd:date;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
+  dcterms:creator [ a foaf:Person;
+      foaf:name "Kalin Maldzhanski"
+    ];
+  dcat:theme <https://meta.linked.archi/catalog#examples>;
+  dcat:keyword "Cloud Platform (ArchiMate 4.0 extension)"@en;
+  dcat:landingPage <https://meta.linked.archi/examples/cloudplatform/notation/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/examples/cloudplatform/notation/cloudplatform-notation.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/examples/cloudplatform/notation/cloudplatform-notation.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
+<https://meta.linked.archi/examples/cloudplatform/notation-board> a dcat:Dataset;
+  dcterms:title "Cloud Platform Notation (board)"@en;
+  dcterms:description """Alternative visual notation set of the Cloud Platform example metamodel, for the
+board. The manifest does not name it: the Board context in
+https://meta.linked.archi/examples/cloudplatform/presentation-contexts# selects it with
+arch:usesNotationSet. It has one descriptor, of an ArchiMate 4.0 type: an application component in
+grey. The Cloud Platform kinds of application component are grey for the board too, because their
+descriptors in the default set, https://meta.linked.archi/examples/cloudplatform/notation#, are based
+on the application component's."""@en;
+  dcterms:conformsTo <https://meta.linked.archi/core-vis#NotationSet>;
+  vann:preferredNamespaceUri "https://meta.linked.archi/examples/cloudplatform/notation-board#";
+  vann:preferredNamespacePrefix "cpnotboard";
+  owl:versionInfo "0.1.0";
+  dcterms:modified "2026-12-10"^^xsd:date;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
+  dcterms:creator [ a foaf:Person;
+      foaf:name "Kalin Maldzhanski"
+    ];
+  dcat:theme <https://meta.linked.archi/catalog#examples>;
+  dcat:keyword "Cloud Platform (ArchiMate 4.0 extension)"@en;
+  dcat:landingPage <https://meta.linked.archi/examples/cloudplatform/notation-board/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/examples/cloudplatform/notation-board/cloudplatform-notation-board.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/examples/cloudplatform/notation-board/cloudplatform-notation-board.ttl>;
       dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
     ] .
 
@@ -5232,6 +5290,29 @@ modeling language on top of the Linked.Archi foundation."""@en;
     ], [ a dcat:Distribution;
       dcat:accessURL <https://meta.linked.archi/examples/cloudplatform/onto/ontology.ttl>;
       dcat:downloadURL <https://meta.linked.archi/examples/cloudplatform/onto/ontology.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
+<https://meta.linked.archi/examples/cloudplatform/presentation-contexts> a dcat:Dataset;
+  dcterms:title "Cloud Platform Presentation Contexts"@en;
+  dcterms:description """The audiences Cloud Platform views are drawn for. Each context picks a notation
+set with arch:usesNotationSet: the Engineering context the default set, which the manifest names with
+arch:notationSet, and the Board context the board's set, which is reached through this scheme alone."""@en;
+  dcterms:conformsTo skos:ConceptScheme;
+  vann:preferredNamespaceUri "https://meta.linked.archi/examples/cloudplatform/presentation-contexts#";
+  vann:preferredNamespacePrefix "cppc";
+  owl:versionInfo "0.1.0";
+  dcterms:modified "2026-12-10"^^xsd:date;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
+  dcterms:creator [ a foaf:Person;
+      foaf:name "Kalin Maldzhanski"
+    ];
+  dcat:theme <https://meta.linked.archi/catalog#examples>;
+  dcat:keyword "Cloud Platform (ArchiMate 4.0 extension)"@en;
+  dcat:landingPage <https://meta.linked.archi/examples/cloudplatform/presentation-contexts/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/examples/cloudplatform/presentation-contexts/cloudplatform-presentation-contexts.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/examples/cloudplatform/presentation-contexts/cloudplatform-presentation-contexts.ttl>;
       dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
     ] .
 
@@ -5369,7 +5450,7 @@ repository's doing."""@en;
   vann:preferredNamespacePrefix "lxdoc";
   owl:versionInfo "0.2.0";
   dcterms:modified "2026-11-16"^^xsd:date;
-  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -5387,7 +5468,7 @@ repository's doing."""@en;
   dcterms:conformsTo arch:Model;
   vann:preferredNamespaceUri "https://meta.linked.archi/examples/meridian/";
   vann:preferredNamespacePrefix "meridian";
-  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -5406,7 +5487,7 @@ repository's doing."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/examples/nordfreight/";
   vann:preferredNamespacePrefix "nordfreight";
   dcterms:modified "2026-10-11"^^xsd:date;
-  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -5418,13 +5499,25 @@ repository's doing."""@en;
       dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
     ] .
 
+<https://meta.linked.archi/examples/overlay/> a dcat:Dataset;
+  dcterms:title "Core-vis Overlay Example"@en;
+  dcterms:conformsTo arch:Model;
+  vann:preferredNamespaceUri "https://meta.linked.archi/examples/overlay/";
+  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcat:landingPage <https://meta.linked.archi/examples/overlay/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/examples/overlay/overlay-example.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/examples/overlay/overlay-example.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
 <https://meta.linked.archi/examples/payflow/> a dcat:Dataset;
   dcterms:title "PayFlow — Backstage Catalog Model"@en;
   dcterms:description "Backstage software catalog model for PayFlow — a fintech platform providing payment processing, merchant onboarding, and financial reporting."@en;
   dcterms:conformsTo arch:Model;
   vann:preferredNamespaceUri "https://meta.linked.archi/examples/payflow/";
   vann:preferredNamespacePrefix "payflow";
-  dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
     ];
@@ -6537,7 +6630,7 @@ responses, and to relate them to patterns and decisions."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/tactics#";
   vann:preferredNamespacePrefix "tac";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-04-16"^^xsd:date;
+  dcterms:modified "2026-12-15"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -6923,7 +7016,7 @@ core ontology conventions. This is not an official Open Group document."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/onto#";
   vann:preferredNamespacePrefix "togaf";
   owl:versionInfo "10.0";
-  dcterms:modified "2026-11-22"^^xsd:date;
+  dcterms:modified "2026-12-26"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -6956,12 +7049,17 @@ core ontology conventions. This is not an official Open Group document."""@en;
 published TOGAF ontologies — TOGAF 10 (togaf:) and TOGAF 9.2 (togaf9:) — because both are
 live namespaces with the same abstract element roots.
 
+For TOGAF 10 the shapes also give the pairs of entities that each relationship relates, as the table
+of relationships of the TOGAF Enterprise Metamodel has them: for each relationship class its source
+entities with their target entities, and for each entity class the targets its direct statements may
+reach.
+
 This is not an official Open Group document."""@en;
   dcterms:conformsTo <http://www.w3.org/ns/shacl#>;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/shapes#";
   vann:preferredNamespacePrefix "togafsh";
-  owl:versionInfo "0.1.0";
-  dcterms:modified "2026-08-04"^^xsd:date;
+  owl:versionInfo "0.2.0";
+  dcterms:modified "2026-12-26"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -6978,12 +7076,12 @@ This is not an official Open Group document."""@en;
 
 <https://meta.linked.archi/togaf/tax> a dcat:Dataset;
   dcterms:title "Linked.Archi TOGAF 10 Taxonomy"@en;
-  dcterms:description "Classification of TOGAF 10 entities by architecture domain."@en;
+  dcterms:description "Classification of TOGAF 10 entities by architecture domain, and of the relationship types."@en;
   dcterms:conformsTo skos:ConceptScheme;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/tax#";
   vann:preferredNamespacePrefix "togaftax";
   owl:versionInfo "10.0";
-  dcterms:modified "2026-05-11"^^xsd:date;
+  dcterms:modified "2026-12-26"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -7452,7 +7550,7 @@ identifies gaps, and generates a coverage matrix."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/zachman/deliverable-templates#";
   vann:preferredNamespacePrefix "zachdt";
   owl:versionInfo "0.3.0";
-  dcterms:modified "2026-02-17"^^xsd:date;
+  dcterms:modified "2026-12-16"^^xsd:date;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"

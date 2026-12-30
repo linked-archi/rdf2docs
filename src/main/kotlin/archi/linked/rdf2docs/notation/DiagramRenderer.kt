@@ -25,8 +25,12 @@ fun interface IconResolver {
     fun withheld(iconIri: String): Boolean = false
 }
 
-/** A view drawn: the `<svg>`, the shapes it drew, and the area it covers. */
-data class RenderedDiagram(val svg: String, val drawn: Set<String>, val width: Double, val height: Double)
+/**
+ * A view drawn: the `<svg>`, the shapes it drew, and the area it covers. [opened] is the drawing as the view's page
+ * opens, without the annotation layers that are hidden then and without the marks that tell the layers apart. It is null
+ * for a view without annotation layers, whose `svg` is that drawing.
+ */
+data class RenderedDiagram(val svg: String, val drawn: Set<String>, val width: Double, val height: Double, val opened: String? = null)
 
 /**
  * Draws a view as la-gram's canvas does (`ui/canvas/rdf-renderer.ts`), as SVG text: each element in its notation —
@@ -37,6 +41,9 @@ data class RenderedDiagram(val svg: String, val drawn: Set<String>, val width: D
  *
  * A presentation context changes what is drawn: the notation set it uses, the names and pictures the model gives
  * that audience, the label expressions for it, and the looks a node or line is given for it.
+ *
+ * The notes, shapes and lines of the view's annotation layers are drawn over the diagram, each layer in a group that a
+ * page can hide. The highlights of a layer, which are styles laid over what is in the diagram, are not drawn.
  *
  * Shapes stay in the view's own coordinates (the `viewBox` starts where the drawing does), each in a group moved to
  * its place, so the geometry is la-gram's shape-local geometry.
@@ -53,15 +60,22 @@ class DiagramRenderer(
     private data class Node(
         val iri: String, val fragment: String?, val elementIri: String?, val figure: String?, val figureText: String?,
         val figureShape: String?, val referencedView: String?, val bounds: Box, val parent: String?, val own: Appearance?,
-        val contextLooks: Map<String, Appearance>, val labelExpressions: List<LabelExpression>,
+        val contextLooks: Map<String, Appearance>, val labelExpressions: List<LabelExpression>, val layer: String?,
     )
 
     private data class Link(
         val iri: String, val fragment: String?, val relationshipIri: String?, val source: String, val target: String,
         val points: List<Point>, val own: Appearance?, val contextLooks: Map<String, Appearance>, val text: String?, val labelBox: Box?,
+        val layer: String?,
     )
 
     private data class View(val nodes: List<Node>, val links: List<Link>)
+
+    /**
+     * A shape or a line as it is drawn. [layers] are the numbers of the annotation layers without which it is not drawn,
+     * in ascending order. The list is empty for a part of the diagram. [corners] are the points that the drawing covers.
+     */
+    private class Part(val svg: String, val line: Boolean, val layers: List<Int>, val corners: List<Point>)
 
     private val views = ConcurrentHashMap<String, View>()
 
@@ -85,6 +99,9 @@ class DiagramRenderer(
         return own to byContext
     }
 
+    /** The annotation layer that a note, a shape or a line is in, or null. Of several, la-gram takes the first by IRI. */
+    private fun layerOf(shape: Resource): String? = t.objects(shape, NS.VIS + "inOverlay").filterIsInstance<IRI>().minOfOrNull { it.stringValue() }
+
     private fun readView(viewIri: String): View {
         val members = t.subjects(NS.VIS + "view", iri(viewIri)).filterIsInstance<IRI>()
         val linkLabels = t.model.filter(null, iri(NS.VIS + "label"), null).mapNotNull { it.`object` as? Resource }.toSet()
@@ -103,7 +120,8 @@ class DiagramRenderer(
                 }
                 val relationship = (t.first(s, NS.VIS + "archRelationship") as? IRI)?.stringValue()
                 links.add(Link(s.stringValue(), fragmentOf(s.stringValue(), viewIri), relationship, source, target, points(s, viewIri), own, looks,
-                    if (relationship == null) t.firstString(s, NS.SKOS + "prefLabel") else null, labelBox))
+                    if (relationship == null) t.firstString(s, NS.SKOS + "prefLabel") else null, labelBox,
+                    if (relationship == null) layerOf(s) else null))
                 continue
             }
             val x = number(s, "bounds-x") ?: continue
@@ -129,6 +147,7 @@ class DiagramRenderer(
                 Box(x, y, number(s, "bounds-w") ?: Defaults.WIDTH, number(s, "bounds-h") ?: Defaults.HEIGHT),
                 (t.first(s, NS.VIS + "inNode") as? IRI)?.stringValue(), own, looks,
                 expressions.sortedBy { if (it.context != null) 0 else 1 },
+                if (figure == null || figure == "reference") null else layerOf(s),
             ))
         }
         return View(nodes, links)
@@ -163,9 +182,17 @@ class DiagramRenderer(
      * as `id`, so that `{view}#node-{id}` opens the page at it; without, as `data-frag`, for a drawing of another
      * context on the same page. [idPrefix] keeps the drawing's own definitions (markers, gradients) apart from
      * another's on the page.
+     *
+     * [layers] are the view's annotation layers, by IRI, the one drawn on top first. The drawing has all of them, marked
+     * as in la-gram's drawings (`scripts/la-gram-renderer/layers.ts`), and an annotation of any other layer is left out.
+     * [shown] are the numbers in that list of the layers that are shown when the page opens. A view that holds nothing
+     * but annotations opens with all of them.
      */
-    fun render(viewIri: String, context: String?, back: String, hrefOf: (String) -> String?, withIds: Boolean, idPrefix: String, relationshipNames: Boolean = true): RenderedDiagram? {
-        val view = read(viewIri)
+    fun render(viewIri: String, context: String?, back: String, hrefOf: (String) -> String?, withIds: Boolean, idPrefix: String, relationshipNames: Boolean = true,
+               layers: List<String> = emptyList(), shown: List<Int> = emptyList()): RenderedDiagram? {
+        val view = read(viewIri).let { all ->
+            View(all.nodes.filter { it.layer == null || it.layer in layers }, all.links.filter { it.layer == null || it.layer in layers })
+        }
         if (view.nodes.isEmpty()) return null
         val styles = pack.styles(context)
         val defs = Defs(idPrefix)
@@ -173,7 +200,8 @@ class DiagramRenderer(
         val children = view.nodes.groupBy { it.parent }
         val drawn = linkedSetOf<String>()
         val outlines = HashMap<String, List<Pair<Double, Double>>>()
-        val shapes = StringBuilder()
+        val parts = mutableListOf<Part>()
+        val layersOf = HashMap<String, List<Int>>()
 
         // Parents before their children, each parent's children in the view's order.
         val ordered = mutableListOf<Node>()
@@ -182,16 +210,18 @@ class DiagramRenderer(
 
         for (n in ordered) {
             drawn.add(n.iri)
-            val hasChildShapes = children[n.iri].orEmpty().isNotEmpty()
+            // A container is drawn as one for what is in it whenever it is shown itself.
+            val hasChildShapes = children[n.iri].orEmpty().any { it.layer == n.layer }
             val (svg, outline) = if (n.figure != null) drawFigure(n, context, defs, hasChildShapes, back, hrefOf, withIds)
                 else drawElement(n, context, styles, defs, hasChildShapes, back, hrefOf, withIds)
             outlines[n.iri] = outline
-            shapes.append(svg).append('\n')
+            val needs = listOfNotNull(n.layer?.let(layers::indexOf))
+            layersOf[n.iri] = needs
+            parts.add(Part(svg, false, needs, listOf(Point(n.bounds.x, n.bounds.y), Point(n.bounds.x + n.bounds.width, n.bounds.y + n.bounds.height))))
         }
 
         // Lines: from the reference of each end (a node's centre, a line's middle), through the bend points, docked.
         val routes = HashMap<String, List<Point>>()
-        val lines = StringBuilder()
         var pending = view.links.filter { (it.source in byIri || view.links.any { l -> l.iri == it.source }) && (it.target in byIri || view.links.any { l -> l.iri == it.target }) }
         var progress = true
         while (pending.isNotEmpty() && progress) {
@@ -208,27 +238,67 @@ class DiagramRenderer(
                 val waypoints = listOf(start) + l.points + listOf(end)
                 routes[l.iri] = waypoints
                 drawn.add(l.iri)
-                lines.append(drawLink(l, waypoints, context, styles, defs, back, hrefOf, withIds, relationshipNames)).append('\n')
+                // A line is shown only together with what it ends on.
+                val needs = (listOfNotNull(l.layer?.let(layers::indexOf)) + layersOf[l.source].orEmpty() + layersOf[l.target].orEmpty()).distinct().sorted()
+                layersOf[l.iri] = needs
+                parts.add(Part(drawLink(l, waypoints, context, styles, defs, back, hrefOf, withIds, relationshipNames), true, needs, waypoints))
                 progress = true
             }
             pending = next
         }
 
-        // The drawing's extent: its shapes, its routes and their names.
-        val xs = mutableListOf<Double>(); val ys = mutableListOf<Double>()
-        view.nodes.forEach { xs += it.bounds.x; xs += it.bounds.x + it.bounds.width; ys += it.bounds.y; ys += it.bounds.y + it.bounds.height }
-        routes.values.flatten().forEach { xs += it.x; ys += it.y }
-        val pad = 20.0
-        val minX = xs.min() - pad; val minY = ys.min() - pad
-        val w = xs.max() - minX + pad; val h = ys.max() - minY + pad
-        val defsSvg = if (defs.markers.isEmpty() && defs.extra.isEmpty()) "" else
-            "<defs class=\"la-notation-markers\">${defs.markers.values.joinToString("")}${defs.extra.values.joinToString("")}</defs>\n"
-        val svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"la-diagram\"" +
-            " width=\"${fmt(w)}\" height=\"${fmt(h)}\" viewBox=\"${fmt(minX)} ${fmt(minY)} ${fmt(w)} ${fmt(h)}\"" +
-            (context?.let { " data-context=\"${xml(it)}\"" } ?: "") + ">\n" +
-            defsSvg + "<g class=\"la-shapes\">\n$shapes</g>\n<g class=\"la-lines\">\n$lines</g>\n</svg>"
-        return RenderedDiagram(svg, drawn, w, h)
+        val open = if (parts.any { it.layers.isEmpty() }) shown else layers.indices.toList()
+        val inView = parts.filter { open.containsAll(it.layers) }
+        val area = boxAround(inView)!!
+        val layered = parts.any { it.layers.isNotEmpty() }
+        return RenderedDiagram(
+            compose(parts, area, context, defs, if (layered) open else null), drawn, area.width, area.height,
+            if (layered) compose(inView, area, context, defs, null) else null,
+        )
     }
+
+    /** The area that the parts of a drawing cover, with a margin around it; null when there are none. */
+    private fun boxAround(parts: List<Part>): Box? {
+        val corners = parts.flatMap { it.corners }
+        if (corners.isEmpty()) return null
+        val pad = 20.0
+        val x = corners.minOf { it.x } - pad; val y = corners.minOf { it.y } - pad
+        return Box(x, y, corners.maxOf { it.x } - x + pad, corners.maxOf { it.y } - y + pad)
+    }
+
+    /**
+     * The `<svg>` of the parts given, [area] of it in view: the diagram, then the annotation layers from the lowest to the
+     * top one, the shapes of each before its lines.
+     *
+     * With [open], the numbers of the layers that are shown when the page opens, the drawing is marked for a page that
+     * shows and hides its layers: the group of each layer with its number, and the areas of the diagram and of the
+     * diagram with each layer. Without it, the drawing has no marks.
+     */
+    private fun compose(parts: List<Part>, area: Box, context: String?, defs: Defs, open: List<Int>?): String {
+        fun sheet(on: List<Part>): String {
+            val (lines, shapes) = on.partition { it.line }
+            return "<g class=\"la-shapes\">\n${shapes.joinToString("") { it.svg + "\n" }}</g>\n<g class=\"la-lines\">\n${lines.joinToString("") { it.svg + "\n" }}</g>\n"
+        }
+        val sheets = parts.groupBy { it.layers }
+        val body = StringBuilder(sheet(sheets[emptyList()].orEmpty()))
+        for (needs in sheets.keys.filter { it.isNotEmpty() }.sortedWith(compareByDescending<List<Int>> { it.first() }.thenBy { it.size })) {
+            val annotations = sheet(sheets.getValue(needs))
+            if (open == null) body.append(annotations)
+            else body.append("<g${if (open.containsAll(needs)) "" else " class=\"hidden\""} data-overlay=\"${needs.joinToString(" ")}\">\n$annotations</g>\n")
+        }
+        val areas = if (open == null) "" else buildString {
+            fun write(name: String, box: Box?) { box?.let { append(" $name=\"${viewBox(it)}\"") } }
+            write("data-box", boxAround(parts.filter { it.layers.isEmpty() }))
+            for (number in parts.flatMap { it.layers }.distinct().sorted()) write("data-box-$number", boxAround(parts.filter { it.layers.isEmpty() || number in it.layers }))
+        }
+        val used = (defs.markers + defs.extra).filterKeys { "url(#$it)" in body }.values
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"la-diagram\"" +
+            " width=\"${fmt(area.width)}\" height=\"${fmt(area.height)}\" viewBox=\"${viewBox(area)}\"" +
+            (context?.let { " data-context=\"${xml(it)}\"" } ?: "") + "$areas>\n" +
+            (if (used.isEmpty()) "" else "<defs class=\"la-notation-markers\">${used.joinToString("")}</defs>\n") + body + "</svg>"
+    }
+
+    private fun viewBox(box: Box) = "${fmt(box.x)} ${fmt(box.y)} ${fmt(box.width)} ${fmt(box.height)}"
 
     private fun idAttr(fragment: String?, withIds: Boolean) = when {
         fragment == null -> ""

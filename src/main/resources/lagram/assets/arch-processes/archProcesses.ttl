@@ -52,7 +52,7 @@ tasks, and their inputs/outputs — governance infrastructure that acts upon
 architecture elements, not constituents of the architecture itself.'''@en ;
     dcterms:created               "2020-07-27"^^xsd:date ;
     dcterms:issued                "2020-07-27"^^xsd:date ;
-    dcterms:modified              "2026-11-17"^^xsd:date ;
+    dcterms:modified              "2026-12-14"^^xsd:date ;
     dcterms:publisher                  <https://linked.archi>,
                                   "Linked.Archi"@en ;
     bibo:status                   "draft" ;
@@ -466,7 +466,13 @@ Domain ontologies may define their own stage sets as subclasses or instances:
 * timefw:LifecycleState (Plan, Build, Run, Retire)
 * radar:Ring (Adopt, Trial, Assess, Hold) — analogous to technology lifecycle
 * iso12207 stage individuals (Concept, Development, Production, Utilization,
-  Support, Retirement)'''@en ;
+  Support, Retirement)
+
+A stage describes the subject, not its description. Whether what a model states
+has been endorsed is arch:approvalState, and which temporal reality a model
+describes is arch:architectureState. The three are independent: an application
+can be Retired and Approved at once — it is gone, and the record of it still
+stands.'''@en ;
     skos:example     '''ex:ActiveStage a ap:LifecycleStage ;
     skos:prefLabel "Active"@en ;
     ap:partOfLifecycle ex:ApplicationLifecycle ;
@@ -606,7 +612,11 @@ technology components, and services alike.'''@en ;
 :Plan
     a                  :LifecycleStage ;
     skos:prefLabel     "Plan"@en ;
-    skos:definition    "Asset is planned or proposed but not yet being built or acquired."@en ;
+    skos:definition    "Asset is planned but not yet being built or acquired."@en ;
+    skos:scopeNote     '''The stage says nothing of approval. Whether the plan has been endorsed is
+arch:approvalState: the description of a planned asset carries arch:Proposed while
+it is only put forward, and arch:Approved once the accountable authority has agreed
+to it.'''@en ;
     :partOfLifecycle   :ApplicationLifecycle ;
     :stageOrder        1 ;
     :nextStage         :PhaseIn ;

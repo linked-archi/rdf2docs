@@ -17,8 +17,16 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** Draws views, each for every presentation context asked for: la-gram's renderer, or a test's stand-in. */
 fun interface ViewDrawer {
-    fun draw(views: List<String>, contexts: List<String?>): Map<String, List<LaGramRenderer.Drawing>>
+    /** Returns the drawings of each view, by the view's IRI: one for each of [contexts]. A page opens with the first. */
+    fun draw(views: List<ViewToDraw>, contexts: List<String?>): Map<String, List<LaGramRenderer.Drawing>>
 }
+
+/**
+ * A view to draw. [layers] are its annotation layers, by IRI, the one drawn on top first. [shown] are the numbers in
+ * that list of the layers that are shown when the view's page opens. A view that holds nothing but annotations opens
+ * with all of them.
+ */
+data class ViewToDraw(val iri: String, val layers: List<String> = emptyList(), val shown: List<Int> = emptyList())
 
 /**
  * The site's views drawn by la-gram's renderer, `@linked.archi/la-gram-canvas`, so that a published view looks as
@@ -41,12 +49,18 @@ class LaGramRenderer(
     private val log = LoggerFactory.getLogger(LaGramRenderer::class.java)
     private val model = ModelFile(input)
 
-    /** A view drawn for one presentation context (`null`: each language's own notation), and the shapes and lines drawn. */
-    data class Drawing(val context: String?, val svg: String, val drawn: Set<String>)
+    /**
+     * A view drawn for one presentation context (`null`: each language's own notation), and the shapes and lines drawn.
+     * The drawing holds every annotation layer of the view, marked as `scripts/la-gram-renderer/layers.ts` describes.
+     *
+     * [opened] is la-gram's own drawing of the view as its page opens, without marks and without what is hidden. It is
+     * null for a view without layers, and for every context but the first.
+     */
+    data class Drawing(val context: String?, val svg: String, val drawn: Set<String>, val opened: String? = null)
 
-    override fun draw(views: List<String>, contexts: List<String?>): Map<String, List<Drawing>> {
+    override fun draw(views: List<ViewToDraw>, contexts: List<String?>): Map<String, List<Drawing>> {
         if (views.isEmpty()) return emptyMap()
-        val drawings = ConcurrentHashMap<String, MutableList<Drawing>>()
+        val drawings = Received()
         val done = CompletableFuture<String>()
         val heard = AtomicLong(System.currentTimeMillis())
         val lastProgress = AtomicReference("none")
@@ -54,7 +68,11 @@ class LaGramRenderer(
             // The page tells the model's format from the extension of this name.
             append("{\"model\":\"model\",\"name\":").append(SiteAssets.js("model.${model.format.defaultFileExtension}"))
             append(",\"language\":").append(SiteAssets.js(language))
-            append(",\"views\":[").append(views.joinToString(",") { SiteAssets.js(it) }).append(']')
+            append(",\"views\":[").append(views.joinToString(",") { view ->
+                "{\"iri\":${SiteAssets.js(view.iri)}" +
+                    ",\"layers\":[" + view.layers.joinToString(",") { SiteAssets.js(it) } + "]" +
+                    ",\"shown\":[" + view.shown.joinToString(",") + "]}"
+            }).append(']')
             append(",\"contexts\":[").append(contexts.joinToString(",") { it?.let(SiteAssets::js) ?: "null" }).append(']')
             append(",\"pack\":[").append(packFiles().joinToString(",") { SiteAssets.js(it) }).append(']')
             append(",\"metamodels\":[").append(folders.folders.joinToString(",") { folder ->
@@ -141,22 +159,32 @@ class LaGramRenderer(
             server.stop(0)
             profile.deleteRecursively()
         }
-        return drawings
+        return drawings.byView
     }
 
-    private fun serve(exchange: HttpExchange, job: String, drawings: MutableMap<String, MutableList<Drawing>>, done: CompletableFuture<String>) {
+    /** What the page has sent back: the drawings by view, and those of pages as they open whose view's drawing is to follow. */
+    private class Received {
+        val byView = ConcurrentHashMap<String, MutableList<Drawing>>()
+        val opened = ConcurrentHashMap<String, String>()
+    }
+
+    private fun serve(exchange: HttpExchange, job: String, drawings: Received, done: CompletableFuture<String>) {
         val path = exchange.requestURI.path
         if (exchange.requestMethod == "POST") {
             val body = exchange.requestBody.readAllBytes().toString(Charsets.UTF_8)
             when (path) {
+                "/opened" -> {
+                    val view = query(exchange.requestURI.rawQuery)["view"] ?: return exchange.sendResponseHeaders(400, -1)
+                    drawings.opened[view] = body
+                }
                 "/drawing" -> {
                     val query = query(exchange.requestURI.rawQuery)
                     val view = query["view"] ?: return exchange.sendResponseHeaders(400, -1)
                     val split = body.indexOf("\n\n")
                     val drawn = body.substring(0, maxOf(split, 0)).lines().filter { it.isNotBlank() }.toSet()
                     val svg = if (split < 0) body else body.substring(split + 2)
-                    drawings.computeIfAbsent(view) { java.util.Collections.synchronizedList(mutableListOf()) }
-                        .add(Drawing(query["context"]?.takeIf { it.isNotEmpty() }, svg, drawn))
+                    drawings.byView.computeIfAbsent(view) { java.util.Collections.synchronizedList(mutableListOf()) }
+                        .add(Drawing(query["context"]?.takeIf { it.isNotEmpty() }, svg, drawn, drawings.opened.remove(view)))
                 }
                 "/done" -> done.complete(body)
                 else -> return exchange.sendResponseHeaders(404, -1)

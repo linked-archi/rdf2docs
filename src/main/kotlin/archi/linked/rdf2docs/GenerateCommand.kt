@@ -55,6 +55,15 @@ class GenerateCommand : Callable<Int> {
     var presentationContext: String? = null
 
     @Option(
+        names = ["--show-annotations"],
+        description = ["Opens every view with its annotations shown: the notes, shapes, lines and highlights that the " +
+            "model keeps in layers over its diagrams. Default: a view opens without them, and the reader shows each " +
+            "layer with a tick box."],
+        required = false,
+    )
+    var showAnnotations: Boolean = false
+
+    @Option(
         names = ["--renderer"],
         description = ["What draws the views: la-gram — la-gram's own renderer, run in headless Chrome or Chromium, so " +
             "that a view looks as la-gram draws it — or built-in. Default: la-gram, or built-in where no Chrome or " +
@@ -185,7 +194,7 @@ class GenerateCommand : Callable<Int> {
                 val htmlStartTime = System.currentTimeMillis()
                 val htmlDir = File(outputDir, "html")
                 htmlDir.mkdirs()
-                val html = HtmlPageGenerator.generate(repository, baseIri, htmlDir, ns, graphConfig, presentationContext, drawer, folders)
+                val html = HtmlPageGenerator.generate(repository, baseIri, htmlDir, ns, graphConfig, presentationContext, drawer, folders, showAnnotations)
                 htmlPagesGenerated = html.pagesGenerated
                 htmlPagesByKind = html.pagesByKind
                 skippedResources = html.skipped

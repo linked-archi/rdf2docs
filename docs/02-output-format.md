@@ -190,7 +190,7 @@ selected class is core `Diagram` and the resource also explicitly declares core 
 |---|---|---|
 | Resource links | always | Copy the resource's IRI, open `facts.ttl`, or preview its syntax-highlighted Turtle with graph filters, search, copy and full-screen controls. The preview copies the Turtle for the selected graphs. Concepts and models also link to a SPARQL `DESCRIBE`. |
 | Properties | the resource has properties | Searchable RDF and custom properties, with predicate links, type icons, and inline tables for parts |
-| Diagram | a view whose shapes have bounds | The diagram in its notation, as inline SVG, each shape with its fragment as `id` and linked to its concept's page, zoomed and panned in its viewport; a toolbar (presentation context, zoom, full screen, names on lines, the SVG to download); a legend of the types it shows, each pointing out its shapes; a link to `diagram.svg` |
+| Diagram | a view whose shapes have bounds | The diagram in its notation, as inline SVG, each shape with its fragment as `id` and linked to its concept's page, zoomed and panned in its viewport; a toolbar (presentation context, annotation layers, zoom, full screen, names on lines, the SVG to download); a legend of the types it shows, each pointing out its shapes; a link to `diagram.svg` |
 | Shapes | a view with shapes the diagram does not draw | A table of them, each row with the shape's fragment as `id` |
 | Views | an element or relationship shown in a view | Each view, linked at the shape that shows it, and how many shapes show it there |
 | Relationships | an `arch:Element` with relationships | *Outgoing* and *Incoming*, each a collapsible group: the relationship with its type's icon, the element at its other end with its own, its type; a filter |
@@ -213,7 +213,8 @@ Drawn by la-gram's renderer, as la-gram draws the view, or by the built-in rende
 - **An element** in its notation's shape, fill and line — a core shape, or the notation's own drawn from its path
   templates (ArchiMate's 3D box, C4's person) — as a box with its glyph as a badge, as its glyph alone, or as its
   shape alone, as the notation's rendering mode says; its name inside, wrapped, clear of the badge; in a container,
-  at its top.
+  at its top. An element drawn as its glyph alone has its name below. la-gram's renderer fills such a glyph with the
+  element's colour and stretches it over the element's whole box.
 - **Its own look** in the view over the notation's: the fill, line and text colours, line width, border style,
   font, text alignment and position, gradient, glyph colour, picture, and a shape among the notation's
   alternatives that its `arch-vis:style` sets.
@@ -222,12 +223,10 @@ Drawn by la-gram's renderer, as la-gram draws the view, or by the built-in rende
   small view and linked to it. A node of no kind, a bare `arch-vis:Node` — as earlier ArchiMate conversions wrote
   an exchange file's groups and notes — is a group to the built-in renderer; la-gram's renderer draws none, and the
   page lists it under *Shapes not drawn*.
-- **A line** in its notation's line style, with its end decorations drawn from core-vis's published symbols by the
-  built-in renderer, and with the canvas's own geometry by la-gram's
-  ([Current state](04-current-state.md#la-grams-renderer)); from each end's centre through its bend points, docked
-  where it meets the outline drawn; above every shape. Its name, when it has one, shows with *Names on lines*;
-  la-gram's renderer draws a name where the view shows it, and the toolbar offers *Names on lines* when a drawing has
-  one.
+- **A line** in its notation's line style, with its end decorations drawn from core-vis's published symbols; from each
+  end's centre through its bend points, docked where it meets the outline drawn; above every shape. Its name, when it
+  has one, shows with *Names on lines*; la-gram's renderer draws a name where the view shows it, and the toolbar offers
+  *Names on lines* when a drawing has one.
 - **What is above what** (la-gram's renderer): a nested shape inside its container, above it; shapes in one place
   by their drawing order (`arch-vis:zOrder`), the same by IRI, the later above (meta's DD-45).
 
@@ -245,10 +244,34 @@ view differently — another notation set, the names, pictures, label expression
 audience — is a second drawing, hidden until chosen. A context that draws it alike shows the same drawing. The
 choice is kept per reader.
 
-`diagram.svg` is the default drawing, whole. Its glyphs are meta.linked.archi's IRIs, so it shows them wherever
-it is opened online. The images of a `--metamodels` folder it links at the site's copies, relative to the view, so
-it shows those only in the site. *Download SVG* on the view's page saves the drawing with each such link, and each
-shape's link to its page, at its full address.
+#### Annotation layers
+
+A model can hold notes, shapes and lines drawn over its diagrams, and highlights of what is in them. They are kept in
+layers of their own (`arch-vis:Overlay`), such as one for each review, and are not part of a diagram. A view with such
+layers has a tick box for each one in the toolbar, with the layer's name. The first is the layer drawn on top.
+
+- **When a page opens**, the layers are hidden. With `--show-annotations`, they are shown. A view that holds nothing
+  but annotations always opens with them, because it has no diagram to show without them.
+- **Each layer is shown and hidden by itself**, in every presentation. A highlight is laid over the look of what it
+  highlights, as la-gram draws it, also when several layers highlight the same element. *Fit* and the height of the
+  diagram follow what is shown.
+- **The browser remembers** which layers a reader has shown or hidden, and uses it in the site's other views.
+- **A link to an annotation** (`{view}#node-…`) shows its layer and goes to it.
+- **The built-in renderer** shows and hides notes, shapes and lines in the same way. It draws no highlights, so it has
+  no tick box for a layer that only highlights.
+
+**Hiding a layer does not remove it from the site.** The view's page and its `facts.ttl` hold every layer, and
+`model.trig` and `_assets/data/model.js` hold the whole model, with the text of every annotation. To keep an annotation
+out of a site, take it out of the model before the site is made.
+
+#### The drawing as a file
+
+`diagram.svg` is the view as its page opens: the default drawing, without the layers that are hidden then. Its glyphs
+are meta.linked.archi's IRIs, so it shows them wherever it is opened online. An element that la-gram's renderer draws
+as its glyph alone is an exception, because the drawing holds that glyph itself. The images of a `--metamodels` folder
+it links at the site's copies, relative to the view, so it shows those only in the site. *Download SVG* on the view's
+page saves the drawing as it is shown, without the layers that are hidden, and with each such link, and each shape's
+link to its page, at its full address.
 
 ### `graph.html`
 

@@ -18,6 +18,7 @@
     owl:imports                   <https://meta.linked.archi/core#>,
                                   <https://meta.linked.archi/core-shapes#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate3/principle-shapes#" ;
     vann:preferredNamespacePrefix "ampsh" ;
     dcterms:title                      "Linked.Archi Architecture Principle Shapes"@en ;
@@ -43,7 +44,10 @@ Or load manually alongside other shapes:
   core-shapes.ttl + archimate3.2-principle-shapes.ttl + your-model-data.ttl
 '''@en ;
     dcterms:created               "2022-11-14"^^xsd:date ;
-    skos:historyNote              '''2026-12-02: SinglePointOfFailureShape counts each service's providers, from the service — the
+    skos:historyNote              '''2026-12-25: ApplicationComponentOwnershipShape accepts an owner whose type is a kind of business
+actor or of business role — a stereotype the model declares, or a type an extension adds. It asked for those
+two types themselves, and so reported a component whose owner is of such a type as having no owner.
+2026-12-02: SinglePointOfFailureShape counts each service's providers, from the service — the
 same findings, without testing every node, device and system software of the model for each provider found.
 2026-11-30: BusinessProcessOwnershipShape looks first for what is assigned to
 the process, then at its type — the same findings, without testing the type of every active structure element
@@ -68,7 +72,7 @@ a definition.
 FILTER NOT EXISTS — the same results, without testing every element against every other one; and
 targeted at ArchiMate 3.2's elements and junctions rather than arch:Element, so that it judges no other
 notation's elements and, with ArchiMate 4.0 loaded too, does not report an element twice.'''@en ;
-    dcterms:modified              "2026-12-02"^^xsd:date ;
+    dcterms:modified              "2026-12-25"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionIRI                <https://meta.linked.archi/archimate3/principle-shapes/0.1.0#> ;
@@ -283,7 +287,9 @@ notation's elements and, with ArchiMate 4.0 loaded too, does not report an eleme
         '''ArchiMate has no ownership relationship, and its relationship
         tables do not let a business actor or role be assigned to an
         application component; an association between the two, in
-        either direction, is read as ownership.'''@en ;
+        either direction, is read as ownership. The owner may be of a
+        type that is a kind of business actor or of business role: a
+        stereotype the model declares, or a type an extension adds.'''@en ;
     sh:sparql [
         sh:prefixes <https://meta.linked.archi/archimate3/principle-shapes#> ;
         sh:message  "Application component {$this} has no business actor or role associated with it as its owner."@en ;
@@ -293,7 +299,16 @@ notation's elements and, with ArchiMate 4.0 loaded too, does not report an eleme
                 $this a am:ApplicationComponent .
                 FILTER NOT EXISTS {
                     { ?owner am:associatedWith $this . } UNION { $this am:associatedWith ?owner . }
-                    { ?owner a am:BusinessActor . } UNION { ?owner a am:BusinessRole . }
+                    # A business actor or a business role, or of a type that is a kind of one. Tested once
+                    # ?owner is bound, from ?owner, against each class by name. Joined with the association
+                    # as a second union instead, it took Oxigraph 8 s on a model of 300 000 triples, where
+                    # this form takes under 0.1 s; with the class left open and filtered afterwards, it
+                    # took over three minutes on a much smaller model.
+                    FILTER EXISTS {
+                        { ?owner rdf:type/rdfs:subClassOf* am:BusinessActor . }
+                        UNION
+                        { ?owner rdf:type/rdfs:subClassOf* am:BusinessRole . }
+                    }
                 }
             }
         """ ;

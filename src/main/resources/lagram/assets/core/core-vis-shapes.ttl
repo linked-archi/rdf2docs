@@ -30,7 +30,8 @@
     dcterms:description           '''SHACL shapes for the Linked.Archi diagram and visual notation
 layer (core-vis). Constrains the diagram interchange classes — ArchNode, LabelNode,
 ViewReferenceNode, ContainerNode, Link, Point, PointList — the type-level notation classes NotationSet,
-VisualNotation and Style, and the shared styles of a StyleSet and a concept's own look.
+VisualNotation and Style, what a notation is based on, the shared styles of a StyleSet and a concept's own look,
+and what is in an Overlay.
 
 Until 0.1.0 the diagram layer had no shapes at all: a validate run loaded the notation's
 own shapes and the core shapes, none of which target a core-vis class, so nothing checked
@@ -40,14 +41,27 @@ clean. The two load-bearing rules here are ArchNodeShape (a diagram node that cl
 stand for a model element must say which one) and PlacedDiagElementShape (a shape or edge
 must belong to exactly one view); the remainder is cardinality and datatype hygiene.'''@en ;
     dcterms:created               "2026-08-13"^^xsd:date ;
-    dcterms:modified              "2026-12-04"^^xsd:date ;
+    dcterms:modified              "2026-12-19"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en,
                                   <https://linked.archi> ;
     bibo:status                   "draft" ;
-    owl:versionIRI                <https://meta.linked.archi/core-vis-shapes/0.7.0#> ;
-    owl:versionInfo               "0.7.0"@en ;
-    owl:priorVersion              <https://meta.linked.archi/core-vis-shapes/0.6.1#> ;
-    skos:historyNote              '''0.7.0 — The shared styles and a concept's own look, which core-vis 0.11 adds.
+    owl:versionIRI                <https://meta.linked.archi/core-vis-shapes/0.9.0#> ;
+    owl:versionInfo               "0.9.0"@en ;
+    owl:priorVersion              <https://meta.linked.archi/core-vis-shapes/0.8.0#> ;
+    skos:historyNote              '''0.9.0 — Overlays, which core-vis 0.13 adds. OverlayShape: an Overlay has a name.
+OverlayMemberShape: what is in an overlay is in one Overlay, and draws no relationship. OverlayMemberKindShape: it is a
+ContainerNode, a LabelNode, a Link or a Style. OverlayNoteShape: a note in an overlay is no diagram element's label
+(SPARQL). OverlayLineShape: a line with an end in an overlay is in that overlay (SPARQL). OverlayNestingShape: a node
+and the node it is drawn inside are in the same overlay, or in none (SPARQL). OverlayStyleShape: a style laid over a
+diagram element (arch-vis:styleFor) is laid over one Node or Link, names its overlay and no presentation context, and
+is in no StyleSet. OverlayStyleOwnShape: it is no diagram element's arch-vis:style (SPARQL). OverlayStyleLaidOverShape:
+a style in an overlay is laid over a diagram element (SPARQL). OverlayStylesShape: a diagram element has at most one
+style in each overlay (SPARQL).
+0.8.0 — A notation based on another, which core-vis 0.12 adds. NotationBasedOnShape:
+a VisualNotation is based on a VisualNotation (NotationBasedOnTargetShape), and not on itself, through others or not
+(SPARQL). BasedOnOneShape: what is based on another is based on one, a Style or a VisualNotation. BasedOnShape checks
+a style's base only: a notation's is NotationBasedOnShape's.
+0.7.0 — The shared styles and a concept's own look, which core-vis 0.11 adds.
 StyleSetShape: a StyleSet has a name. NamedStyleShape: a set's style is in one set and named in a language — for
 every presentation context or, as StyleShape allows, for one. NamedStyleNameShape and NamedStyleBasedOnShape: a
 set's style for every context has a name and is based on no other style (SPARQL). NamedStyleLookShape: a set's
@@ -161,6 +175,13 @@ reasoner should use, not a closed-world check.'''@en ;
 #     arch:inView too, as for an element an ArchNode draws, so the
 #     presence survives when the diagram layer is dropped. A viewRef
 #     naming no view leaves a note.
+#
+#  7. Hanging an overlay's highlight on what it highlights. A style an
+#     arch-vis:Overlay lays over a diagram element names that element
+#     (arch-vis:styleFor) and its overlay (arch-vis:inOverlay). It is
+#     not one of the element's arch-vis:style values: as one, it is the
+#     element's own look, drawn by every reader whether or not the
+#     overlay is.
 #
 # Bounds are not required. A LabelNode whose position a renderer derives
 # from its owner has no bounds of its own, and a notation is free to
@@ -813,6 +834,8 @@ BottomRight, Fill).'''@en ;
     sh:targetSubjectsOf arch-vis:basedOn ;
     rdfs:label          "Based-on shape"@en ;
     sh:property         :BasedOnOneShape ;
+    # A style's base. A notation is based on a notation (core-vis 0.12), which NotationBasedOnShape checks: the two
+    # queries below leave notations out.
     # Based on a set's style for every context, or on the look for every context of the concept its diagram element
     # draws: a look for one context is read through the style it is the look of.
     sh:sparql [
@@ -822,6 +845,7 @@ BottomRight, Fill).'''@en ;
             SELECT $this ?base
             WHERE {
                 $this arch-vis:basedOn ?base .
+                FILTER NOT EXISTS { $this a arch-vis:VisualNotation }
                 FILTER NOT EXISTS { ?base arch:inPresentationContext ?context }
                 FILTER NOT EXISTS { ?base arch-vis:inStyleSet ?set }
                 FILTER NOT EXISTS {
@@ -839,6 +863,7 @@ BottomRight, Fill).'''@en ;
             SELECT $this ?base
             WHERE {
                 $this arch-vis:basedOn ?base .
+                FILTER NOT EXISTS { $this a arch-vis:VisualNotation }
                 ?base arch:inPresentationContext ?context .
             }
         """ ;
@@ -849,8 +874,8 @@ BottomRight, Fill).'''@en ;
     sh:path     arch-vis:basedOn ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
-    sh:class    arch-vis:Style ;
-    sh:message  "A style is based on at most one arch-vis:Style."@en ;
+    sh:or       ( [ sh:class arch-vis:Style ] [ sh:class arch-vis:VisualNotation ] ) ;
+    sh:message  "A style or a notation is based on at most one other: a style on an arch-vis:Style, a notation on an arch-vis:VisualNotation."@en ;
 .
 
 :ConceptStyleUseShape
@@ -899,6 +924,239 @@ BottomRight, Fill).'''@en ;
     sh:path     arch-vis:inStyleSet ;
     sh:maxCount 0 ;
     sh:message  "A concept's look is its own, in no StyleSet."@en ;
+.
+
+
+#################################################################
+# Overlays (core-vis 0.13)
+#
+# An overlay holds what is drawn over a model's diagrams to present
+# them, and may be left out. What is in it stands for no model concept:
+# a group or a plain shape, a free-standing note, a line that draws no
+# relationship — or a style laid over a diagram element, a highlight.
+# A reader draws an overlay or leaves it out, and the rules here keep
+# the diagram whole either way: a line with an end in an overlay is in
+# that overlay; a node and the node it is drawn inside are in the same
+# overlay, or in none; an overlay's style is no diagram element's own
+# (arch-vis:style), so that a reader that knows no overlays draws the
+# diagram element as it was.
+#################################################################
+
+# Each rule has a shape of its own, named, so that a report names the rule each
+# result breaks (the core-vis-overlays preset in .scripts/validate.sh).
+
+:OverlayShape
+    a              sh:NodeShape ;
+    sh:targetClass arch-vis:Overlay ;
+    rdfs:label     "Overlay shape"@en ;
+    sh:property    :OverlayNameShape ;
+.
+:OverlayNameShape
+    a           sh:PropertyShape ;
+    sh:path     skos:prefLabel ;
+    sh:minCount 1 ;
+    sh:datatype rdf:langString ;
+    sh:message  "An Overlay has a name: a skos:prefLabel, in a language."@en ;
+.
+
+:OverlayMemberShape
+    a                   sh:NodeShape ;
+    sh:targetSubjectsOf arch-vis:inOverlay ;
+    rdfs:label          "Overlay member shape"@en ;
+    sh:property         :OverlayMemberOverlayShape, :OverlayMemberRelationshipShape ;
+.
+:OverlayMemberOverlayShape
+    a           sh:PropertyShape ;
+    sh:path     arch-vis:inOverlay ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:class    arch-vis:Overlay ;
+    sh:message  "What is in an overlay is in one arch-vis:Overlay, named by IRI."@en ;
+.
+:OverlayMemberRelationshipShape
+    a           sh:PropertyShape ;
+    sh:path     arch-vis:archRelationship ;
+    sh:maxCount 0 ;
+    sh:message  "A line in an overlay draws no relationship (arch-vis:archRelationship): a relationship's line is the diagram's, in no overlay."@en ;
+.
+
+# What may be in an overlay. An ArchNode and a ViewReferenceNode stand for a model concept, and are none of the four.
+:OverlayMemberKindShape
+    a                   sh:NodeShape ;
+    sh:targetSubjectsOf arch-vis:inOverlay ;
+    rdfs:label          "Overlay member kind shape"@en ;
+    sh:or               ( [ sh:class arch-vis:ContainerNode ] [ sh:class arch-vis:LabelNode ]
+                          [ sh:class arch-vis:Link ] [ sh:class arch-vis:Style ] ) ;
+    sh:message          '''What is in an overlay stands for no model concept: a group or a plain shape
+(arch-vis:ContainerNode), a note (arch-vis:LabelNode), a line (arch-vis:Link), or a style laid over a diagram element
+(arch-vis:Style). What draws an element or opens a view is the diagram's, in no overlay.'''@en ;
+.
+
+# A LabelNode another diagram element points at (arch-vis:label) is that element's text, drawn with it.
+:OverlayNoteShape
+    a                   sh:NodeShape ;
+    sh:targetSubjectsOf arch-vis:inOverlay ;
+    rdfs:label          "Overlay note shape"@en ;
+    sh:sparql [
+        sh:prefixes <https://meta.linked.archi/core-vis-shapes#> ;
+        sh:message  "{$this} is in an overlay and is the label of {?owner}: a label is drawn with what it labels, and is in no overlay itself."@en ;
+        sh:select   """
+            SELECT $this ?owner
+            WHERE {
+                $this arch-vis:inOverlay ?overlay .
+                ?owner arch-vis:label $this .
+            }
+        """ ;
+    ] ;
+.
+
+# Left out with its overlay, an end would leave the line with nowhere to go. A line whose two ends are in two
+# overlays can be in neither: a line joins what is in one overlay, or that and the diagram.
+:OverlayLineShape
+    a              sh:NodeShape ;
+    sh:targetClass arch-vis:Link ;
+    rdfs:label     "Overlay line shape"@en ;
+    sh:sparql [
+        sh:prefixes <https://meta.linked.archi/core-vis-shapes#> ;
+        sh:message  "{$this} ends on {?end}, which is in the overlay {?overlay}, and is not in that overlay itself: a line with an end in an overlay is in that overlay."@en ;
+        sh:select   """
+            SELECT $this ?end ?overlay
+            WHERE {
+                # Each branch whole, and from the line: an engine that evaluates a branch for one line
+                # at a time, its patterns in the order written (Oxigraph does), reads every overlay's
+                # members for every line when they come first, which took 76 s on a model of seventeen
+                # thousand lines with a thousand of them. See NestedNodeShape on the union.
+                {
+                    $this arch-vis:source ?end .
+                    ?end arch-vis:inOverlay ?overlay .
+                    FILTER NOT EXISTS { $this arch-vis:inOverlay ?overlay }
+                } UNION {
+                    $this arch-vis:target ?end .
+                    ?end arch-vis:inOverlay ?overlay .
+                    FILTER NOT EXISTS { $this arch-vis:inOverlay ?overlay }
+                }
+            }
+        """ ;
+    ] ;
+.
+
+# What is nested is drawn inside its container: an overlay's note inside a group of the diagram would be drawn
+# under the diagram's lines, and a node of the diagram inside an overlay's group would have nothing to be drawn
+# inside where the overlay is left out.
+:OverlayNestingShape
+    a                   sh:NodeShape ;
+    sh:targetSubjectsOf arch-vis:inNode ;
+    rdfs:label          "Overlay nesting shape"@en ;
+    sh:sparql [
+        sh:prefixes <https://meta.linked.archi/core-vis-shapes#> ;
+        sh:message  "{$this} is drawn inside {?container}, and only one of the two is in the overlay {?overlay}: a node and the node it is drawn inside are in the same overlay, or in none."@en ;
+        sh:select   """
+            SELECT $this ?container ?overlay
+            WHERE {
+                # Each branch from the node, as OverlayLineShape's from the line.
+                {
+                    $this arch-vis:inNode ?container .
+                    $this arch-vis:inOverlay ?overlay .
+                    FILTER NOT EXISTS { ?container arch-vis:inOverlay ?overlay }
+                } UNION {
+                    $this arch-vis:inNode ?container .
+                    ?container arch-vis:inOverlay ?overlay .
+                    FILTER NOT EXISTS { $this arch-vis:inOverlay ?overlay }
+                }
+            }
+        """ ;
+    ] ;
+.
+
+# An overlay's style: a highlight. It names its overlay and the diagram element it is laid over.
+:OverlayStyleShape
+    a                   sh:NodeShape ;
+    sh:targetSubjectsOf arch-vis:styleFor ;
+    rdfs:label          "Overlay style shape"@en ;
+    sh:property         :OverlayStyleTargetShape, :OverlayStyleOverlayShape, :OverlayStyleContextShape,
+                        :OverlayStyleInSetShape ;
+.
+:OverlayStyleTargetShape
+    a           sh:PropertyShape ;
+    sh:path     arch-vis:styleFor ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:or       ( [ sh:class arch-vis:Node ] [ sh:class arch-vis:Link ] ) ;
+    sh:message  "An overlay's style is laid over one diagram element (arch-vis:styleFor), named by IRI: a Node or a Link."@en ;
+.
+:OverlayStyleOverlayShape
+    a           sh:PropertyShape ;
+    sh:path     arch-vis:inOverlay ;
+    sh:minCount 1 ;
+    sh:message  "A style laid over a diagram element (arch-vis:styleFor) is an overlay's, and says which (arch-vis:inOverlay)."@en ;
+.
+:OverlayStyleContextShape
+    a           sh:PropertyShape ;
+    sh:path     arch:inPresentationContext ;
+    sh:maxCount 0 ;
+    sh:message  "An overlay's style is for every presentation context: a style names an overlay or a context, not both."@en ;
+.
+:OverlayStyleInSetShape
+    a           sh:PropertyShape ;
+    sh:path     arch-vis:inStyleSet ;
+    sh:maxCount 0 ;
+    sh:message  "An overlay's style is in no StyleSet. It may be based on a set's style (arch-vis:basedOn)."@en ;
+.
+
+# As one of its diagram element's arch-vis:style values it would be the element's own look: drawn by every reader,
+# whether or not the overlay is, and a second style for every presentation context, which DiagElementShape reports.
+:OverlayStyleOwnShape
+    a                   sh:NodeShape ;
+    sh:targetSubjectsOf arch-vis:styleFor ;
+    rdfs:label          "Overlay style own shape"@en ;
+    sh:sparql [
+        sh:prefixes <https://meta.linked.archi/core-vis-shapes#> ;
+        sh:message  "{$this} is an overlay's style and the arch-vis:style of {?owner}: an overlay's style is no diagram element's own, and is drawn only where the overlay is."@en ;
+        sh:select   """
+            SELECT $this ?owner
+            WHERE {
+                $this arch-vis:styleFor ?over .
+                ?owner arch-vis:style $this .
+            }
+        """ ;
+    ] ;
+.
+
+:OverlayStyleLaidOverShape
+    a                   sh:NodeShape ;
+    sh:targetSubjectsOf arch-vis:inOverlay ;
+    rdfs:label          "Overlay style laid-over shape"@en ;
+    sh:sparql [
+        sh:prefixes <https://meta.linked.archi/core-vis-shapes#> ;
+        sh:message  "{$this} is a style in an overlay, laid over nothing: an overlay's style names the diagram element it is laid over (arch-vis:styleFor)."@en ;
+        sh:select   """
+            SELECT $this
+            WHERE {
+                $this arch-vis:inOverlay ?overlay ;
+                      a                  arch-vis:Style .
+                FILTER NOT EXISTS { $this arch-vis:styleFor ?over }
+            }
+        """ ;
+    ] ;
+.
+
+:OverlayStylesShape
+    a                  sh:NodeShape ;
+    sh:targetObjectsOf arch-vis:styleFor ;
+    rdfs:label         "Overlay styles shape"@en ;
+    sh:sparql [
+        sh:prefixes <https://meta.linked.archi/core-vis-shapes#> ;
+        sh:message  "{$this} has {?count} styles laid over it in the overlay {?overlay}: at most one in each overlay."@en ;
+        sh:select   """
+            SELECT $this ?overlay (COUNT(DISTINCT ?style) AS ?count)
+            WHERE {
+                ?style arch-vis:styleFor  $this ;
+                       arch-vis:inOverlay ?overlay .
+            }
+            GROUP BY $this ?overlay
+            HAVING (COUNT(DISTINCT ?style) > 1)
+        """ ;
+    ] ;
 .
 
 
@@ -970,6 +1228,33 @@ it.'''@en ;
         sh:in       ( arch-vis:SourceEnd arch-vis:TargetEnd ) ;
         sh:message  "arch-vis:nestedEnd names the end drawn inside: arch-vis:SourceEnd, arch-vis:TargetEnd, or both."@en ;
     ] ;
+.
+
+# A notation based on another (core-vis 0.12) takes what it does not say from a notation, typically its concept's
+# parent type's, which may be based on another in turn: the chain must end, so none is based on itself. At most one
+# base is BasedOnOneShape's.
+:NotationBasedOnShape
+    a              sh:NodeShape ;
+    sh:targetClass arch-vis:VisualNotation ;
+    rdfs:label     "Notation based-on shape"@en ;
+    sh:property    :NotationBasedOnTargetShape ;
+    sh:sparql [
+        sh:prefixes <https://meta.linked.archi/core-vis-shapes#> ;
+        sh:message  "{$this} is based on itself through arch-vis:basedOn: a notation takes what it does not say from the notations it is based on, and that chain must end."@en ;
+        sh:select   """
+            SELECT $this
+            WHERE {
+                $this arch-vis:basedOn+ $this .
+            }
+        """ ;
+    ] ;
+.
+:NotationBasedOnTargetShape
+    a           sh:PropertyShape ;
+    sh:path     arch-vis:basedOn ;
+    sh:nodeKind sh:IRI ;
+    sh:class    arch-vis:VisualNotation ;
+    sh:message  "A notation is based on a notation, an arch-vis:VisualNotation: the descriptor it takes what it does not say from."@en ;
 .
 
 

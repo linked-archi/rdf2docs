@@ -16,9 +16,9 @@ documented at every push.
 3. **Diagrams in their notation**: each view drawn by la-gram's own renderer, as la-gram draws it, in its
    language's visual notation — shapes, colours, badges, line styles and end decorations, from the Linked.Archi
    notation of ArchiMate 3.2 and 4, BPMN, C4, UML, LeanIX, Backstage or Basic — with the view's own look over it,
-   and a switch between the language's presentation contexts; zoomed with the wheel or a pinch and panned by
-   dragging. The renderer runs in headless Chrome or Chromium; where there is none, rdf2docs' built-in renderer
-   draws the views
+   and a switch between the language's presentation contexts; the model's annotation layers, such as the notes of a
+   review, shown and hidden one by one; zoomed with the wheel or a pinch and panned by dragging. The renderer runs in
+   headless Chrome or Chromium; where there is none, rdf2docs' built-in renderer draws the views
 4. **The model tree**: on the left of every page, the model as la-gram's Model Explorer shows it — views,
    elements and relationships by type, or in the model's own folders
 5. **Graph**: the architecture as a graph, drawn by D3 with its forces on sliders or by Cytoscape.js with each node
@@ -76,6 +76,8 @@ rdf2docs generate --input model.ttl --output-dir output --base https://example.o
 - `--html-pages`: Generate HTML pages (default: true)
 - `--presentation-context`: The presentation context the diagrams open in, such as `ArchitectContext` (default:
   the language's own notation)
+- `--show-annotations`: Open the views with their annotation layers shown (default: hidden, with a tick box for each
+  layer)
 - `--renderer`: What draws the views: `la-gram`, la-gram's own renderer in headless Chrome or Chromium (default),
   or `built-in`
 - `--chrome`: The Chrome or Chromium la-gram's renderer runs in (default: `CHROME_PATH`, else where Chrome or

@@ -83,7 +83,8 @@ Writes a directory per page, then the index:
   - `index.html` — the Details table, with parts drawn inline, and the sections that apply (see
     [Resource page sections](02-output-format.md#resource-page-sections))
   - `facts.ttl` — the resource's statements, its parts' and, for a view, its shapes', as Turtle 1.2
-  - `diagram.svg` — for a view with geometry; the same drawing is inline in `index.html`
+  - `diagram.svg` — for a view with geometry: the drawing as the page shows it when it opens. The drawing inline in
+    `index.html` also holds the annotation layers that are hidden then
 - **Provenance**: for each page, the PROV statements on the resource, else on the named graph that types
   it, else on its model.
 - **Index**: the `arch:Folder` tree, then models, documentation, the remaining views, elements and
@@ -94,7 +95,7 @@ Writes a directory per page, then the index:
 
 The generated diagram page loads the SVG viewport from `packages/diagram-viewport/`. The same script supplies
 pan, zoom, Fit and keyboard navigation to the workspace. The site's `diagram.js` handles presentation selection,
-shape anchors, legend and download.
+annotation layers, shape anchors, legend and download.
 
 ### TreeDataGenerator
 
@@ -132,13 +133,17 @@ sequenceDiagram
     participant LG as LaGramRenderer
     participant Page as renderer page in Chrome
 
-    HTML->>LG: draw(views with a layout, presentation contexts)
+    HTML->>LG: draw(views with a layout and their annotation layers, presentation contexts)
     LG->>LG: serve the page, the model and the notation pack on 127.0.0.1
     LG->>Page: open it in headless Chrome
     Page->>LG: GET job.json, the model, the pack's files
     Page->>Page: the model in the kernel's store, its metamodels, a palette per context
     loop every view, for every context
-        Page->>Page: renderDiagramPreview
+        Page->>Page: renderCompleteDiagramPreview, once for each set of annotation layers needed
+        Page->>Page: merge the drawings of a view with annotation layers into one
+        opt first context of a view with annotation layers
+            Page->>LG: POST /opened (the view as its page opens, an SVG)
+        end
         Page->>LG: POST /drawing (the shapes and lines drawn, the SVG)
     end
     Page->>LG: POST /done (what went wrong, if anything)
@@ -146,8 +151,9 @@ sequenceDiagram
 ```
 
 1. **What is drawn.** Before writing a page, `HtmlPageGenerator` gives `LaGramRenderer` every view that has a
-   layout, and the presentation contexts to draw each for: the language's own notation, then each context the
-   notation pack names.
+   layout, with its annotation layers and which of them are shown at first, and the presentation contexts to draw each
+   view for: the context the pages open with, then the language's own notation and each other context the notation pack
+   names.
 2. **The page.** `LaGramRenderer` serves, on 127.0.0.1 at a free port, the renderer page the jar carries
    (`src/main/resources/lagram/`), the model file, the notation pack's files for the languages the kernel does not
    bundle, and the files of the `--metamodels` folders, each folder under `metamodels/<n>/`. It opens the page in
@@ -160,11 +166,14 @@ sequenceDiagram
    (BPMN, BPMN Lite, C4, UML, LeanIX, Backstage). Only a metamodel none of these has is asked of the network, at its
    IRI. Of a language the pack has, the rest — shapes, viewpoints, reference data — is not asked for at all, since no
    drawing reads it, so a site is drawn the same with a network and without one.
-4. **The drawings.** For each context the kernel's palette generator gives the types' notation, as la-gram's
-   palette has it, and `renderDiagramPreview` draws each view for it. Each drawing goes back as soon as it is made,
-   with the IRIs of the shapes and lines in it. The page marks each shape and line with its fragment
-   (`{view}#node-…`), links it to its concept's page, and names the notation's pictures by their IRIs at
-   meta.linked.archi, as the built-in renderer does. A picture from a folder is linked to its copy in the site.
+4. **The drawings.** For each context the kernel's palette generator gives the types' notation, as la-gram's palette
+   has it, and `renderCompleteDiagramPreview` draws each view for it. It returns when the view's pictures, icons and
+   line ends have loaded, so that each is in the drawing. It waits up to 10 seconds for one that does not load, and
+   later drawings do not wait for that one again. Each drawing goes back as soon as it is made, with the IRIs of the
+   shapes and lines in it. The page marks each shape and line with its fragment (`{view}#node-…`), links it to its
+   concept's page, and names the notation's pictures by their IRIs at meta.linked.archi, as the built-in renderer
+   does. A picture from a folder is linked to its copy in the site. A view with annotation layers is drawn several
+   times, and the drawings are merged into one ([Annotation layers](#annotation-layers)).
 5. **On the view's page.** `HtmlPageGenerator` puts the drawings in the page where the built-in renderer's would be:
    the links made relative to the page, the fragments as ids on the drawing shown first, a context that draws the
    view alike sharing its drawing. A view la-gram draws nothing of — its nodes neither elements nor figures la-gram
@@ -172,7 +181,8 @@ sequenceDiagram
    drawn*.
 
 The log says how far it has got: the model read, the metamodels loaded, the palettes made, and every hundred views
-drawn, at `INFO`. Parts of a metamodel that were not loaded and that no drawing reads are named in one `INFO` line;
+drawn, at `INFO`. When the many drawings of a view with annotation layers take long, it says every 30 seconds how many
+of them are made. Parts of a metamodel that were not loaded and that no drawing reads are named in one `INFO` line;
 anything else that went wrong is a warning. The run stops with an error, with the last lines of Chrome's log, when
 Chrome stops, when the page has said nothing for two minutes, or when the drawing has taken thirty minutes.
 
@@ -180,6 +190,39 @@ Chrome runs inside its sandbox where it can. As root it is started without one, 
 inside it; and where it reports that it has no sandbox — in a container run as another user, whose seccomp profile
 refuses Chrome the user namespaces its sandbox needs — it is started again without one. The page is rdf2docs' own,
 served with the model alone.
+
+### Annotation layers
+
+An annotation layer is an `arch-vis:Overlay` of the model. It holds annotations, which are notes, shapes and lines
+drawn over a diagram, and highlights, which are styles laid over what is in the diagram. A view's page has one drawing
+for each presentation context. The drawing holds all the layers, and the page shows any of them by hiding the rest.
+
+1. **Which layers a view has.** `AnnotationLayers` reads them from the view's nodes and lines and from the styles laid
+   over these (`arch-vis:inOverlay`). It sorts them by name, as la-gram lists them. la-gram draws the first one on top.
+   In the drawings a layer is known by its number in this list.
+2. **Which drawings are made.** la-gram draws a view with the layers it is told to draw. The renderer page has it draw
+   the diagram alone, the diagram with each single layer, and the diagram with all layers. When several layers
+   highlight the same element, that element may look different for each combination of them, so the page asks for these
+   combinations too. If a view needs more than 128 of them, the page leaves them out: an element then has a look for
+   each layer alone and one for all of them together, and the run warns about it.
+3. **How they are merged.** `scripts/la-gram-renderer/layers.ts` starts from the diagram alone. It adds the
+   annotations from the drawing with all layers, which has them in la-gram's order. It gives each highlighted element
+   and line a visual for each look that differs. Shades, line ends and other definitions are written once, at the start
+   of the drawing. la-gram defines a shade in the shape that uses it, so a shade could otherwise be lost for the rest
+   of the drawing when *Download SVG* removes that shape.
+4. **How the parts are marked.** An annotation has the number of its layer in `data-overlay`. The visual of a highlight
+   has the numbers of the layers that give it in `data-highlight`. `data-box` on the `<svg>` is the area of the diagram
+   alone, and `data-box-<n>` the area with layer `<n>`. Whatever is hidden when the page opens has the class `hidden`,
+   so the page also opens right without JavaScript.
+5. **What the page does.** `diagram.js` hides the annotations of the layers that are not ticked. For each highlighted
+   element it shows the visual that names the most layers, all of them ticked. It gives the viewport the area around
+   the areas of what is shown. *Download SVG* removes the hidden parts and the marks, so the file saved is the drawing
+   that la-gram makes for the same layers.
+
+`diagram.svg` is la-gram's own drawing of the view as its page opens (`POST /opened`), without hidden parts or marks.
+
+The built-in renderer writes the same marks for annotations, each layer in a group of its own. It does not draw
+highlights.
 
 ## The notation
 
@@ -198,8 +241,9 @@ views with `--renderer built-in` or where no Chrome or Chromium is found:
 | `MetamodelFolders.kt` | kernel `metamodel-manager/asset-sources.ts` (`UploadedAssetSource`) | Reads the `--metamodels` folders: finds a document by the IRIs it can be referred to by, and an icon's image by its IRI |
 | `Appearance.kt` | kernel `model-manager/appearance.ts` | A node's or a line's own look (`arch-vis:style`), its colours read as meant |
 | `ModelLabels.kt` | kernel `context-names.ts`, `element-pictures.ts`, `label-expression.ts` | A concept's name and picture for a presentation context, and label expressions |
+| `AnnotationLayers.kt` | la-gram `ui/canvas/annotating.ts` (`overlaysInOrder`) | A view's annotation layers, with their names and in la-gram's order |
 | `Shapes.kt` | la-gram `ui/canvas/notation-shapes.ts` | The core shapes, a notation's own shapes from their path templates, badge placement, label wrapping and layout, end markers, type icons |
-| `DiagramRenderer.kt` | la-gram `ui/canvas/rdf-renderer.ts` | A view as SVG: the three rendering modes, the figures (group, note, shape, reference), nesting, lines docked on the outlines drawn |
+| `DiagramRenderer.kt` | la-gram `ui/canvas/rdf-renderer.ts` | A view as SVG: the three rendering modes, the figures (group, note, shape, reference), nesting, lines docked on the outlines drawn, the annotation layers |
 
 The **notation pack** is the languages' Turtle files, in `src/main/resources/notation/`, laid out as
 `https://meta.linked.archi/` is published: for each language its manifest, ontology, notation, presentation contexts
@@ -211,10 +255,14 @@ it ([the notation pack](03-devops.md#the-notation-pack)).
 **The notation's pictures are meta.linked.archi's.** A glyph (`arch-vis:iconSymbol`), a type's picture
 (`arch:prefVisNotation`) and a decoration's symbol (`arch-vis:decorSymbol`) are IRIs under
 `https://meta.linked.archi/`, which serves them; the pages show them there, and nothing is copied into the jar or the
-site. The images of a `--metamodels` folder are the exception: they are copied into the site
-([A metamodel of your own](#a-metamodel-of-your-own)). A decoration's symbol is drawn inside a line's marker, in the
-line's colour, so its content is read (`Published.kt`) when a view is drawn — once a run, and, when meta.linked.archi
-cannot be reached, not at all: the marker then has the same decoration's built-in geometry.
+site, with two exceptions. The images of a `--metamodels` folder are copied into the site
+([A metamodel of your own](#a-metamodel-of-your-own)). And where la-gram's renderer draws an element as its glyph alone
+(`arch-vis:IconCentric`), the drawing holds the glyph itself, filled with the element's colour.
+
+A decoration's symbol is drawn inside a line's marker, in the line's colour, so its content is read when a view is
+drawn. la-gram's renderer reads it from the kernel's assets in the jar. The built-in renderer reads it from
+meta.linked.archi (`Published.kt`), once a run. When meta.linked.archi cannot be reached, the marker has the same
+decoration's built-in geometry.
 
 **Presentation contexts.** A context may name another notation set (`arch:usesNotationSet`), and the model may
 give an audience its own names (SKOS-XL labels), pictures (`arch:altVisNotation`), label expressions and looks
@@ -295,10 +343,7 @@ IRI.
 lists them in the job. The page indexes them in an `UploadedAssetSource` that is asked before the kernel's own
 assets and the notation pack, as la-gram asks an upload first, and asks the network for nothing under a folder
 metamodel's base. An image a drawing names is linked to the site's copy. An image under a folder metamodel's base
-that no folder has is left out of the drawing, and the run lists such addresses in one line. The renderer is built
-on la-gram-canvas 0.6.0 with kernel 0.1.8, which does not read a descriptor's `arch-vis:basedOn`, so until it is
-built again on a later release it draws a type whose descriptor is based on another with its own descriptor's
-values only. `--renderer built-in` draws such a type whole.
+that no folder has is left out of the drawing, and the run lists such addresses in one line.
 
 **A site shows what it is made with.** A site made with a metamodel that is not published shows the metamodel's
 name, its type names, groups, presentation contexts, notation and type IRIs to anyone who can open the site. It

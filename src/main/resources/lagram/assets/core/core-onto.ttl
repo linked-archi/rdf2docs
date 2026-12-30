@@ -34,13 +34,19 @@ Trademarked names (UML, BPMN, ArchiMate, TOGAF, etc.) referenced herein are prop
     '''@en ;
     dcterms:created                                         "2019-03-17"^^xsd:date ;
     dcterms:issued                                          "2019-03-17"^^xsd:date ;
-    dcterms:modified                                        "2026-12-04"^^xsd:date ;
+    dcterms:modified                                        "2026-12-17"^^xsd:date ;
     dcterms:publisher                                            "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                                             "draft" ;
     owl:versionIRI                                          <https://meta.linked.archi/core#> ;
-    owl:versionInfo                                         "0.8.0"@en ;
-    owl:priorVersion                                        <https://meta.linked.archi/core/0.7.0#> ;
-    skos:historyNote                                        '''0.8.0 — multiplicity on a relationship's ends.
+    owl:versionInfo                                         "0.9.0"@en ;
+    owl:priorVersion                                        <https://meta.linked.archi/core/0.8.0#> ;
+    skos:historyNote                                        '''0.9.0 — relationship types with no direction.
+arch:undirected true on a qualified relationship class says that its relationships have no direction: one
+from A to B is the same relationship as one from B to A. It is stated on the class, because a language may
+write a directed class with the same predicate, and it is not inherited. arch:Association carries it. See
+DD-51.
+
+0.8.0 — multiplicity on a relationship's ends.
 arch:sourceMultiplicity and arch:targetMultiplicity: how many concepts may be related at each end of a
 qualified relationship, written as n, *, n..m or n..*. A language whose specification defines
 multiplicity, or a custom metamodel, declares its own as subproperties and narrows them in its shapes. A
@@ -194,7 +200,7 @@ With RDF 1.2, rdf:reifies provides the standardized bridge between the direct tr
 replacing the older rdf:Statement approach.
 
 Instances of QualifiedRelationship are not reification workarounds — they are managed architectural objects
-that support lifecycle (proposed → approved → deprecated), governance (ownership, approval), and higher-order
+that can carry an approval state (Proposed, then Approved), a lifecycle stage, an owner, and higher-order
 links (a risk assessment targeting a data flow).
     ''' ;
     rdfs:seeAlso    <https://www.w3.org/TR/prov-o/#qualifiedForms>,
@@ -1094,6 +1100,22 @@ constraints, are SHACL's.'''@en ;
     rdfs:range      xsd:boolean ;
 .
 
+:undirected
+    a               owl:AnnotationProperty ;
+    skos:prefLabel  "undirected"@en ;
+    skos:definition '''Denotes that a qualified relationship class has no direction: a relationship of
+        the class from one concept to another is the same relationship as one from the second to
+        the first. Its arch:source and arch:target are the two ends, in no order that means
+        anything, and a tool that compares relationships compares them either way round.'''@en ;
+    skos:scopeNote  '''Stated on the class, not by declaring its unqualified predicate an
+        owl:SymmetricProperty: a language may write a directed class with the same predicate, as
+        ArchiMate writes Association and DirectedAssociation both with associatedWith, and a
+        symmetric predicate would make the directed one symmetric too. Like arch:isAbstractClass,
+        it does not propagate through rdfs:subClassOf: a subclass that has a direction does not
+        carry it. A class without it has a direction. See DD-51.'''@en ;
+    rdfs:range      xsd:boolean ;
+.
+
 :refinedInto
     a               owl:ObjectProperty ;
     skos:prefLabel  "refinedInto"@en ;
@@ -1164,6 +1186,7 @@ modelling language where it has one for the two.'''@en ;
     a                 owl:Class ;
     rdfs:subClassOf   :QualifiedRelationship ;
     :unqualifiedForm  :associatedWith ;
+    :undirected       true ;
     skos:prefLabel    "Association"@en ;
     skos:definition   '''A relationship between two model concepts that have to do with each other, where
 nothing more specific is said; it has no direction.'''@en ;
@@ -1520,43 +1543,75 @@ states may exist on the path from baseline to target.'''@en ;
 .
 
 ## ═══════════════════════════════════════════════════════════════════════════════
-## Approval State — Governance Standing of a Model Concept
+## Approval State — Whether a Statement in a Model Is Endorsed
 ##
-## Whether a concept has been through governance review and carries
-## authority. Orthogonal to both lifecycle stage and architecture state:
-## approval classifies the standing of the description, lifecycle
-## classifies the subject, architecture state classifies the temporal
-## reality the model represents.
+## Whether the accountable authority has endorsed what a model, or one
+## concept in it, states. It describes the description, never the thing
+## described: lifecycle stage classifies the subject, architecture state
+## classifies the temporal reality the model represents, approval state
+## classifies the standing of the statement itself. See DD-50.
 ## ═══════════════════════════════════════════════════════════════════════════════
 
 :ApprovalState
     a               owl:Class ;
     skos:prefLabel  "Approval State"@en ;
-    skos:definition '''The governance standing of a model concept — whether it has been
-reviewed and endorsed by the accountable authority.'''@en ;
-    skos:scopeNote  '''Distinct from three neighbouring vocabularies:
+    skos:definition '''Whether the accountable authority has endorsed a statement in a
+model — the model as a whole, or one concept in it.'''@en ;
+    skos:scopeNote  '''Approval state describes the description, never the thing described.
+It answers one question: has anyone with the authority to do so agreed to what
+the model says here?
+
+Distinct from four neighbouring classifications:
 
 * ap:LifecycleStage says where the subject sits in its own life (Active, Phase Out).
-  An application can be Approved and Retired at the same time.
+  An application can be Approved and Retired at the same time: it is gone, and
+  the record of it still stands.
 * arch:ArchitectureState says which temporal reality a model describes
-  (Baseline, Target, Transitional).
+  (Baseline, Target, Transitional). A target model is Proposed until it is
+  endorsed, and Approved afterwards.
 * ad:DecisionState says whether a decision *record* is settled. Approval state
   applies to the architecture element or model, not to the decision about it.
+  An accepted decision is the usual evidence for an approval: it names the
+  concepts it concerns with ad:relatedConcept.
+* Being approved for use — a sanctioned technology, a mandated standard — is a
+  classification of the thing itself, as a ring of a technology radar is. It is
+  not an approval state.
+
+A proposal to change an approved concept does not make that concept Proposed.
+The concept stays Approved where it is; the model that describes the change
+carries Proposed until the change is endorsed.
 
 The vocabulary is deliberately open — per DD-23 there is no owl:oneOf, so a
 consumer may add states its governance process needs (UnderReview, Delegated)
 without editing this ontology. Constrain the permitted set in SHACL.'''@en ;
+    skos:historyNote '''Proposed and Approved were first listed among the lifecycle states of the
+ArchiMate reference data. They moved here because they say whether a description
+is endorsed, not where its subject is in its life. See DD-50.'''@en ;
+    rdfs:seeAlso    <https://pubs.opengroup.org/togaf-standard/ea-capability-and-governance/chap03.html> ;
 .
 
 :approvalState
     a               owl:ObjectProperty ;
     skos:prefLabel  "approval state"@en ;
-    skos:definition '''Links a ModelConcept or Model to its governance standing.'''@en ;
-    skos:example    '''ex:PaymentGateway a am4:ApplicationComponent ;
-    arch:approvalState arch:Approved ;
+    skos:definition '''Links a Model or ModelConcept to the standing of what it states —
+whether the accountable authority has endorsed it.'''@en ;
+    skos:example    '''# A whole model: a target design put forward, not yet endorsed
+ex:TargetPaymentArch a arch:Model ;
+    arch:architectureState arch:Target ;
+    arch:approvalState     arch:Proposed .
+
+# One concept: the endorsed record of a running application
+ex:PaymentGateway a am4:ApplicationComponent ;
+    arch:approvalState  arch:Approved ;
     ap:atLifecycleStage ap:Active .'''@en ;
-    skos:scopeNote  '''At most one approval state applies at a time, but this is not declared
-owl:FunctionalProperty — see DD-23 for why. Enforce sh:maxCount 1 in SHACL.'''@en ;
+    skos:scopeNote  '''A state on a Model applies to every concept in that model (arch:inModel)
+that carries none of its own. A concept's own state takes precedence. Where
+neither is stated, the standing is unknown — it is not Proposed.
+
+At most one approval state applies at a time, but this is not declared
+owl:FunctionalProperty — see DD-23 for why. Enforce sh:maxCount 1 in SHACL.
+The property holds the current standing only: record how it was reached with
+an ad:Decision, and an earlier standing with prov:wasRevisionOf.'''@en ;
     rdfs:range      :ApprovalState ;
 .
 
@@ -1564,16 +1619,17 @@ owl:FunctionalProperty — see DD-23 for why. Enforce sh:maxCount 1 in SHACL.'''
     a               :ApprovalState ;
     skos:prefLabel  "Proposed"@en ;
     skos:altLabel   "Submitted"@en ;
-    skos:definition '''Put forward for governance review but not yet endorsed. The concept
-carries no authority and may be changed or withdrawn.'''@en ;
+    skos:definition '''Put forward and not yet endorsed. The statement carries no authority
+and may be changed or withdrawn.'''@en ;
 .
 
 :Approved
     a               :ApprovalState ;
     skos:prefLabel  "Approved"@en ;
     skos:altLabel   "Endorsed"@en ;
-    skos:definition '''Reviewed and endorsed by the accountable authority. The concept is
-binding for the scope it governs.'''@en ;
+    skos:definition '''Endorsed by the accountable authority. For a description of what
+exists, it is the accepted record; for a description of what is intended, it is
+the agreed direction.'''@en ;
 .
 
 :meetsPurpose

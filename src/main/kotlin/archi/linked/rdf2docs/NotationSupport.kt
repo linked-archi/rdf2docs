@@ -1,5 +1,6 @@
 package archi.linked.rdf2docs
 
+import archi.linked.rdf2docs.notation.AnnotationLayers
 import archi.linked.rdf2docs.notation.ClassHierarchy
 import archi.linked.rdf2docs.notation.DiagramRenderer
 import archi.linked.rdf2docs.notation.MetamodelFolders
@@ -66,6 +67,7 @@ class NotationSupport(
 
     val styles = pack.styles(defaultContext)
     val labels = ModelLabels(t, { pack.typeLabel(it) }, prefixes)
+    val layers = AnnotationLayers(t, labels)
     val chooser = TypeChooser(t, pack)
     val icons = SiteIcons(folders, outputDir)
     val looks = TypeLooks(pack, styles, t, icons)

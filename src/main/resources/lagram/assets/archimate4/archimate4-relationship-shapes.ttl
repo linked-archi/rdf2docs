@@ -18,6 +18,10 @@
     owl:imports                   <https://meta.linked.archi/core#>,
                                   <https://meta.linked.archi/core-shapes#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''ArchiMate is a registered trademark of The Open Group in the United States and
+other countries. The ArchiMate® 4 Specification is Copyright © 2012-2026, The Open Group, all rights reserved.
+This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license
+above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate4/shapes#" ;
     vann:preferredNamespacePrefix "am4sh" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
@@ -27,7 +31,7 @@ ArchiMate 4.0 relationship validity matrix (Appendix B), including the relations
 between relationships of Table B-1. Validates qualified relationship instances and
 unqualified direct triples. Pure SHACL core.'''@en ;
     dcterms:created               "2026-04-28"^^xsd:date ;
-    dcterms:modified              "2026-10-11"^^xsd:date ;
+    dcterms:modified              "2026-12-09"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionIRI                <https://meta.linked.archi/archimate4/shapes/4.0#> ;

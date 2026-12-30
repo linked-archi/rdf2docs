@@ -53,7 +53,7 @@ class LaGramRendererTest {
     fun `a view's page shows the drawer's drawing, the views with a layout each drawn for every context`() {
         val html = generate { views, contexts ->
             // Sketch places its node without bounds: it has no layout, and is not drawn.
-            assertTrue(main in views && "${BASE}model/shop/view/sketch" !in views, "views drawn: $views")
+            assertTrue(ViewToDraw(main) in views && views.none { it.iri == "${BASE}model/shop/view/sketch" }, "views drawn: $views")
             assertEquals(null, contexts.first())
             mapOf(main to contexts.map { context ->
                 LaGramRenderer.Drawing(
@@ -72,7 +72,7 @@ class LaGramRendererTest {
 
     @Test
     fun `a view the renderer draws nothing of has no drawing, its shapes listed`() {
-        val html = generate { views, contexts -> views.associateWith { contexts.map { LaGramRenderer.Drawing(it, "<svg/>", emptySet()) } } }
+        val html = generate { views, contexts -> views.associate { view -> view.iri to contexts.map { LaGramRenderer.Drawing(it, "<svg/>", emptySet()) } } }
         assertFalse(File(html, "model/shop/view/main/diagram.svg").exists(), "an empty drawing is written")
         assertTrue("""<tr id="node-n1">""" in File(html, "model/shop/view/main/index.html").readText(), "the shapes are not listed")
     }
@@ -97,13 +97,41 @@ class LaGramRendererTest {
         assumeTrue(chrome != null, "no Chrome or Chromium to run la-gram's renderer in")
         fun drawings(name: String, content: ByteArray): Map<String, List<LaGramRenderer.Drawing>> {
             val input = File(out, name).apply { writeBytes(content) }
-            return LaGramRenderer(chrome!!, input).draw(listOf(main), listOf(null))
+            return LaGramRenderer(chrome!!, input).draw(listOf(ViewToDraw(main)), listOf(null))
         }
         val model = GRAPH.toByteArray()
         val expected = drawings("shop.trig", model)
         assertTrue("djs-element" in expected.getValue(main).single().svg, "not la-gram's drawing")
         assertEquals(expected, drawings("shop.trig.gz", RioCompression.GZIP.compress(model)))
         assertEquals(expected, drawings("shop.trig.zst", RioCompression.ZSTD.compress(model)))
+    }
+
+    @Test
+    fun `an element drawn as its icon is filled in from the first presentation on`() {
+        val chrome = LaGramRenderer.findChrome(null)
+        assumeTrue(chrome != null, "no Chrome or Chromium to run la-gram's renderer in")
+        val input = File(out, "icon.ttl").apply {
+            writeText(
+                """
+                @prefix arch: <https://meta.linked.archi/core#> . @prefix arch-vis: <https://meta.linked.archi/core-vis#> .
+                @prefix am: <https://meta.linked.archi/archimate3/onto#> . @prefix ex: <https://example.org/la/shop/> .
+                ex:model a arch:Model ; arch:modelConformsToMetamodel <https://meta.linked.archi/archimate3/metamodel#ArchiMate3.2> .
+                ex:orders a am:ApplicationComponent ; arch:inModel ex:model . ex:view a arch:View ; arch:inModel ex:model .
+                ex:node a arch-vis:ArchNode ; arch-vis:view ex:view ; arch-vis:archElement ex:orders ; arch-vis:style ex:style ;
+                    arch-vis:bounds-x 0 ; arch-vis:bounds-y 0 ; arch-vis:bounds-w 120 ; arch-vis:bounds-h 90 .
+                ex:style a arch-vis:Style ; arch-vis:renderingMode arch-vis:IconCentric .
+                """.trimIndent(),
+            )
+        }
+        val contexts = listOf(null, "https://meta.linked.archi/archimate3/presentation-contexts#ArchitectContext")
+        val drawings = LaGramRenderer(chrome!!, input).draw(listOf(ViewToDraw("https://example.org/la/shop/view")), contexts)
+            .getValue("https://example.org/la/shop/view")
+        assertEquals(contexts, drawings.map { it.context })
+        // la-gram draws the inside of an icon as a second image under it, once it has read the icon.
+        for (drawing in drawings) {
+            assertTrue("la-shape-icon-insides" in drawing.svg, "the icon is not filled in for ${drawing.context ?: "the first presentation"}")
+            assertFalse("data-glyph" in drawing.svg, "the drawing names where the renderer's page read the icon")
+        }
     }
 
     @Test

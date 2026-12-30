@@ -1,5 +1,6 @@
 package archi.linked.rdf2docs
 
+import archi.linked.rdf2docs.notation.AnnotationLayer
 import archi.linked.rdf2docs.notation.MetamodelFolders
 import archi.linked.rdf2docs.notation.localName
 import kotlinx.coroutines.*
@@ -104,6 +105,9 @@ object HtmlPageGenerator {
     /** Each view's drawings by la-gram's renderer, when the run draws with it; null with the built-in renderer. */
     private var drawings: Map<String, List<LaGramRenderer.Drawing>>? = null
 
+    /** Whether the views open with their annotation layers shown. */
+    private var showAnnotations = false
+
     // Read and written from every generation coroutine, so it cannot be a plain map. `getOrPut` on a
     // ConcurrentHashMap is not atomic — two threads can resolve the same label once each — but the
     // result is identical either way, which is cheaper than holding a lock across a SPARQL query.
@@ -156,11 +160,15 @@ object HtmlPageGenerator {
      * with a layout for every context at once, before the pages are written.
      *
      * [folders] are the metamodels given with `--metamodels`, for a model on a metamodel rdf2docs does not carry.
+     *
+     * With [showAnnotations], each view opens with all its annotation layers shown, otherwise with all of them hidden.
+     * A view that holds nothing but annotations always opens with them shown.
      */
     fun generate(repository: Repository, baseIri: String, outputDir: File, ns: Namespaces, graphConfig: GraphConfig = GraphConfig(),
                  presentationContext: String? = null, drawer: ViewDrawer? = null,
-                 folders: MetamodelFolders = MetamodelFolders.NONE): GenerationResult = runBlocking {
+                 folders: MetamodelFolders = MetamodelFolders.NONE, showAnnotations: Boolean = false): GenerationResult = runBlocking {
         this@HtmlPageGenerator.ns = ns
+        this@HtmlPageGenerator.showAnnotations = showAnnotations
         labelCache.clear()
         ProvenanceSection.reset()
         drawings = null
@@ -173,8 +181,11 @@ object HtmlPageGenerator {
             notation = NotationSupport(conn, outputDir, presentationContext, folders)
             val (subjects, unpaged) = scanSubjects(conn, baseIri, ns)
             drawings = drawer?.let { d ->
-                val views = subjects.values.filter { it.kind == ResourceKind.VIEW && notation.renderer.hasLayout(it.iri) }.map { it.iri }
-                d.draw(views, (listOf<String?>(null) + notation.contexts.map { it.iri }).distinct())
+                val views = subjects.values.filter { it.kind == ResourceKind.VIEW && notation.renderer.hasLayout(it.iri) }.map { view ->
+                    val layers = notation.layers.of(view.iri)
+                    ViewToDraw(view.iri, layers.map { it.iri }, shownAtFirst(layers))
+                }
+                d.draw(views, (listOf(notation.defaultContext, null) + notation.contexts.map { it.iri }).distinct())
             }
             nameRelationships(conn, subjects)
             val site = Site(baseIri, subjects, Site.owners(unpaged, subjects, baseIri))
@@ -904,21 +915,25 @@ ${relRows.joinToString("\n")}
         return elemsHtml to relsHtml
     }
 
+    /** The numbers of the annotation layers that a view opens with. */
+    private fun shownAtFirst(layers: List<AnnotationLayer>): List<Int> = if (showAnnotations) layers.indices.toList() else emptyList()
+
     /**
-     * The view's drawing, in its notation, with a toolbar: the presentation context it is drawn for, zoom, the names
-     * on its lines, and the SVG to download; and a legend of the types it shows. The drawing for the site's default
-     * context carries the shapes' fragments as ids; each other context that draws the view differently is a second
-     * drawing on the page, shown when chosen. Returns the section and the shapes drawn.
+     * The view's drawing, in its notation, with a toolbar: the presentation context it is drawn for, its annotation
+     * layers, zoom, the names on its lines, and the SVG to download; and a legend of the types it shows. The drawing for
+     * the site's default context carries the shapes' fragments as ids; each other context that draws the view
+     * differently is a second drawing on the page, shown when chosen. Returns the section and the shapes drawn.
      */
     private fun diagramSection(site: Site, viewIri: String, back: String, dir: File): Pair<String, Set<String>> {
         val r = notation.renderer
         if (!r.hasLayout(viewIri)) return "" to emptySet()
         val hrefOf = { iri: String -> site.href(iri, back) }
+        val layers = notation.layers.of(viewIri)
         // The view drawn for a context: by la-gram's renderer when the run draws with it (each context drawn already,
         // its definitions' ids its own), else by the built-in one.
         val laGram = drawings
         val draw: (String?, Boolean, String) -> archi.linked.rdf2docs.notation.RenderedDiagram? = if (laGram == null) { context, withIds, idPrefix ->
-            r.render(viewIri, context, back, hrefOf, withIds = withIds, idPrefix = idPrefix)
+            r.render(viewIri, context, back, hrefOf, withIds = withIds, idPrefix = idPrefix, layers = layers.map { it.iri }, shown = shownAtFirst(layers))
         } else { context, withIds, _ ->
             // A view la-gram draws nothing of — its nodes neither elements nor figures it knows — has its shapes listed.
             laGram[viewIri]?.firstOrNull { it.context == context && it.drawn.isNotEmpty() }?.let {
@@ -927,11 +942,12 @@ ${relRows.joinToString("\n")}
                 // An image still named at an address a folder stands for is shown from the site's copy, or left out, as
                 // the built-in renderer shows it, so that the page never asks for it where the metamodel would be published.
                 val imageHref = { address: String -> notation.icons.inDrawing(address, back) }
-                archi.linked.rdf2docs.notation.RenderedDiagram(LaGramRenderer.forPage(it.svg, hrefOf, withIds, assetHref, imageHref), it.drawn, 0.0, 0.0)
+                val forPage = { svg: String -> LaGramRenderer.forPage(svg, hrefOf, withIds, assetHref, imageHref) }
+                archi.linked.rdf2docs.notation.RenderedDiagram(forPage(it.svg), it.drawn, 0.0, 0.0, it.opened?.let(forPage))
             }
         }
         val primary = draw(notation.defaultContext, true, "d0-") ?: return "" to emptySet()
-        File(dir, "diagram.svg").writeText("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n${primary.svg}")
+        File(dir, "diagram.svg").writeText("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n${primary.opened ?: primary.svg}")
 
         // The other contexts: a drawing for each that draws the view differently, else the one it draws alike.
         val variants = mutableListOf(primary.svg)
@@ -961,6 +977,18 @@ ${relRows.joinToString("\n")}
         }
         // The other drawings start hidden; the script shows one, by class, when its context is chosen.
         val svgs = variants.mapIndexed { i, s -> if (i == 0) s else s.replaceFirst("class=\"la-diagram\"", "class=\"la-diagram hidden\"") }
+        // A tick box for each annotation layer of which a drawing on the page has something to show. A layer may only
+        // highlight, for example, and the built-in renderer draws no highlights.
+        val offered = layers.withIndex().filter { (number, _) -> svgs.any { " data-box-$number=\"" in it } }
+        val ticked = if (showAnnotations || " data-box=\"" !in primary.svg) " checked" else ""
+        val layerBoxes = if (offered.isEmpty()) "" else buildString {
+            append("\n        <span class=\"layers\" role=\"group\" aria-label=\"Annotations\">")
+            if (offered.size > 1) append("Annotations ")
+            for ((number, layer) in offered) {
+                append("<label><input type=\"checkbox\" data-layer=\"$number\" value=\"${escapeHtml(layer.iri)}\"$ticked> ${escapeHtml(layer.name)}</label>")
+            }
+            append("</span>")
+        }
         // Names on the lines to show or hide: la-gram's renderer draws a relationship's name only where the view says.
         val namesToggle = if (laGram == null || svgs.any { "la-connection-label" in it }) "\n        <label><input type=\"checkbox\" class=\"names\"> Names on lines</label>" else ""
 
@@ -968,7 +996,7 @@ ${relRows.joinToString("\n")}
         val html = """
     <h2>Diagram</h2>
     <div class="diagram-wrap">
-      <div class="diagram-bar">$select
+      <div class="diagram-bar">$select$layerBoxes
         <span class="seg"><button data-zoom="out" title="Zoom out (−)">−</button><button data-zoom="fit" title="The whole view (0)">Fit</button><button data-zoom="1" title="Actual size (1)">1:1</button><button data-zoom="in" title="Zoom in (+)">+</button></span>
         <span class="zoom">100%</span>
         <button class="btn" data-zoom="full" title="Full screen">⛶</button>$namesToggle

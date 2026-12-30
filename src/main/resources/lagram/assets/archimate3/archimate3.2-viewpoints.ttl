@@ -17,6 +17,7 @@
     a                             owl:Ontology ;
     owl:imports                   <https://meta.linked.archi/core#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate3/viewpoints#" ;
     vann:preferredNamespacePrefix "amvp" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
