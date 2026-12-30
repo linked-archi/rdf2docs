@@ -39,11 +39,22 @@
 # follows a few fixed steps, and a longer chain only once derived. One
 # that needs the relationship itself (the kind of an access) reads
 # its qualified resource.
+#
+# A finding of elements that nothing reaches (a behaviour nobody is
+# assigned to, a service or a capability nothing realizes) takes the
+# reached elements away with MINUS, so the chains are followed once
+# for the question. A FILTER NOT EXISTS follows them again for each
+# element asked about, and Oxigraph then takes four times as long on
+# a model twice the size.
 #################################################################
 
 <https://meta.linked.archi/archimate4/questions#>
     a                             arch:QuestionSet ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''ArchiMate is a registered trademark of The Open Group in the United States and
+other countries. The ArchiMate® 4 Specification is Copyright © 2012-2026, The Open Group, all rights reserved.
+This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license
+above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate4/questions#" ;
     vann:preferredNamespacePrefix "am4q" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
@@ -52,7 +63,7 @@
 dependencies, data access, responsibilities, realization and traceability — and the findings that show where a
 concern the ArchiMate 4.0 viewpoints frame is not met. Each is executable SPARQL (see arch:ModelQuestion).'''@en ;
     dcterms:created               "2026-10-27"^^xsd:date ;
-    dcterms:modified              "2026-10-27"^^xsd:date ;
+    dcterms:modified              "2026-12-27"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionInfo               "0.1.0" ;
@@ -728,7 +739,7 @@ concern the ArchiMate 4.0 viewpoints frame is not met. Each is executable SPARQL
           ?behaviour rdf:type ?behaviourType ;
                      arch:inModel ?model .
           # Directly, or as DR 2 derives it in line with compositions and aggregations.
-          FILTER NOT EXISTS { ?from am4:assignedTo ?to . ?to (am4:composedOf|am4:aggregates|am4:assignedTo)* ?behaviour }
+          MINUS { ?from am4:assignedTo ?to . ?to (am4:composedOf|am4:aggregates|am4:assignedTo)* ?behaviour }
           OPTIONAL { ?behaviour skos:prefLabel ?label . FILTER(lang(?label) = "" || langMatches(lang(?label), "en")) }
         }
         ORDER BY ?type ?label
@@ -769,7 +780,7 @@ concern the ArchiMate 4.0 viewpoints frame is not met. Each is executable SPARQL
           ?service rdf:type ?serviceType ;
                    arch:inModel ?model .
           # Directly, or as DR 2 derives it through structural relationships in line.
-          FILTER NOT EXISTS { ?from am4:realizes ?to . ?to (am4:composedOf|am4:aggregates|am4:assignedTo|am4:realizes)* ?service }
+          MINUS { ?from am4:realizes ?to . ?to (am4:composedOf|am4:aggregates|am4:assignedTo|am4:realizes)* ?service }
           OPTIONAL { ?service skos:prefLabel ?label . FILTER(lang(?label) = "" || langMatches(lang(?label), "en")) }
         }
         ORDER BY ?label
@@ -913,9 +924,9 @@ concern the ArchiMate 4.0 viewpoints frame is not met. Each is executable SPARQL
           }
           ?capability rdf:type ?capabilityType ;
                       arch:inModel ?model .
-          FILTER NOT EXISTS {
-            ?capability (am4:composedOf|am4:aggregates)* ?part .
+          MINUS {
             ?realizer am4:realizes ?part .
+            ?capability (am4:composedOf|am4:aggregates)* ?part .
           }
           OPTIONAL { ?capability skos:prefLabel ?label . FILTER(lang(?label) = "" || langMatches(lang(?label), "en")) }
         }

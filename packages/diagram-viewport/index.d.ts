@@ -10,7 +10,13 @@ export interface DiagramViewport {
   actualSize(): void;
   zoomIn(): void;
   zoomOut(): void;
-  showDrawing(svg: SVGSVGElement): void;
+  /**
+   * Shows one of the drawings. `bounds` is the area that the drawing covers from now on, for a drawing of which a part
+   * is shown or hidden. Without it, the drawing keeps its area, which is its `viewBox` at first. A viewport that is
+   * fitted to the drawing is fitted again. Otherwise it keeps its zoom and its place.
+   */
+  showDrawing(svg: SVGSVGElement, bounds?: DiagramBounds): void;
+  /** Returns the area that the drawing shown covers. */
   fullBounds(): DiagramBounds;
   focusElement(element: SVGGraphicsElement): boolean;
   destroy(): void;

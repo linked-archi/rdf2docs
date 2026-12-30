@@ -25,8 +25,12 @@ fun interface IconResolver {
     fun withheld(iconIri: String): Boolean = false
 }
 
-/** A view drawn: the `<svg>`, the shapes it drew, and the area it covers. */
-data class RenderedDiagram(val svg: String, val drawn: Set<String>, val width: Double, val height: Double)
+/**
+ * A view drawn: the `<svg>`, the shapes it drew, and the area it covers. [opened] is the drawing as the view's page
+ * opens, without the annotation layers that are hidden then and without the marks that tell the layers apart. It is null
+ * for a view without annotation layers, whose `svg` is that drawing.
+ */
+data class RenderedDiagram(val svg: String, val drawn: Set<String>, val width: Double, val height: Double, val opened: String? = null)
 
 /**
  * Draws a view as la-gram's canvas does (`ui/canvas/rdf-renderer.ts`), as SVG text: each element in its notation —
@@ -38,6 +42,9 @@ data class RenderedDiagram(val svg: String, val drawn: Set<String>, val width: D
  * A presentation context changes what is drawn: the notation set it uses, the names and pictures the model gives
  * that audience, the label expressions for it, and the looks a node or line is given for it.
  *
+ * The notes, shapes and lines of the view's annotation layers are drawn over the diagram, each layer in a group that a
+ * page can hide. The highlights of a layer, which are styles laid over what is in the diagram, are not drawn.
+ *
  * Shapes stay in the view's own coordinates (the `viewBox` starts where the drawing does), each in a group moved to
  * its place, so the geometry is la-gram's shape-local geometry.
  */
@@ -48,20 +55,32 @@ class DiagramRenderer(
     private val labels: ModelLabels,
     private val types: TypeChooser,
 ) {
+    private companion object {
+        /** How far from an outline, in units of the view, a recorded point may lie and still count as on it, as in la-gram. */
+        const val NEAR = 3.0
+    }
+
     private data class Point(val x: Double, val y: Double, val fragment: String? = null)
 
     private data class Node(
         val iri: String, val fragment: String?, val elementIri: String?, val figure: String?, val figureText: String?,
         val figureShape: String?, val referencedView: String?, val bounds: Box, val parent: String?, val own: Appearance?,
-        val contextLooks: Map<String, Appearance>, val labelExpressions: List<LabelExpression>,
+        val contextLooks: Map<String, Appearance>, val labelExpressions: List<LabelExpression>, val layer: String?,
     )
 
     private data class Link(
         val iri: String, val fragment: String?, val relationshipIri: String?, val source: String, val target: String,
         val points: List<Point>, val own: Appearance?, val contextLooks: Map<String, Appearance>, val text: String?, val labelBox: Box?,
+        val layer: String?,
     )
 
     private data class View(val nodes: List<Node>, val links: List<Link>)
+
+    /**
+     * A shape or a line as it is drawn. [layers] are the numbers of the annotation layers without which it is not drawn,
+     * in ascending order. The list is empty for a part of the diagram. [corners] are the points that the drawing covers.
+     */
+    private class Part(val svg: String, val line: Boolean, val layers: List<Int>, val corners: List<Point>)
 
     private val views = ConcurrentHashMap<String, View>()
 
@@ -85,6 +104,9 @@ class DiagramRenderer(
         return own to byContext
     }
 
+    /** The annotation layer that a note, a shape or a line is in, or null. Of several, la-gram takes the first by IRI. */
+    private fun layerOf(shape: Resource): String? = t.objects(shape, NS.VIS + "inOverlay").filterIsInstance<IRI>().minOfOrNull { it.stringValue() }
+
     private fun readView(viewIri: String): View {
         val members = t.subjects(NS.VIS + "view", iri(viewIri)).filterIsInstance<IRI>()
         val linkLabels = t.model.filter(null, iri(NS.VIS + "label"), null).mapNotNull { it.`object` as? Resource }.toSet()
@@ -103,7 +125,8 @@ class DiagramRenderer(
                 }
                 val relationship = (t.first(s, NS.VIS + "archRelationship") as? IRI)?.stringValue()
                 links.add(Link(s.stringValue(), fragmentOf(s.stringValue(), viewIri), relationship, source, target, points(s, viewIri), own, looks,
-                    if (relationship == null) t.firstString(s, NS.SKOS + "prefLabel") else null, labelBox))
+                    if (relationship == null) t.firstString(s, NS.SKOS + "prefLabel") else null, labelBox,
+                    if (relationship == null) layerOf(s) else null))
                 continue
             }
             val x = number(s, "bounds-x") ?: continue
@@ -129,6 +152,7 @@ class DiagramRenderer(
                 Box(x, y, number(s, "bounds-w") ?: Defaults.WIDTH, number(s, "bounds-h") ?: Defaults.HEIGHT),
                 (t.first(s, NS.VIS + "inNode") as? IRI)?.stringValue(), own, looks,
                 expressions.sortedBy { if (it.context != null) 0 else 1 },
+                if (figure == null || figure == "reference") null else layerOf(s),
             ))
         }
         return View(nodes, links)
@@ -163,9 +187,17 @@ class DiagramRenderer(
      * as `id`, so that `{view}#node-{id}` opens the page at it; without, as `data-frag`, for a drawing of another
      * context on the same page. [idPrefix] keeps the drawing's own definitions (markers, gradients) apart from
      * another's on the page.
+     *
+     * [layers] are the view's annotation layers, by IRI, the one drawn on top first. The drawing has all of them, marked
+     * as in la-gram's drawings (`scripts/la-gram-renderer/layers.ts`), and an annotation of any other layer is left out.
+     * [shown] are the numbers in that list of the layers that are shown when the page opens. A view that holds nothing
+     * but annotations opens with all of them.
      */
-    fun render(viewIri: String, context: String?, back: String, hrefOf: (String) -> String?, withIds: Boolean, idPrefix: String, relationshipNames: Boolean = true): RenderedDiagram? {
-        val view = read(viewIri)
+    fun render(viewIri: String, context: String?, back: String, hrefOf: (String) -> String?, withIds: Boolean, idPrefix: String, relationshipNames: Boolean = true,
+               layers: List<String> = emptyList(), shown: List<Int> = emptyList()): RenderedDiagram? {
+        val view = read(viewIri).let { all ->
+            View(all.nodes.filter { it.layer == null || it.layer in layers }, all.links.filter { it.layer == null || it.layer in layers })
+        }
         if (view.nodes.isEmpty()) return null
         val styles = pack.styles(context)
         val defs = Defs(idPrefix)
@@ -173,7 +205,8 @@ class DiagramRenderer(
         val children = view.nodes.groupBy { it.parent }
         val drawn = linkedSetOf<String>()
         val outlines = HashMap<String, List<Pair<Double, Double>>>()
-        val shapes = StringBuilder()
+        val parts = mutableListOf<Part>()
+        val layersOf = HashMap<String, List<Int>>()
 
         // Parents before their children, each parent's children in the view's order.
         val ordered = mutableListOf<Node>()
@@ -182,53 +215,91 @@ class DiagramRenderer(
 
         for (n in ordered) {
             drawn.add(n.iri)
-            val hasChildShapes = children[n.iri].orEmpty().isNotEmpty()
+            // A container is drawn as one for what is in it whenever it is shown itself.
+            val hasChildShapes = children[n.iri].orEmpty().any { it.layer == n.layer }
             val (svg, outline) = if (n.figure != null) drawFigure(n, context, defs, hasChildShapes, back, hrefOf, withIds)
                 else drawElement(n, context, styles, defs, hasChildShapes, back, hrefOf, withIds)
             outlines[n.iri] = outline
-            shapes.append(svg).append('\n')
+            val needs = listOfNotNull(n.layer?.let(layers::indexOf))
+            layersOf[n.iri] = needs
+            parts.add(Part(svg, false, needs, listOf(Point(n.bounds.x, n.bounds.y), Point(n.bounds.x + n.bounds.width, n.bounds.y + n.bounds.height))))
         }
 
-        // Lines: from the reference of each end (a node's centre, a line's middle), through the bend points, docked.
+        // Lines: each along the points its view records, with its ends on the outlines of what it connects.
         val routes = HashMap<String, List<Point>>()
-        val lines = StringBuilder()
         var pending = view.links.filter { (it.source in byIri || view.links.any { l -> l.iri == it.source }) && (it.target in byIri || view.links.any { l -> l.iri == it.target }) }
         var progress = true
         while (pending.isNotEmpty() && progress) {
             progress = false
             val next = mutableListOf<Link>()
             for (l in pending) {
-                fun ref(end: String): Point? = byIri[end]?.let { Point(it.bounds.x + it.bounds.width / 2, it.bounds.y + it.bounds.height / 2) }
-                    ?: routes[end]?.let { midpoint(it) }
-                val a = ref(l.source); val b = ref(l.target)
-                if (a == null || b == null) { next.add(l); continue }
-                val path = listOf(a) + l.points + listOf(b)
-                val start = outlines[l.source]?.let { dock(it, path, true) } ?: a
-                val end = outlines[l.target]?.let { dock(it, path, false) } ?: b
-                val waypoints = listOf(start) + l.points + listOf(end)
+                fun end(iri: String): LineEnd? = byIri[iri]?.let { LineEnd.Shape(it.bounds, outlines[iri].orEmpty()) } ?: routes[iri]?.let { LineEnd.Line(it) }
+                val source = end(l.source); val target = end(l.target)
+                if (source == null || target == null) { next.add(l); continue }
+                val waypoints = drawnRoute(l.points, source, target)
                 routes[l.iri] = waypoints
                 drawn.add(l.iri)
-                lines.append(drawLink(l, waypoints, context, styles, defs, back, hrefOf, withIds, relationshipNames)).append('\n')
+                // A line is shown only together with what it ends on.
+                val needs = (listOfNotNull(l.layer?.let(layers::indexOf)) + layersOf[l.source].orEmpty() + layersOf[l.target].orEmpty()).distinct().sorted()
+                layersOf[l.iri] = needs
+                parts.add(Part(drawLink(l, waypoints, context, styles, defs, back, hrefOf, withIds, relationshipNames), true, needs, waypoints))
                 progress = true
             }
             pending = next
         }
 
-        // The drawing's extent: its shapes, its routes and their names.
-        val xs = mutableListOf<Double>(); val ys = mutableListOf<Double>()
-        view.nodes.forEach { xs += it.bounds.x; xs += it.bounds.x + it.bounds.width; ys += it.bounds.y; ys += it.bounds.y + it.bounds.height }
-        routes.values.flatten().forEach { xs += it.x; ys += it.y }
-        val pad = 20.0
-        val minX = xs.min() - pad; val minY = ys.min() - pad
-        val w = xs.max() - minX + pad; val h = ys.max() - minY + pad
-        val defsSvg = if (defs.markers.isEmpty() && defs.extra.isEmpty()) "" else
-            "<defs class=\"la-notation-markers\">${defs.markers.values.joinToString("")}${defs.extra.values.joinToString("")}</defs>\n"
-        val svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"la-diagram\"" +
-            " width=\"${fmt(w)}\" height=\"${fmt(h)}\" viewBox=\"${fmt(minX)} ${fmt(minY)} ${fmt(w)} ${fmt(h)}\"" +
-            (context?.let { " data-context=\"${xml(it)}\"" } ?: "") + ">\n" +
-            defsSvg + "<g class=\"la-shapes\">\n$shapes</g>\n<g class=\"la-lines\">\n$lines</g>\n</svg>"
-        return RenderedDiagram(svg, drawn, w, h)
+        val open = if (parts.any { it.layers.isEmpty() }) shown else layers.indices.toList()
+        val inView = parts.filter { open.containsAll(it.layers) }
+        val area = boxAround(inView)!!
+        val layered = parts.any { it.layers.isNotEmpty() }
+        return RenderedDiagram(
+            compose(parts, area, context, defs, if (layered) open else null), drawn, area.width, area.height,
+            if (layered) compose(inView, area, context, defs, null) else null,
+        )
     }
+
+    /** The area that the parts of a drawing cover, with a margin around it; null when there are none. */
+    private fun boxAround(parts: List<Part>): Box? {
+        val corners = parts.flatMap { it.corners }
+        if (corners.isEmpty()) return null
+        val pad = 20.0
+        val x = corners.minOf { it.x } - pad; val y = corners.minOf { it.y } - pad
+        return Box(x, y, corners.maxOf { it.x } - x + pad, corners.maxOf { it.y } - y + pad)
+    }
+
+    /**
+     * The `<svg>` of the parts given, [area] of it in view: the diagram, then the annotation layers from the lowest to the
+     * top one, the shapes of each before its lines.
+     *
+     * With [open], the numbers of the layers that are shown when the page opens, the drawing is marked for a page that
+     * shows and hides its layers: the group of each layer with its number, and the areas of the diagram and of the
+     * diagram with each layer. Without it, the drawing has no marks.
+     */
+    private fun compose(parts: List<Part>, area: Box, context: String?, defs: Defs, open: List<Int>?): String {
+        fun sheet(on: List<Part>): String {
+            val (lines, shapes) = on.partition { it.line }
+            return "<g class=\"la-shapes\">\n${shapes.joinToString("") { it.svg + "\n" }}</g>\n<g class=\"la-lines\">\n${lines.joinToString("") { it.svg + "\n" }}</g>\n"
+        }
+        val sheets = parts.groupBy { it.layers }
+        val body = StringBuilder(sheet(sheets[emptyList()].orEmpty()))
+        for (needs in sheets.keys.filter { it.isNotEmpty() }.sortedWith(compareByDescending<List<Int>> { it.first() }.thenBy { it.size })) {
+            val annotations = sheet(sheets.getValue(needs))
+            if (open == null) body.append(annotations)
+            else body.append("<g${if (open.containsAll(needs)) "" else " class=\"hidden\""} data-overlay=\"${needs.joinToString(" ")}\">\n$annotations</g>\n")
+        }
+        val areas = if (open == null) "" else buildString {
+            fun write(name: String, box: Box?) { box?.let { append(" $name=\"${viewBox(it)}\"") } }
+            write("data-box", boxAround(parts.filter { it.layers.isEmpty() }))
+            for (number in parts.flatMap { it.layers }.distinct().sorted()) write("data-box-$number", boxAround(parts.filter { it.layers.isEmpty() || number in it.layers }))
+        }
+        val used = (defs.markers + defs.extra).filterKeys { "url(#$it)" in body }.values
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"la-diagram\"" +
+            " width=\"${fmt(area.width)}\" height=\"${fmt(area.height)}\" viewBox=\"${viewBox(area)}\"" +
+            (context?.let { " data-context=\"${xml(it)}\"" } ?: "") + "$areas>\n" +
+            (if (used.isEmpty()) "" else "<defs class=\"la-notation-markers\">${used.joinToString("")}</defs>\n") + body + "</svg>"
+    }
+
+    private fun viewBox(box: Box) = "${fmt(box.x)} ${fmt(box.y)} ${fmt(box.width)} ${fmt(box.height)}"
 
     private fun idAttr(fragment: String?, withIds: Boolean) = when {
         fragment == null -> ""
@@ -489,7 +560,7 @@ class DiagramRenderer(
         body.append("<polyline class=\"la-connection${if (connector) " la-connector" else ""}\" points=\"$pts\" fill=\"none\" stroke=\"${xml(lineColor)}\"" +
             " stroke-width=\"${fmt(look.lineWidth ?: Defaults.STROKE_WIDTH)}\" stroke-linejoin=\"round\"" + (dash?.let { " stroke-dasharray=\"$it\"" } ?: "") +
             " data-line-style=\"${lineStyle ?: "SolidLine"}\"$markers/>")
-        val points = waypoints.drop(1).dropLast(1).joinToString("") { p ->
+        val points = waypoints.joinToString("") { p ->
             if (p.fragment == null) "" else "<circle class=\"point\"${idAttr(p.fragment, withIds)} cx=\"${fmt(p.x)}\" cy=\"${fmt(p.y)}\" r=\"4\" fill=\"none\"/>"
         }
         body.append(points)
@@ -547,6 +618,96 @@ class DiagramRenderer(
         val reach = if (length == 0.0) width / 2 else (Math.abs(b.x - a.x) * width + Math.abs(b.y - a.y) * height) / (2 * length)
         val total = route.zipWithNext().sumOf { (p, q) -> hypot(q.x - p.x, q.y - p.y) }
         return pointAlong(route, min(total / 2, reach + 8))
+    }
+
+    /** What a line starts or ends on: a shape, or another line. */
+    private sealed interface LineEnd {
+        class Shape(val bounds: Box, val outline: List<Pair<Double, Double>>) : LineEnd
+        class Line(val route: List<Point>) : LineEnd
+    }
+
+    /**
+     * Returns the points that a line is drawn through, first to last, from the [recorded] points of its link in the view.
+     * The rule is that of la-gram's canvas (`drawnRoute`):
+     *
+     * - A first or last point on the outline of the shape there, or on the line there, is the end of the line. la-gram
+     *   records routes in this way.
+     * - A first or last point on the edge of the shape's bounds but off its outline, for example at a rounded corner, is
+     *   moved along its segment to the outline.
+     * - A first or last point inside the shape is what the line aims at. The line ends where it meets the outline.
+     * - Every other point is a bend. The line runs from the middle of its source or to the middle of its target, and
+     *   ends where it meets the outline.
+     *
+     * An end taken for a bend would be drawn twice, at the same place, and its arrowhead would have no direction.
+     */
+    private fun drawnRoute(recorded: List<Point>, source: LineEnd, target: LineEnd): List<Point> {
+        val points = recorded.toMutableList()
+        if (points.size >= 2) {
+            ontoOutline(points[0], points[1], source)?.let { points[0] = it }
+            ontoOutline(points.last(), points[points.size - 2], target)?.let { points[points.size - 1] = it }
+        }
+        val fromSource = points.size >= 2 && isAtEnd(points.first(), source)
+        val toTarget = points.size >= 2 && isAtEnd(points.last(), target)
+        if (fromSource && toTarget) return points
+        val startsThere = fromSource || (points.isNotEmpty() && isInside(points.first(), source))
+        // One point inside both shapes is where the line starts.
+        val stopsThere = toTarget || (points.isNotEmpty() && isInside(points.last(), target) && !(points.size == 1 && startsThere))
+        val start = if (startsThere) points.first() else middleOf(source)
+        val end = if (stopsThere) points.last() else middleOf(target)
+        val bends = points.subList(if (startsThere) 1 else 0, if (stopsThere) points.size - 1 else points.size)
+        val path = listOf(start) + bends + end
+        // A recorded point keeps its fragment when its end is moved to the outline, so that a link to it still leads there.
+        fun docked(at: LineEnd, point: Point, cropStart: Boolean): Point =
+            (at as? LineEnd.Shape)?.let { dock(it.outline, path, cropStart) }?.copy(fragment = point.fragment) ?: point
+        return listOf(docked(source, start, true)) + bends + docked(target, end, false)
+    }
+
+    private fun middleOf(end: LineEnd): Point = when (end) {
+        is LineEnd.Shape -> end.bounds.let { Point(it.x + it.width / 2, it.y + it.height / 2) }
+        is LineEnd.Line -> midpoint(end.route)
+    }
+
+    /** Whether [point] lies on the outline of a shape, or on a line, to within [NEAR]. */
+    private fun isAtEnd(point: Point, end: LineEnd): Boolean {
+        val route = when (end) {
+            is LineEnd.Shape -> (end.outline + end.outline.take(1)).map { (x, y) -> Point(x, y) }
+            is LineEnd.Line -> end.route
+        }
+        return route.zipWithNext().any { (a, b) -> distance(point, a, b) <= NEAR }
+    }
+
+    /** Whether [point] lies inside the bounds of a shape, not on their edge. A line has no inside. */
+    private fun isInside(point: Point, end: LineEnd): Boolean = end is LineEnd.Shape &&
+        point.x > end.bounds.x && point.x < end.bounds.x + end.bounds.width && point.y > end.bounds.y && point.y < end.bounds.y + end.bounds.height
+
+    /** Whether [point] lies on one of the four sides of [bounds], to within [NEAR]. */
+    private fun isOnEdge(point: Point, bounds: Box): Boolean {
+        fun near(a: Double, b: Double) = Math.abs(a - b) <= NEAR
+        val right = bounds.x + bounds.width; val bottom = bounds.y + bounds.height
+        val besideX = point.x in bounds.x - NEAR..right + NEAR; val besideY = point.y in bounds.y - NEAR..bottom + NEAR
+        return ((near(point.x, bounds.x) || near(point.x, right)) && besideY) || ((near(point.y, bounds.y) || near(point.y, bottom)) && besideX)
+    }
+
+    /**
+     * Returns where the segment from [from] through [point] meets the outline when it is carried on into the shape, for a
+     * [point] on the edge of the shape's bounds but off its outline. Returns null for any other point, and when the
+     * segment misses the outline.
+     */
+    private fun ontoOutline(point: Point, from: Point, end: LineEnd): Point? {
+        if (end !is LineEnd.Shape || !isOnEdge(point, end.bounds) || isAtEnd(point, end)) return null
+        val length = hypot(point.x - from.x, point.y - from.y)
+        if (length == 0.0) return null
+        val reach = hypot(end.bounds.width, end.bounds.height) / length
+        val beyond = Point(point.x + (point.x - from.x) * reach, point.y + (point.y - from.y) * reach)
+        return dock(end.outline, listOf(point, beyond), false)?.copy(fragment = point.fragment)
+    }
+
+    /** The distance from [point] to the segment from [a] to [b]. */
+    private fun distance(point: Point, a: Point, b: Point): Double {
+        val dx = b.x - a.x; val dy = b.y - a.y
+        val square = dx * dx + dy * dy
+        val f = if (square == 0.0) 0.0 else (((point.x - a.x) * dx + (point.y - a.y) * dy) / square).coerceIn(0.0, 1.0)
+        return hypot(point.x - (a.x + f * dx), point.y - (a.y + f * dy))
     }
 
     /**

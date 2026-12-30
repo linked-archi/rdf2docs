@@ -14,6 +14,8 @@
       if (width <= 0 || height <= 0) throw new Error('A diagram needs a positive SVG viewBox.');
       return [svg, { x, y, width, height }];
     }));
+    // The area that each drawing covers. A caller that shows or hides a part of a drawing gives it another one.
+    const areas = new Map(originals);
     let drawing = drawings[0];
     if (!drawing) throw new Error('A diagram viewport needs an SVG drawing.');
     let viewBox = originals.get(drawing);
@@ -39,7 +41,7 @@
     }
 
     function fullBounds() {
-      return { ...originals.get(drawing) };
+      return { ...areas.get(drawing) };
     }
 
     function fit() {
@@ -109,8 +111,13 @@
       apply();
     }
 
-    function showDrawing(svg) {
+    function showDrawing(svg, bounds) {
       if (!originals.has(svg)) throw new Error('The drawing is outside this diagram viewport.');
+      if (bounds) {
+        const { x, y, width, height } = bounds;
+        if (!(width > 0 && height > 0)) throw new Error('A diagram needs bounds with a positive width and height.');
+        areas.set(svg, { x, y, width, height });
+      }
       drawing = svg;
       if (fitted) fit();
       else apply();

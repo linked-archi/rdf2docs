@@ -22,6 +22,14 @@
     rdf:type                      owl:Ontology ;
     owl:imports                   <https://meta.linked.archi/core#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rightsHolder          "The Open Group"@en ;
+    dcterms:rights                '''Definitions and scope notes quoted or adapted from the ArchiMate® 4 Specification
+remain the copyright of The Open Group (Copyright © 2012-2026, The Open Group. All rights reserved.). They are
+given here to identify each term; a term whose text is quoted carries prov:wasQuotedFrom and, as dcterms:source,
+the section quoted. The cc:license above covers the modelling work — the IRIs, the class and property structure,
+and the change, history and editorial notes — not the quoted text. ArchiMate is a registered trademark of The
+Open Group in the United States and other countries. This document is not the official ArchiMate documentation
+and is not endorsed by The Open Group.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate4/onto#" ;
     vann:preferredNamespacePrefix "am4" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
@@ -39,7 +47,7 @@ the 4.0 tables write as g too, keeps the c of the 3.2 tables. This is not an off
 document.'''@en ;
     dcterms:created               "2026-04-19"^^xsd:date ;
     dcterms:issued                "2026-04-29"^^xsd:date ;
-    dcterms:modified              "2026-11-27"^^xsd:date ;
+    dcterms:modified              "2026-12-17"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     dcterms:source                <https://pubs.opengroup.org/architecture/archimate4-doc/> ;
@@ -56,7 +64,10 @@ Event, Service). Per-layer collaborations and roles merged into Common Domain. R
 elements: Interaction, Contract, Representation, Gap, ImplementationEvent, Constraint.
 New namespace archimate4/onto# introduced for breaking metamodel changes. Aligned to
 Linked.Archi core ontology conventions and the qualified relationship pattern.'''@en ;
-    skos:changeNote               '''2026-11-27: sourceMultiplicity and targetMultiplicity give the multiplicity a
+    skos:changeNote               '''2026-12-09: dcterms:rights states that the text quoted from the specification
+remains the copyright of The Open Group and is outside the cc:license, with the ArchiMate trademark attribution.
+
+2026-11-27: sourceMultiplicity and targetMultiplicity give the multiplicity a
 relationship may have on each end (Section 5.6), in the specification's notation. They are subproperties of
 the core's arch:sourceMultiplicity and arch:targetMultiplicity (core 0.8.0, DD-46).
 
@@ -1458,6 +1469,7 @@ ArchiMate relationship.'''@en ;
     a                    owl:Class ;
     rdfs:subClassOf      arch:QualifiedRelationship ;
     arch:unqualifiedForm :associatedWith ;
+    arch:undirected      true ;
     skos:prefLabel       "Association"@en ;
     skos:notation        "o" ;
     dcterms:source       <https://pubs.opengroup.org/architecture/archimate4-doc/chap05.html#sec-Association-Relationship> ;

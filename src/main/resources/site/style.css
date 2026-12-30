@@ -129,6 +129,7 @@ details.group details.group > summary { font-weight: 500; background: var(--bg);
 .diagram-wrap:fullscreen .diagram { flex: 1; height: auto !important; }
 .diagram-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--bg-soft); border-radius: var(--radius) var(--radius) 0 0; font-size: .88em; }
 .diagram-bar select { padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line-strong); }
+.diagram-bar .layers { display: inline-flex; gap: 4px 12px; align-items: center; flex-wrap: wrap; }
 .diagram-bar .zoom { font-family: var(--mono); color: var(--text-soft); min-width: 46px; text-align: center; }
 .diagram { position: relative; overflow: hidden; height: 60vh; cursor: grab; touch-action: none; user-select: none; background:
   radial-gradient(circle, #e6e9ed 1px, transparent 1px) 0 0 / 16px 16px; outline: none; }

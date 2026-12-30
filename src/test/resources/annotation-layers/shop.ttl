@@ -1,0 +1,123 @@
+# A made-up shop whose views have annotation layers over them, as la-gram writes them: each note, shape and line of a
+# layer is in an arch-vis:Overlay, and a highlight is a style of the overlay laid over a node or a line.
+
+@prefix arch:     <https://meta.linked.archi/core#> .
+@prefix arch-vis: <https://meta.linked.archi/core-vis#> .
+@prefix am:       <https://meta.linked.archi/archimate3/onto#> .
+@prefix ampc:     <https://meta.linked.archi/archimate3/presentation-contexts#> .
+@prefix skos:     <http://www.w3.org/2004/02/skos/core#> .
+@prefix el:       <https://example.org/la/shop/element/> .
+@prefix rel:      <https://example.org/la/shop/relationship/> .
+@prefix layer:    <https://example.org/la/shop/overlay/> .
+@prefix main:     <https://example.org/la/shop/view/main#> .
+@prefix outline:  <https://example.org/la/shop/view/outline#> .
+@prefix notes:    <https://example.org/la/shop/view/notes#> .
+@prefix plain:    <https://example.org/la/shop/view/plain#> .
+@base <https://example.org/la/shop/> .
+
+<model> a arch:Model ; skos:prefLabel "Acme shop"@en ;
+    arch:modelConformsToMetamodel <https://meta.linked.archi/archimate3/metamodel#ArchiMate3.2> .
+
+el:platform a am:ApplicationComponent ; skos:prefLabel "Shop platform"@en ; arch:inModel <model> .
+el:orders   a am:ApplicationComponent ; skos:prefLabel "Orders"@en ; arch:inModel <model> .
+el:stock    a am:ApplicationComponent ; skos:prefLabel "Stock"@en ; arch:inModel <model> .
+el:checkout a am:ApplicationService ; skos:prefLabel "Checkout"@en ; arch:inModel <model> .
+rel:orders-checkout a am:Realization ; arch:source el:orders ; arch:target el:checkout ; arch:inModel <model> .
+rel:stock-orders a am:Serving ; arch:source el:stock ; arch:target el:orders ; skos:prefLabel "stock levels"@en ; arch:inModel <model> .
+
+# The layers. Sprint 10 comes after Sprint 9 in their order, and the one without a name is called by its IRI.
+layer:sprint-10    a arch-vis:Overlay ; skos:prefLabel "Sprint 10"@en .
+layer:sprint-9     a arch-vis:Overlay ; skos:prefLabel "Sprint 9"@en .
+layer:riskReview   a arch-vis:Overlay .
+
+# ── Main: three layers that highlight the same element ─────────────────────────────────────────────────────────────
+<view/main> a arch:View ; skos:prefLabel "Main"@en ; arch:inModel <model> .
+
+main:node-platform a arch-vis:ArchNode ; arch-vis:view <view/main> ; arch-vis:archElement el:platform ;
+    arch-vis:bounds-x 100.0 ; arch-vis:bounds-y 200.0 ; arch-vis:bounds-w 420.0 ; arch-vis:bounds-h 160.0 .
+main:node-orders a arch-vis:ArchNode ; arch-vis:view <view/main> ; arch-vis:archElement el:orders ;
+    arch-vis:inNode main:node-platform ;
+    arch-vis:bounds-x 130.0 ; arch-vis:bounds-y 250.0 ; arch-vis:bounds-w 140.0 ; arch-vis:bounds-h 60.0 .
+main:node-stock a arch-vis:ArchNode ; arch-vis:view <view/main> ; arch-vis:archElement el:stock ;
+    arch-vis:inNode main:node-platform ;
+    arch-vis:bounds-x 350.0 ; arch-vis:bounds-y 250.0 ; arch-vis:bounds-w 140.0 ; arch-vis:bounds-h 60.0 .
+# Executives see the service in another colour, so that their presentation is a drawing of its own.
+main:node-checkout a arch-vis:ArchNode ; arch-vis:view <view/main> ; arch-vis:archElement el:checkout ;
+    arch-vis:bounds-x 130.0 ; arch-vis:bounds-y 80.0 ; arch-vis:bounds-w 140.0 ; arch-vis:bounds-h 60.0 ;
+    arch-vis:style main:node-checkout-style .
+main:node-checkout-style a arch-vis:Style ; arch:inPresentationContext ampc:ExecutiveContext ; arch-vis:fillColor "#ffd166" .
+# The same element a second time. Only this placement of it is highlighted.
+main:node-stock-again a arch-vis:ArchNode ; arch-vis:view <view/main> ; arch-vis:archElement el:stock ;
+    arch-vis:bounds-x 600.0 ; arch-vis:bounds-y 250.0 ; arch-vis:bounds-w 140.0 ; arch-vis:bounds-h 60.0 .
+main:link-realize a arch-vis:Link ; arch-vis:view <view/main> ; arch-vis:archRelationship rel:orders-checkout ;
+    arch-vis:source main:node-orders ; arch-vis:target main:node-checkout .
+main:link-serve a arch-vis:Link ; arch-vis:view <view/main> ; arch-vis:archRelationship rel:stock-orders ;
+    arch-vis:source main:node-stock ; arch-vis:target main:node-orders .
+
+# Sprint 9: a note far left of and above the diagram, whose line ends on another line, and four highlights.
+main:node-decide a arch-vis:LabelNode ; arch-vis:view <view/main> ; arch-vis:inOverlay layer:sprint-9 ;
+    skos:prefLabel "Decide by March"@en ;
+    arch-vis:bounds-x -200.0 ; arch-vis:bounds-y -60.0 ; arch-vis:bounds-w 150.0 ; arch-vis:bounds-h 60.0 .
+main:link-decide a arch-vis:Link ; arch-vis:view <view/main> ; arch-vis:inOverlay layer:sprint-9 ;
+    arch-vis:source main:node-decide ; arch-vis:target main:link-serve .
+main:look-platform-9 a arch-vis:Style ; arch-vis:inOverlay layer:sprint-9 ; arch-vis:styleFor main:node-platform ;
+    arch-vis:lineColor "#d93025" ; arch-vis:lineWidth 3 .
+main:look-orders-9 a arch-vis:Style ; arch-vis:inOverlay layer:sprint-9 ; arch-vis:styleFor main:node-orders ;
+    arch-vis:fillColor "#fce8e6" ; arch-vis:gradient arch-vis:GradientTop .
+main:look-serve-9 a arch-vis:Style ; arch-vis:inOverlay layer:sprint-9 ; arch-vis:styleFor main:link-serve ;
+    arch-vis:lineColor "#d93025" ; arch-vis:lineWidth 3 .
+
+# Sprint 10: a note right of the diagram, in a box of its own, and two highlights.
+main:node-cards-box a arch-vis:ContainerNode ; arch-vis:view <view/main> ; arch-vis:inOverlay layer:sprint-10 ;
+    skos:prefLabel "Payment"@en ;
+    arch-vis:bounds-x 780.0 ; arch-vis:bounds-y 40.0 ; arch-vis:bounds-w 200.0 ; arch-vis:bounds-h 120.0 .
+main:node-cards a arch-vis:LabelNode ; arch-vis:view <view/main> ; arch-vis:inOverlay layer:sprint-10 ;
+    arch-vis:inNode main:node-cards-box ; skos:prefLabel "Handles card data"@en ;
+    arch-vis:bounds-x 800.0 ; arch-vis:bounds-y 80.0 ; arch-vis:bounds-w 150.0 ; arch-vis:bounds-h 60.0 .
+main:link-cards a arch-vis:Link ; arch-vis:view <view/main> ; arch-vis:inOverlay layer:sprint-10 ;
+    arch-vis:source main:node-cards ; arch-vis:target main:node-orders .
+main:look-orders-10 a arch-vis:Style ; arch-vis:inOverlay layer:sprint-10 ; arch-vis:styleFor main:node-orders ;
+    arch-vis:lineColor "#1a73e8" ; arch-vis:lineWidth 3 .
+main:look-stock-10 a arch-vis:Style ; arch-vis:inOverlay layer:sprint-10 ; arch-vis:styleFor main:node-stock-again ;
+    arch-vis:fillColor "#e8f0fe" .
+
+# The risk review: a note that overlaps the one of Sprint 10, and one highlight.
+main:node-logs a arch-vis:LabelNode ; arch-vis:view <view/main> ; arch-vis:inOverlay layer:riskReview ;
+    skos:prefLabel "Check the logs"@en ;
+    arch-vis:bounds-x 860.0 ; arch-vis:bounds-y 110.0 ; arch-vis:bounds-w 150.0 ; arch-vis:bounds-h 60.0 .
+main:link-logs a arch-vis:Link ; arch-vis:view <view/main> ; arch-vis:inOverlay layer:riskReview ;
+    arch-vis:source main:node-logs ; arch-vis:target main:node-stock-again .
+main:look-orders-risk a arch-vis:Style ; arch-vis:inOverlay layer:riskReview ; arch-vis:styleFor main:node-orders ;
+    arch-vis:fontColor "#188038" .
+
+# ── Outline: a highlight that gives an element another shape, which moves the ends of the lines on it ──────────────
+<view/outline> a arch:View ; skos:prefLabel "Outline"@en ; arch:inModel <model> .
+
+outline:node-orders a arch-vis:ArchNode ; arch-vis:view <view/outline> ; arch-vis:archElement el:orders ;
+    arch-vis:bounds-x 0.0 ; arch-vis:bounds-y 0.0 ; arch-vis:bounds-w 140.0 ; arch-vis:bounds-h 60.0 .
+outline:node-stock a arch-vis:ArchNode ; arch-vis:view <view/outline> ; arch-vis:archElement el:stock ;
+    arch-vis:bounds-x 260.0 ; arch-vis:bounds-y 90.0 ; arch-vis:bounds-w 140.0 ; arch-vis:bounds-h 60.0 .
+outline:link-serve a arch-vis:Link ; arch-vis:view <view/outline> ; arch-vis:archRelationship rel:stock-orders ;
+    arch-vis:source outline:node-stock ; arch-vis:target outline:node-orders .
+outline:look-orders-9 a arch-vis:Style ; arch-vis:inOverlay layer:sprint-9 ; arch-vis:styleFor outline:node-orders ;
+    arch-vis:shapeType arch-vis:Ellipse ; arch-vis:fillColor "#fce8e6" .
+outline:look-serve-risk a arch-vis:Style ; arch-vis:inOverlay layer:riskReview ; arch-vis:styleFor outline:link-serve ;
+    arch-vis:lineColor "#188038" .
+
+# ── Notes: a view that holds nothing but annotations ───────────────────────────────────────────────────────────────
+<view/notes> a arch:View ; skos:prefLabel "Notes"@en ; arch:inModel <model> .
+
+notes:node-agenda a arch-vis:LabelNode ; arch-vis:view <view/notes> ; arch-vis:inOverlay layer:sprint-9 ;
+    skos:prefLabel "Agenda"@en ;
+    arch-vis:bounds-x 100.0 ; arch-vis:bounds-y 60.0 ; arch-vis:bounds-w 150.0 ; arch-vis:bounds-h 60.0 .
+notes:node-guests a arch-vis:LabelNode ; arch-vis:view <view/notes> ; arch-vis:inOverlay layer:sprint-10 ;
+    skos:prefLabel "Guests"@en ;
+    arch-vis:bounds-x 400.0 ; arch-vis:bounds-y 60.0 ; arch-vis:bounds-w 150.0 ; arch-vis:bounds-h 60.0 .
+
+# ── Plain: a view that no layer has anything in. Its note is part of the diagram. ──────────────────────────────────
+<view/plain> a arch:View ; skos:prefLabel "Plain"@en ; arch:inModel <model> .
+
+plain:node-orders a arch-vis:ArchNode ; arch-vis:view <view/plain> ; arch-vis:archElement el:orders ;
+    arch-vis:bounds-x 0.0 ; arch-vis:bounds-y 0.0 ; arch-vis:bounds-w 140.0 ; arch-vis:bounds-h 60.0 .
+plain:node-note a arch-vis:LabelNode ; arch-vis:view <view/plain> ; skos:prefLabel "Part of the diagram"@en ;
+    arch-vis:bounds-x 200.0 ; arch-vis:bounds-y 0.0 ; arch-vis:bounds-w 150.0 ; arch-vis:bounds-h 60.0 .

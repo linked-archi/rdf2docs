@@ -14,6 +14,10 @@
     owl:imports                   <https://meta.linked.archi/core#>,
                                   <https://meta.linked.archi/core-shapes#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''ArchiMate is a registered trademark of The Open Group in the United States and
+other countries. The ArchiMate® 4 Specification is Copyright © 2012-2026, The Open Group, all rights reserved.
+This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license
+above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate4/viewpoint-shapes#" ;
     vann:preferredNamespacePrefix "am4vpsh" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
@@ -42,7 +46,7 @@ core-onto.ttl and the 4.0 ontology go in the shapes graph and the data: the shap
 target arch:View and arch:Viewpoint, and their SPARQL walks rdfs:subClassOf* in
 the data.'''@en ;
     dcterms:created               "2026-04-19"^^xsd:date ;
-    dcterms:modified              "2026-11-06"^^xsd:date ;
+    dcterms:modified              "2026-12-09"^^xsd:date ;
     skos:historyNote              '''2026-11-06 — the five shapes moved to the core shapes, under the same
 names (archsh:ViewDeclaresViewpointShape, archsh:ViewTypeConformanceShape,
 archsh:ViewElementConformanceShape, archsh:RelationshipEndpointConformanceShape,

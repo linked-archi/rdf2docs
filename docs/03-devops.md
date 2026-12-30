@@ -43,6 +43,7 @@ into `playground/out/<name>/`:
 playground/run-sample.sh                     # every sample
 playground/run-sample.sh archisurance        # ArchiMate 3.1, BPMN, PlantUML, LeanIX and Backstage in one graph
 playground/run-sample.sh vio                 # ArchiMate 3.2, C4, BPMN, LeanIX, Backstage and decisions in one graph
+playground/run-sample.sh santa-workshop      # ArchiMate 4 with a metamodel of the model's own, and annotation layers
 playground/run-sample.sh acme-shop           # ArchiMate 4, drawn in la-gram
 playground/run-sample.sh payment-platform    # ArchiMate 3.2, from the ArchiMate Exchange Format
 playground/run-sample.sh order-domain        # BPMN, two processes collected as one model's views
@@ -50,9 +51,10 @@ playground/run-sample.sh uml-shop            # UML, three PlantUML diagrams shar
 SAMPLE_MODELS=../sample-models playground/run-sample.sh   # from a local checkout
 ```
 
-`playground/samples.txt` lists the samples: each one's name, file, base IRI, and what the demo's index says of it.
-A sample added there is documented by the script and listed by the demo. The script downloads a model into
-`playground/models/` the first time (`SAMPLE_MODELS_REF` picks a branch or tag other than `main`). When the
+`playground/samples.txt` lists the samples: each one's name, file, base IRI, what the demo's index says of it, and the
+folder of its own metamodel when it has one, which the script gives to rdf2docs with `--metamodels`.
+A sample added there is documented by the script and listed by the demo. The script downloads a model and its metamodel
+into `playground/models/` the first time (`SAMPLE_MODELS_REF` picks a branch or tag other than `main`). When the
 default `java` is older than 25, it runs the Java 25 that macOS's `java_home` finds, and stops with an error when
 there is none.
 
@@ -227,7 +229,7 @@ jwebserver -d "$PWD/playground/out/acme-shop/html" -p 8000   # http://localhost:
 
 The jar draws the views with a page it carries, built, in `src/main/resources/lagram/`:
 
-- `renderer.js`, the page's script: `scripts/la-gram-renderer/renderer.ts` bundled with
+- `renderer.js`, the page's script: `renderer.ts` and `layers.ts` of `scripts/la-gram-renderer/`, bundled with
   `@linked.archi/la-gram-canvas` and `@linked.archi/kernel`, and `index.html`;
 - `web_bg.wasm`, Oxigraph's WebAssembly, which the kernel's store runs on;
 - `assets/`, the kernel's own copy of the metamodels it bundles, laid out as meta.linked.archi publishes them;
@@ -238,16 +240,19 @@ la-gram-canvas or of the kernel, with Node 22 or later:
 
 ```bash
 scripts/la-gram-renderer/build.sh                 # la-gram-canvas at the version versions.txt names
-scripts/la-gram-renderer/build.sh 0.6.1           # another version, from npm
-scripts/la-gram-renderer/build.sh linked.archi-la-gram-canvas-0.6.1.tgz   # a packed build of la-gram's
+scripts/la-gram-renderer/build.sh 0.7.1           # another version, from npm
+scripts/la-gram-renderer/build.sh linked.archi-la-gram-canvas-0.7.1.tgz   # a packed build of la-gram's
 ```
 
 The kernel is the version `scripts/la-gram-renderer/package.json` pins, the one la-gram-canvas names as its peer;
 change it there and in its lock (`npm install --package-lock-only`). A packed la-gram-canvas comes from la-gram's
-repository: `npm run build:canvas`, then `npm pack ./dist/canvas`.
+repository: `npm run build:canvas`, then `npm pack ./dist/canvas`. The page in the repository is built from such a
+package until la-gram-canvas 0.7.0 is on npm. Before a release of rdf2docs, it is built from the published package.
 
-`LaGramRendererTest` draws a view in the Chrome or Chromium it finds, once as usual and once as a container would
-run it, without Chrome's sandbox; where there is neither, those two tests are skipped.
+`LaGramRendererTest`, `AnnotationLayersTest` and `CustomMetamodelTest` draw views in the Chrome or Chromium they find.
+`LaGramRendererTest` also draws one as a container would, without Chrome's sandbox. `AnnotationLayersTest` opens the
+view's page in it as well, ticks the layers, and compares the drawings it saves with la-gram's own. Where there is
+neither Chrome nor Chromium, the tests that need it are skipped.
 
 ## The notation pack
 
@@ -273,8 +278,8 @@ model whose IRIs are under `https://meta.linked.archi/{language}/`.
 No icon of the notation pack is copied: the pages show the notation's glyphs, pictures and decoration symbols at
 their IRIs, where meta.linked.archi publishes them. Only the images of a `--metamodels` folder are copied, into the
 site. A run asks whether each picture and glyph is served, leaving out one that is not, and the built-in renderer
-reads the decoration symbols there to draw the lines' ends; la-gram's renderer draws the ends with the canvas's own
-geometry ([Current state](04-current-state.md#la-grams-renderer)).
+reads the decoration symbols there to draw the lines' ends. la-gram's renderer reads the symbols from the kernel's own
+copy of the metamodels, which the jar carries.
 Without a network, a run links the pictures unchecked, the built-in renderer draws the ends from their built-in
 geometry, and the pages show no icons until they are online.
 

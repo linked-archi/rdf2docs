@@ -17,6 +17,10 @@
     a                             owl:Ontology ;
     owl:imports                   <https://meta.linked.archi/core#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''ArchiMate is a registered trademark of The Open Group in the United States and
+other countries. The ArchiMate® 4 Specification is Copyright © 2012-2026, The Open Group, all rights reserved.
+This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license
+above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate4/viewpoints#" ;
     vann:preferredNamespacePrefix "am4vp" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
@@ -30,7 +34,7 @@ specification's categories and by the scope its tables state (how many domains a
 viewpoint spans). The specification calls them examples, not a normative or exhaustive list;
 organizations may define their own.'''@en ;
     dcterms:created               "2026-04-19"^^xsd:date ;
-    dcterms:modified              "2026-10-11"^^xsd:date ;
+    dcterms:modified              "2026-12-09"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     dcterms:source  <https://pubs.opengroup.org/architecture/archimate4-doc/appendixc.html> ;

@@ -4,12 +4,8 @@
           height='60.0px'/>
     <g transform='translate(109.0,4.0)'>
         <svg xmlns="http://www.w3.org/2000/svg" height="16.0" version="1.1" viewBox="0 0 160 160" width="16.0">
-            <polygon fill="#afffaf" look="background"
-                     points="27,155.037 27,5.037 86.93,5.037 133,51.072 133,155.037  "/>
-            <path d="M84.86,10.037L128,53.144v96.893H32v-140H84.86 M89,0.037H22v160h116V49L89,0.037L89,0.037z"
-                  fill="#333333" look="border" stroke="none"/>
-            <polyline fill="#afffaf" look="allInOne" points="87.062,9.093 87.062,49.942  127.911,49.942 "
-                      stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
+            <polygon points="25,5 95,5 135,45 135,155 25,155" fill="#afffaf" stroke="#333333" stroke-width="10" look="allInOne"/>
+            <polyline points="95,5 95,45 135,45" fill="none" stroke="#333333" stroke-width="10" look="border"/>
         </svg>
     </g>
 

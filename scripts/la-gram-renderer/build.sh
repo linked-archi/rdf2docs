@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds la-gram's renderer for rdf2docs into src/main/resources/lagram/: renderer.ts bundled with the kernel and
-# @linked.archi/la-gram-canvas, Oxigraph's WebAssembly, the kernel's bundled assets, and the licences of everything
-# bundled. The jar serves them to headless Chrome while it draws a site's views (LaGramRenderer.kt).
+# Builds la-gram's renderer for rdf2docs into src/main/resources/lagram/: renderer.ts and layers.ts bundled with the
+# kernel and @linked.archi/la-gram-canvas, Oxigraph's WebAssembly, the kernel's bundled assets, and the licences of
+# everything bundled. The jar serves them to headless Chrome while it draws a site's views (LaGramRenderer.kt).
 #
 # Usage: scripts/la-gram-renderer/build.sh [la-gram-canvas]
 #   la-gram-canvas: the package's version on npm, or a packed .tgz of it (la-gram's `npm run build:canvas`, then
@@ -15,7 +15,7 @@ case "$canvas" in *.tgz) canvas=$(cd "$(dirname "$canvas")" && pwd)/$(basename "
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cp "$here/package.json" "$here/package-lock.json" "$here/renderer.ts" "$work/"
+cp "$here/package.json" "$here/package-lock.json" "$here"/*.ts "$work/"
 cd "$work"
 npm ci --no-audit --no-fund --loglevel=error
 npm install --no-save --no-audit --no-fund --loglevel=error "$canvas"

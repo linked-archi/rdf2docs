@@ -19,7 +19,9 @@ the ArchiMate or BPMN converters. It expects the following RDF patterns:
 | `?s a arch:QualifiedRelationship ; arch:source ?src ; arch:target ?tgt` | Enables Endpoints tab | for relationships |
 | `?node archvis:view ?view ; archvis:archElement ?elem` | Enables Views tab and view content | for views |
 | `?node archvis:bounds-x ?x ; archvis:bounds-y ?y ; archvis:bounds-w ?w ; archvis:bounds-h ?h` | SVG diagram rendering | for views |
-| `?link archvis:points ( ?p … ) . ?p archvis:point-x ?x ; archvis:point-y ?y` | A link's bend points, in list order | optional |
+| `?link archvis:points ( ?p … ) . ?p archvis:point-x ?x ; archvis:point-y ?y` | The points of a link's route, in list order: its bends and, where recorded, its ends | optional |
+| `?shape archvis:inOverlay ?layer . ?layer a archvis:Overlay ; skos:prefLabel ?name` | A note, a shape or a line in an annotation layer, which a view's page shows and hides | optional |
+| `?st archvis:styleFor ?shape ; archvis:inOverlay ?layer` | A highlight: a look that an annotation layer lays over a shape or a line | optional |
 | `?s schema:additionalProperty ?pair . ?pair schema:name ?k ; schema:value ?v` | Properties tab; the pair an IRI or a blank node | optional |
 | `?owner schema:subjectOf ?section` | A documentation section, and its About tab | optional |
 | `?s prov:wasDerivedFrom ?source`, `?s prov:wasGeneratedBy ?run`, on the resource, its graph or its model | Provenance tab | optional |
@@ -117,9 +119,9 @@ line style and end decorations, docked on the outlines drawn; nested shapes insi
 are ArchiMate 3.2 and 4, BPMN, BPMN Lite, C4, UML, LeanIX, Backstage and Basic; a run needs no network to draw
 them, since the kernel bundles some and the notation pack holds the others. A metamodel the jar does not carry is
 drawn from its files, given as a folder ([7. A Metamodel of Your Own](#7-a-metamodel-of-your-own)). A view's page
-switches between its language's presentation contexts, zooms with the wheel or a pinch and pans by dragging, shows
-the names on the lines, and points out the shapes of a type from its legend; clicking a shape opens its concept's
-page. See [The diagram](02-output-format.md#the-diagram).
+switches between its language's presentation contexts, shows and hides the model's annotation layers, zooms with the
+wheel or a pinch and pans by dragging, shows the names on the lines, and points out the shapes of a type from its
+legend; clicking a shape opens its concept's page. See [The diagram](02-output-format.md#the-diagram).
 
 ### 5. Graph
 `graph.html` draws the views, elements and relationships with D3 — its forces on sliders — or with
@@ -137,10 +139,9 @@ A model on a metamodel that rdf2docs does not carry, such as one that is not pub
 metamodel's files given as a folder: `--metamodels <folder>`, once for each folder. rdf2docs reads the folder as
 la-gram reads one given to *Upload metamodel or asset files…*. The pages, the tree and the graph then show the
 metamodel's type names, groups and icons, a view's page offers its presentation contexts, and the views are drawn
-in its notation. The built-in renderer draws a type whose descriptor is based on a published language's type as
-that type is; la-gram's renderer, built on kernel 0.1.8, draws it with its own descriptor's values only until it is
-built again ([Current state](04-current-state.md#a-metamodel-of-your-own)). The icons are copied into the site, so
-no page asks for anything from the address the metamodel would be published at. See
+in its notation. A type whose descriptor is based on a published language's type (`arch-vis:basedOn`) is drawn as
+that type is, with the values its own descriptor gives in place of those. The icons are copied into the site, so no
+page asks for anything from the address the metamodel would be published at. See
 [A metamodel of your own](01-architecture.md#a-metamodel-of-your-own).
 
 ## Output structure

@@ -7,10 +7,11 @@ legacy converter behavior and records what has been implemented, verified, and l
 **Status date:** 2026-11-25; la-gram's renderer, the container image's Chromium and the faster subject scan,
 2026-12-05; a metamodel of your own (`--metamodels`), a descriptor based on another (`arch-vis:basedOn`) and the
 libraries with published security advisories raised, 2026-12-23; links only to pages that exist, the drawings of a
-compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26  
+compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26;
+annotation layers and la-gram's canvas 0.7.0, 2026-12-30  
 **Application version:** `0.4.3`, released on 2026-12-26  
 **Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
-released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`
+released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`; the 2026-12-30 changes are not released yet
 
 ## Summary
 
@@ -24,6 +25,8 @@ released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`
 - draws each view with la-gram's renderer, la-gram's own drawing code, in headless Chrome or Chromium — where there
   is none, with its port of la-gram's notation, from a notation pack of the Linked.Archi languages carried in the
   jar — with a switch between the language's presentation contexts, zoomed and panned in its viewport;
+- shows the annotation layers of a view, which la-gram draws over a diagram, one by one with tick boxes: hidden when the
+  page opens, or shown with `--show-annotations`;
 - shows the model tree on the left of the index and every resource's page, built as la-gram's Model Explorer is,
   and the *Models* and *Folders* menus in every page's header;
 - shows the notation's icons, glyphs and pictures where meta.linked.archi publishes them: none is copied;
@@ -61,7 +64,7 @@ brought a metamodel of your own (`--metamodels`) and a descriptor based on anoth
 | CLI library | Picocli 4.7.7 |
 | Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`), which may be compressed with gzip or zstd (`.trig.gz`, `.trig.zst`); a ZIP archive is refused |
 | Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
-| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.6.0` on `@linked.archi/kernel` `0.1.8`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
+| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.7.0-alpha`, a build of la-gram's `main` from before the release of 0.7.0, on `@linked.archi/kernel` `0.1.18`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
 | Building la-gram's renderer again | Node 22 or later (`scripts/la-gram-renderer/build.sh`) |
 
 Build with:
@@ -146,7 +149,7 @@ output/html/
 └── <relative-resource-IRI>/
     ├── index.html
     ├── facts.ttl
-    └── diagram.svg      ← a view with geometry; the same drawing is inline in index.html
+    └── diagram.svg      ← a view with geometry: the drawing that index.html shows when it opens
 ```
 
 The directory path is the resource IRI relative to `--base`, decoded. It is deliberately not shortened or
@@ -317,39 +320,51 @@ Recorded 2026-12-05:
   nested, and no converter writes a drawing order yet. Drawn by IRI (DD-45), a pool or a lane whose DI id sorts
   after a task's covers it: ArchiSurance's *Handle Claim* shows two of its tasks. The converters are to write the
   file's order as the drawing order.
-- **Crossing lines** are drawn in the order the kernel reads them: by IRI (kernel `0.1.8`), whichever store holds
-  the model; so is the placement of an element placed twice that keeps the element's IRI.
-- **The drawings take most of the time.** ArchiSurance's 70 views, for 9 presentation contexts: the model read in
-  0.2 s, the metamodels in 0.2 s, a palette for each context in 0.9 s — kernel `0.1.8` reads the metamodels once for
-  them all, where each palette copied them, 4.2 s — and the drawings in 4.0 s; Chrome starts in half a second, and
-  the whole site takes 11.6 s.
+- **Crossing lines** are drawn in the order the kernel reads them: by IRI, whichever store holds the model. The
+  placement of an element placed twice that keeps the element's IRI is chosen in the same order.
+- **The drawings take most of the time.** Measured on 2026-12-30 for ArchiSurance's 70 views and 9 presentation
+  contexts: the model is read in 0.2 s, the metamodels in 0.3 s, a palette for each context in 1 s, and the drawings are
+  made in 5 s, which is about 8 ms for each. The whole site takes 12 to 14 s, as it does with `0.4.3`.
 - **Chrome or Chromium is needed** for la-gram's drawings. Without one, the default draws with the built-in
   renderer, and says so.
 - **The renderer is a build of la-gram's packages**, kept in the jar: a new la-gram-canvas or kernel reaches the
-  drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)).
+  drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)). Since 2026-12-30 it is built from
+  a package of la-gram's `main`, because la-gram-canvas 0.7.0 is not on npm yet. It has to be built again from the
+  published package before the next release of rdf2docs.
 
-Recorded 2026-12-23:
+Recorded 2026-12-30:
 
-- **A line's end is drawn with the canvas's own geometry**, not core-vis's published symbol. la-gram-canvas 0.6.0
-  draws an end with its own shape until it has loaded the published symbol, then draws it again, and each drawing
-  for a page is made with a new canvas, gone before the symbol has loaded. la-gram's long-lived canvas shows the
-  published symbol, whose line is a little thicker and whose tip a little longer. It needs the canvas to keep the
-  symbols it has loaded for every drawing, or to take them as an option.
+- **The built-in renderer has an earlier look of la-gram's.** It draws the glyph in a shape's corner 20 units wide,
+  where la-gram now draws 14, so a name can wrap a word earlier. In an octagon, such as ArchiMate's goal, the glyph lies
+  across the cut corner. An element drawn as its glyph alone is not filled with its colour, and its glyph is fitted into
+  its box and not stretched over it.
+
+### Annotation layers
+
+Recorded 2026-12-30:
+
+- **The built-in renderer draws no highlights**, which are the styles that a layer lays over what is in the diagram. It
+  draws a layer's notes, shapes and lines. A layer that only highlights has no tick box there.
+- **Many layers on one element.** A view gets up to 128 drawings for the combinations of layers that highlight the
+  same elements, in each presentation context. Seven layers on one element need all 128. A view that needs more has a
+  look for each layer alone and one for all of them together, and the run warns about it. With some of these layers
+  shown, an element looks as with the one on top.
+- **More drawings take more time.** A view with annotation layers is drawn once without them, once with each layer,
+  once with all of them, and once for each further combination that the page needs. Seven layers that highlight the same
+  element are the slowest case: a view of 300 elements and 300 lines then takes 9 s for each presentation context, and
+  one of 1,000 elements and 1,000 lines takes about 30 s.
+- **A hidden layer is in the site.** The page's HTML, `facts.ttl`, `model.trig` and the RDF pages hold what a layer
+  says, whether it is shown or not ([Annotation layers](02-output-format.md#annotation-layers)).
+- **The order of names** is la-gram's for usual names. For rare letters, such as `Ø`, Java sorts differently from a
+  browser, so two layers that overlap can be drawn in the other order.
 
 ### A metamodel of your own
 
 Recorded 2026-12-23:
 
-- **la-gram's renderer does not read a descriptor's `arch-vis:basedOn` yet.** It is built on la-gram-canvas 0.6.0
-  with kernel 0.1.8, and the kernel reads it on descriptors from 0.1.9; a style's `basedOn` it reads already. So
-  la-gram's renderer draws a type whose descriptor is based on another, as an extension of ArchiMate writes one, with
-  its own descriptor's values only: its label and glyph, on a white box with a black line. The built-in renderer, the
-  icons and the lists have the whole look. Until the renderer is built on a la-gram-canvas release with a later
-  kernel, `--renderer built-in` draws such a type as la-gram itself does. la-gram's canvas also draws a node's own
-  icon (an `arch-vis:iconSymbol` in the node's style) only when the node's type is drawn with a glyph, or when the
-  node's style also names a rendering mode such as `arch-vis:ShapeWithBadge`. So on such a type whose descriptor has
-  no glyph of its own, it draws the node's own icon only with that rendering mode; the built-in renderer draws it
-  either way.
+- **A node's own icon on a type without one.** la-gram's canvas draws a node's own icon (an `arch-vis:iconSymbol` in
+  the node's style) only when the node's type is drawn with a glyph, or when the node's style also names a rendering
+  mode such as `arch-vis:ShapeWithBadge`. The built-in renderer draws it either way.
 - **la-gram's renderer loads the metamodels the model declares.** A folder's metamodel whose types the model uses
   but does not declare reaches the pages and the built-in renderer, but not la-gram's drawings, as for the languages
   in the jar. A model should declare its metamodels, and a model on an extension the language it extends as well.
@@ -516,6 +531,35 @@ The work of 2026-12-26 was verified with:
    compressed with gzip or zstd, it gives the same site as 0.4.2, and Java prints no warning for zstd;
 4. the sites of the six sample models: the same as 0.4.2's, blank-node labels aside.
 
+The work of 2026-12-30 on annotation layers and la-gram's canvas 0.7.0 was verified with:
+
+1. `AnnotationLayersTest`: the order and the names of a view's layers; a page's tick boxes, with `--show-annotations`
+   and without it; a view that holds nothing but annotations, and one that no layer has anything in; the layers as the
+   built-in renderer draws them; and, where Chrome or Chromium is found, a view's page used in it. For every
+   combination of the view's layers, in two presentations, *Download SVG* saves the drawing that la-gram makes for
+   these layers. The browser remembers the layers, a link to an annotation shows its layer, and another presentation
+   keeps the layers that are shown: 13 tests;
+2. one test more in `LaGramRendererTest`, for an element drawn as its icon. `CustomMetamodelTest` now also checks that a
+   type based on one of ArchiMate's has the colour and the icon of that type in every presentation;
+3. `RecordedRoutesTest`, for the lines of the built-in renderer: a route recorded from outline to outline, an end inside
+   a shape, at a rounded corner and on another line, and bends alone: 6 tests;
+4. the 107 tests there were before: 127 in all, under JDK 25;
+5. random models with up to four layers in a view, and six models that were each made for one case: 4,112 combinations
+   of layers and presentations, in which a page shows the same as la-gram's own drawing, and 2,055 in which it shows the
+   same as the built-in renderer's own. Models with a note or a line in another layer than the one it belongs to, which
+   core-vis does not allow, show all parts, but an annotation can lie above another one that la-gram draws on top;
+6. a view's page in Chrome 159, Firefox 155 and WebKit 26.6: the tick boxes, another view, reloading, going back,
+   another presentation, *Download SVG*, links to hidden annotations, full screen, the site opened from disk, and the
+   page without JavaScript;
+7. the sites of the six sample models, made with 0.4.3 and with this version: 58 of the 79 drawings differ, as the
+   [changelog](../CHANGELOG.md) describes. The other pages and data files are the same, blank-node labels aside, and no
+   link is broken;
+8. Santa's Workshop, the seventh sample model, given with its metamodel's folder. Its five views in the six
+   presentations show the same as la-gram's own drawing in all 144 combinations of layers. Its views were used in
+   Chrome, Firefox and WebKit, and none of the 7,781 links between its pages is broken;
+9. the lines of the sample models, drawn by the built-in renderer and by la-gram's: 620 of the 627 lines run through the
+   same points to within one unit, and the other 7 to within three. Before the change, 69 did.
+
 ## Sources of truth
 
 Use these files when behavior and documentation disagree:
@@ -531,9 +575,10 @@ Use these files when behavior and documentation disagree:
 | The notation pack | `src/main/resources/notation/`, refreshed by `scripts/sync-notation.sh` |
 | The graph, SPARQL and RDF pages | `GraphPageGenerator.kt`, `DataPagesGenerator.kt`, `src/main/resources/site/js/` |
 | The model tree and the header | `TreeDataGenerator.kt`, `PageLayout.kt`, `src/main/resources/site/js/tree.js` |
-| The diagram's zoom and pan | `src/main/resources/site/js/diagram.js` |
+| The diagram's zoom and pan | `packages/diagram-viewport/diagram-viewport.js`, `src/main/resources/site/js/diagram.js` |
+| The annotation layers | `src/main/kotlin/archi/linked/rdf2docs/notation/AnnotationLayers.kt` (which a view has), `scripts/la-gram-renderer/layers.ts` (in one drawing), `src/main/resources/site/js/diagram.js` (shown and hidden) |
 | la-gram's renderer: the run | `src/main/kotlin/archi/linked/rdf2docs/LaGramRenderer.kt` |
-| la-gram's renderer: the page | `scripts/la-gram-renderer/renderer.ts`, built into `src/main/resources/lagram/` by `scripts/la-gram-renderer/build.sh` |
+| la-gram's renderer: the page | `scripts/la-gram-renderer/renderer.ts` and `layers.ts`, built into `src/main/resources/lagram/` by `scripts/la-gram-renderer/build.sh` |
 | A metamodel of your own (`--metamodels`) | `src/main/kotlin/archi/linked/rdf2docs/notation/MetamodelFolders.kt`, `SiteAssets.kt` (`SiteIcons`) |
 | The container image | `Dockerfile`, `docker/rdf2docs` |
 | User-facing output contracts | `docs/02-output-format.md` |

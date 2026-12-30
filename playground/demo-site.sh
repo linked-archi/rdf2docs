@@ -52,15 +52,17 @@ EOF
   echo "    </article>"
 }
 
-joined="" single="" count=0
-while IFS='|' read -r name file base title languages made about credit; do
+joined="" own="" single="" count=0
+while IFS='|' read -r name file base title languages made about credit metamodels; do
   out="$here/out/$name"
   [ -d "$out/html" ] || { echo "Leaving out $name: playground/out/$name has no pages" >&2; continue; }
   rm -rf "${site:?}/$name"
   cp -R "$out/html" "$site/$name"
   cp -R "$out"/ai-context* "$site/$name/"   # ai-context.md, and ai-context/ for a graph of several models
-  if [[ "$languages" == *,* ]]; then joined+=$(card "$name" "$file" "$base" "$title" "$languages" "$made" "$about" "$credit")$'\n'
-  else single+=$(card "$name" "$file" "$base" "$title" "$languages" "$made" "$about" "$credit")$'\n'; fi
+  html=$(card "$name" "$file" "$base" "$title" "$languages" "$made" "$about" "$credit")$'\n'
+  if [ -n "$metamodels" ]; then own+=$html
+  elif [[ "$languages" == *,* ]]; then joined+=$html
+  else single+=$html; fi
   count=$((count + 1))
 done < <(samples)
 [ "$count" -gt 0 ] || { echo "No sample has been generated: run playground/run-sample.sh first" >&2; exit 1; }
@@ -168,6 +170,7 @@ cat <<'EOF'
 <main class="in">
 EOF
 section "Several languages, one graph" "Case studies whose models, each in its own language, are converted to RDF and linked into one graph: one site documents them all, and a page follows the links across languages." "$joined"
+section "A language of its own" "A model in an extension of ArchiMate that is not published. rdf2docs reads the extension from a folder, with the names of its types and their shapes and colours." "$own"
 section "One language each" "Small models, invented for trying the tools, each in a single modelling language." "$single"
 cat <<'EOF'
   <div class="try">

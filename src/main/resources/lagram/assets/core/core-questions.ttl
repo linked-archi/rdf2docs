@@ -52,7 +52,7 @@
 what it contains, what an element is related to, which views show what, and how sound the description
 is. Each is executable SPARQL bound to the concerns it informs (see arch:ModelQuestion).'''@en ;
     dcterms:created               "2026-10-27"^^xsd:date ;
-    dcterms:modified              "2026-11-22"^^xsd:date ;
+    dcterms:modified              "2026-12-14"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionInfo               "0.1.0" ;
@@ -927,9 +927,12 @@ deliverable section covers.'''@en ;
     a                             arch:ModelQuestion, sh:SPARQLSelectExecutable ;
     dcterms:identifier            "core/architecture-state" ;
     skos:prefLabel                "What is baseline, target or still awaiting approval?"@en ;
-    dcterms:description           "Concepts with an architecture state (baseline, target, transitional) or an approval state (proposed, approved)."@en ;
-    arch:answers                  "One row per concept with either state recorded."@en ;
-    arch:doesNotProve             "That a concept without a state is current. An unstated state is unknown."@en ;
+    dcterms:description           '''Concepts with an architecture state (baseline, target, transitional) or an approval state
+(proposed, approved). A concept that states no approval of its own has its model's.'''@en ;
+    arch:answers                  '''One row per concept with either state: its own, or for approval its model's. approvalFrom is
+the concept or the model the approval is stated on. Concepts that state either themselves come first.'''@en ;
+    arch:doesNotProve             '''That a concept without a state is current: an unstated state is unknown. That an approved
+concept may be used: approval endorses what the model states, not the thing.'''@en ;
     arch:questionStage            arch:EnrichmentStage ;
     arch:questionAddressesConcern archvp:EvolutionConcern, archvp:GovernanceConcern ;
     arch:resultIsFinding          false ;
@@ -940,18 +943,22 @@ deliverable section covers.'''@en ;
                    sh:description "The model to look in. A modelling tool binds the open model; a deliverable, the model it is produced from."@en ] ;
     sh:prefixes                   <https://meta.linked.archi/core-questions#> ;
     sh:select """
-        SELECT ?element ?label ?type ?state ?approval
+        SELECT ?element ?label ?type ?state ?approval ?approvalFrom
         WHERE {
           ?element arch:inModel ?model ;
                    rdf:type ?type .
-          FILTER(?type NOT IN (arch:ModelConcept, arch:Element, arch:QualifiedRelationship))
+          FILTER(?type NOT IN (arch:ModelConcept, arch:Element, arch:QualifiedRelationship, arch:View))
           MINUS { SELECT DISTINCT ?type WHERE { { ?type arch:isAbstractClass true }
                                                 UNION { GRAPH ?abstractClassGraph { ?type arch:isAbstractClass true } } } }
           OPTIONAL { ?element arch:architectureState ?state }
-          OPTIONAL { ?element arch:approvalState ?approval }
+          OPTIONAL { ?element arch:approvalState ?ownApproval . BIND(?element AS ?ownApprovalFrom) }
+          OPTIONAL { ?model arch:approvalState ?modelApproval . BIND(?model AS ?modelApprovalFrom) }
+          BIND(COALESCE(?ownApproval, ?modelApproval) AS ?approval)
+          BIND(COALESCE(?ownApprovalFrom, ?modelApprovalFrom) AS ?approvalFrom)
           FILTER(BOUND(?state) || BOUND(?approval))
+          BIND(IF(BOUND(?state) || BOUND(?ownApproval), 0, 1) AS ?inherited)
           OPTIONAL { ?element skos:prefLabel ?label . FILTER(lang(?label) = "" || langMatches(lang(?label), "en")) }
         }
-        ORDER BY ?approval ?state ?type ?label
+        ORDER BY ?inherited ?approval ?state ?type ?label
     """ ;
 .

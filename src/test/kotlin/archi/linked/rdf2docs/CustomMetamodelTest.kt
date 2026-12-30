@@ -359,19 +359,17 @@ class CustomMetamodelTest {
             )
             assertTrue("djs-element" in File(site, "ServicesView/diagram.svg").readText(), "not la-gram's drawing")
         }
-        assertAltered(site, inEveryDrawing = !laGram)
+        assertAltered(site)
     }
 
     /**
      * Checks that the site in [root] shows what [altered] changes. No drawing may show an image that the folder lacks,
-     * or paint with another document. The folder's icons must be drawn from the site's copies in the view's main
-     * drawing and in its diagram.svg, and in every other drawing too when [inEveryDrawing] is set. la-gram's canvas
-     * draws no icon on an application component in the board context, because the board's notation for it has no icon
-     * of its own and the canvas does not inherit ArchiMate's through `arch-vis:basedOn`. The archive's picture must be
-     * in every drawing, the first included, although la-gram's canvas draws a picture only once it has loaded it to
-     * measure it.
+     * or paint with another document. The folder's icons must be drawn from the site's copies in every drawing. That
+     * includes the board context, whose notation for an application component has no icon of its own and takes
+     * ArchiMate's through `arch-vis:basedOn`. The archive's picture must be in every drawing too, although la-gram's
+     * canvas draws a picture only once it has loaded it to measure it.
      */
-    private fun assertAltered(root: File, inEveryDrawing: Boolean) {
+    private fun assertAltered(root: File) {
         assertEquals(emptyList<String>(), askedOfTheMetamodel(root))
         // The taxonomy, read from a file whose name has two dots in it.
         assertEquals(listOf("${cp}ManagedDatabase", "Managed Database", "Data Services"), badges("OrderDB", root))
@@ -386,8 +384,6 @@ class CustomMetamodelTest {
             assertTrue("""href="../_assets/metamodels/1/pictures/photo.SVG"""" in svg, "the archive's picture is not the copy")
             assertEquals(null, outsidePaint.find(svg)?.let { svg.substring(it.range.first, minOf(svg.length, it.range.first + 80)) },
                 "a shape is painted with another document")
-        }
-        for (svg in if (inEveryDrawing) all else listOf(all.first(), all.last())) {
             assertTrue("""href="../_assets/metamodels/1/icons/own.svg"""" in svg, "the audit log's own icon is not the copy")
             // ArchiMate's glyph of an application component, for the ledger, from the one image of the folders by its name.
             assertTrue("""href="../_assets/metamodels/1/icons/application-component.svg"""" in svg, "the ledger's glyph is not the copy")
@@ -417,8 +413,15 @@ class CustomMetamodelTest {
         val svg = File(elsewhere, "html/ServicesView/diagram.svg").readText()
         assertTrue("djs-element" in svg, "not la-gram's drawing")
         assertTrue("«Microservice»" in svg, "the folder's label is not drawn")
+        // The folder's types are based on ArchiMate's application component, and the board gives them other colours.
+        val drawings = drawings("ServicesView", File(elsewhere, "html"))
+        assertEquals(2, drawings.size)
+        for ((drawing, fill) in drawings zip listOf("#AFFFFF", "#E8EAED")) {
+            assertTrue("fill=\"$fill\"" in drawing, "the colour $fill is not drawn")
+            assertTrue("archimate4/icons/glyphs/application-component.svg" in drawing, "ArchiMate's glyph is not drawn")
+        }
         assertTrue("""href="../_assets/metamodels/1/icons/glyphs/gateway.svg"""" in svg, "the gateway's glyph is not the copy")
-        assertFalse("la-gram-asset:" in svg, "a link to a folder's image is left in")
+        assertFalse("la-gram-asset:" in svg || "data-glyph" in svg, "an address that only the renderer's page has is left in")
         // A shape names its type's IRI as data (data-type-iri), which asks nothing of the network.
         assertFalse(Regex("""(?:src|href)="https?://example\.org/cloudplatform/""").containsMatchIn(svg), "the drawing asks for an image where the metamodel would be published")
     }

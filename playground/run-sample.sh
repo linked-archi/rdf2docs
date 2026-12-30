@@ -6,8 +6,9 @@
 #
 # The samples, their names and base IRIs are listed in playground/samples.txt.
 #
-# The models are downloaded into playground/models/ on first use. SAMPLE_MODELS=<dir> reads a local checkout of
-# sample-models instead; SAMPLE_MODELS_REF=<branch or tag> downloads another revision (default: main).
+# The models are downloaded into playground/models/ on first use, and so is the metamodel of a model that has its own.
+# SAMPLE_MODELS=<dir> reads a local checkout of sample-models instead; SAMPLE_MODELS_REF=<branch or tag> downloads
+# another revision (default: main).
 # Build the jar first (./gradlew shadowJar). It needs Java 25.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -38,15 +39,31 @@ model() {  # model <file in sample-models>: the local path of the model, downloa
   echo "$local"
 }
 
+folder() {  # folder <folder in sample-models>: the local path of the folder, downloaded if need be
+  if [ -n "${SAMPLE_MODELS:-}" ]; then echo "$SAMPLE_MODELS/$1"; return; fi
+  local local="models/$1" unpacked
+  if [ ! -d "$local" ]; then
+    mkdir -p "$(dirname "$local")"
+    # GitHub serves a folder only as a part of the archive of the whole repository.
+    unpacked=$(mktemp -d models/unpacked.XXXXXX)
+    curl -fsSL "https://codeload.github.com/linked-archi/sample-models/tar.gz/${SAMPLE_MODELS_REF:-main}" \
+      | tar -xzf - -C "$unpacked" --strip-components 1 && mv "$unpacked/$1" "$local" \
+      || { rm -rf "$unpacked"; echo "Could not download the folder $1 from linked-archi/sample-models" >&2; return 1; }
+    rm -rf "$unpacked"
+  fi
+  echo "$local"
+}
+
 wanted=("$@")
 found=0
-while IFS='|' read -r name file base _title languages _rest; do
+while IFS='|' read -r name file base _title languages _made _about _credit metamodels; do
   if [ ${#wanted[@]} -gt 0 ] && [[ ! " ${wanted[*]} " == *" $name "* ]]; then continue; fi
   found=$((found + 1))
   input=$(model "$file")
   extra=()
   # The graph of an ArchiMate 3 model starts without Grouping and Location, its types grouped by layer.
   case "$languages" in *"ArchiMate 3"*) extra=(--graph-config config/graph-config.yml) ;; esac
+  if [ -n "$metamodels" ]; then metamodels=$(folder "$metamodels"); extra+=(--metamodels "$metamodels"); fi
   echo "▸ $name ($file)"
   rm -rf "out/$name"
   "$JAVA" -jar "$JAR" generate --input "$input" --output-dir "out/$name" --base "$base" ${extra[@]+"${extra[@]}"}

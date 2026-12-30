@@ -16,7 +16,7 @@ file:
 | `MODEL` | `RDF2DOCS_MODEL` | The model file, Turtle or TriG, from the repository's root | `architecture/model.trig` |
 | `BASE` | `RDF2DOCS_BASE` | The base IRI the model's resources are named under | `https://example.org/la/` |
 | `METAMODELS` | `RDF2DOCS_METAMODELS` | For a model on a metamodel rdf2docs does not carry, such as one that is not published: the folders of the repository with the metamodel's files, from its root, separated by spaces; empty by default | `metamodels/cloud-platform` |
-| `OPTIONS` | `RDF2DOCS_OPTIONS` | More options, empty by default ([CLI usage](../docs/00-cli.md)) | `--presentation-context ArchitectContext` |
+| `OPTIONS` | `RDF2DOCS_OPTIONS` | More options, empty by default ([CLI usage](../docs/00-cli.md)) | `--presentation-context ArchitectContext --show-annotations` |
 
 The model can be one a modeller saves in the repository, or one an earlier step of the same pipeline writes, such
 as a conversion from another format.
@@ -54,3 +54,7 @@ metamodel given as a folder are copied into the site, so they need no network.
 A site made with a metamodel that is not published shows the metamodel's name, its type names, groups,
 presentation contexts, notation, icons and IRIs to anyone who can open the site, and carries copies of those
 icons. Publish it where those may be seen.
+
+A site holds every annotation of its model, such as the notes of a review, even when its pages open without them. Take
+an annotation that must not be published out of the model before the site is made
+([Annotation layers](../docs/02-output-format.md#annotation-layers)).

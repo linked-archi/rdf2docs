@@ -30,7 +30,8 @@ import { OxigraphViewManager } from '@linked.archi/kernel/model-manager/view-man
 import type { LinkInfo, NodeInfo } from '@linked.archi/kernel/model-manager/interfaces.js';
 import { labelOf } from '@linked.archi/kernel/model-manager/model-queries.js';
 import { nn } from '@linked.archi/kernel/model-manager/vocabulary.js';
-import { renderDiagramPreview } from '@linked.archi/la-gram-canvas';
+import { renderCompleteDiagramPreview } from '@linked.archi/la-gram-canvas';
+import { ViewLayers, isEmpty, keyOf, type LayerSet } from './layers.js';
 
 /** What to draw (`/job.json`). */
 interface Job {
@@ -39,8 +40,11 @@ interface Job {
   name: string;
   language: string;
   /** The views to draw: those with a layout. */
-  views: string[];
-  /** The presentation contexts to draw each for; `null` is each language's default notation. */
+  views: ViewToDraw[];
+  /**
+   * The presentation contexts to draw each view for; `null` is each language's default notation. A view's page opens
+   * with the first.
+   */
   contexts: (string | null)[];
   /** rdf2docs' notation files for the languages the kernel does not bundle, under `/pack/`. */
   pack: string[];
@@ -51,6 +55,17 @@ interface Job {
    * (the kernel's KD-27); rdf2docs claims it for a metamodel kept in one file too.
    */
   metamodels?: { folder: number; documents: string[]; images: string[]; claimed?: string[] }[];
+}
+
+interface ViewToDraw {
+  iri: string;
+  /** The view's annotation layers (`arch-vis:Overlay`), by IRI, the one drawn on top first. */
+  layers: string[];
+  /**
+   * The layers that are shown when the view's page opens, by their numbers in `layers`. A view that holds nothing but
+   * annotations opens with all of them.
+   */
+  shown: number[];
 }
 
 const CORE = 'https://meta.linked.archi/core#';
@@ -206,26 +221,11 @@ SVGImageElement.prototype.setAttributeNS = function setImageAttributeNS(
 ): void {
   setAttributeNS.call(this, namespace, name, isHref(name) ? imageAddress(String(value)) : value);
 };
-/**
- * The pictures being measured. The canvas draws a picture placed anywhere but Fill only once it knows the picture's
- * size, which it learns by loading the picture in an Image, so a drawing made before that load ends lacks the picture:
- * main draws it again once the loads it started have ended.
- */
-const measuring = new Set<Promise<void>>();
 const imageSource = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
 Object.defineProperty(HTMLImageElement.prototype, 'src', {
   ...imageSource,
   set(this: HTMLImageElement, value: string) {
-    const address = imageAddress(String(value));
-    if (address) {
-      // The canvas sets its own load and error handlers before the address, so they have run when this one does.
-      measuring.add(new Promise<void>((resolve) => {
-        const ended = () => setTimeout(resolve, 0);
-        this.addEventListener('load', ended, { once: true });
-        this.addEventListener('error', ended, { once: true });
-      }));
-    }
-    imageSource.set!.call(this, address);
+    imageSource.set!.call(this, imageAddress(String(value)));
   },
 });
 
@@ -250,7 +250,7 @@ SVGElement.prototype.setAttributeNS = function setSvgAttributeNS(
 
 /**
  * Puts this page's copy in place of every address of a folder's image in a palette: the canvas draws a glyph or a
- * picture from the address the palette gives, and canvas 0.6.0 offers no other way to point it at an uploaded image.
+ * picture from the address the palette gives, and offers no other way to point it at an uploaded image.
  */
 function withFolderImages<T>(value: T, seen = new WeakSet<object>()): T {
   if (typeof value === 'string') {
@@ -276,6 +276,12 @@ async function text(path: string): Promise<string> {
   return response.text();
 }
 
+/**
+ * Time, in milliseconds, after which the page reports how far it has got with the drawings of one view. rdf2docs takes a
+ * page that is silent for 120 s as stopped.
+ */
+const REPORT_AFTER = 30_000;
+
 /** How far it has got, for rdf2docs' log: rdf2docs also takes a page silent for long as stopped. */
 async function progress(message: string): Promise<void> {
   await fetch('progress', { method: 'POST', body: message });
@@ -284,9 +290,12 @@ async function progress(message: string): Promise<void> {
 /**
  * Each drawing as soon as it is made: the shapes and lines drawn, one IRI a line, a blank line, the SVG. An image of
  * a `--metamodels` folder is named `la-gram-asset:{folder}/{path}`, for rdf2docs to link the site's copy.
+ *
+ * `opened` is la-gram's own drawing of the view as its page opens. It is sent first, for a view with annotation layers.
  */
-async function send(view: string, context: string | null, drawn: string[], svg: string): Promise<void> {
+async function send(view: string, context: string | null, drawn: string[], svg: string, opened?: string): Promise<void> {
   const query = new URLSearchParams({ view, context: context ?? '' });
+  if (opened !== undefined) await fetch(`opened?${query}`, { method: 'POST', body: opened });
   await fetch(`drawing?${query}`, { method: 'POST', body: `${drawn.join('\n')}\n\n${svg}` });
 }
 
@@ -373,7 +382,8 @@ async function main(): Promise<void> {
   const local = new URL('assets/', location.href).href;
   const views = new OxigraphViewManager(store);
   const host = document.getElementById('host')!;
-  for (const [n, viewIri] of job.views.entries()) {
+  const written = (svg: SVGSVGElement) => new XMLSerializer().serializeToString(svg).split(local).join(META).split(SERVED).join(ASSET);
+  for (const [n, { iri: viewIri, layers: layerIris, shown }] of job.views.entries()) {
     if (n > 0 && n % 100 === 0) await progress(`${n} of ${job.views.length} views drawn, ${since()}`);
     const view = views.getView(viewIri);
     if (view?.type !== 'Diagram') continue;
@@ -391,29 +401,46 @@ async function main(): Promise<void> {
       links.set(link.linkIri, link);
       if (!links.has(link.relationshipIri)) links.set(link.relationshipIri, link);
     }
+    const layers = new ViewLayers(layerIris, nodes, links);
+    if (!layers.complete) {
+      errors.push(`${viewIri}: too many annotation layers highlight the same elements to draw every combination of them. ` +
+        'With some of these layers shown, an element looks as with the one on top');
+    }
     for (const [index, context] of job.contexts.entries()) {
       try {
-        const draw = () => renderDiagramPreview(host, {
-          store, modelIri: view.modelIri ?? '', viewIri, palette: palettes.get(context)!, label: view.label,
-          language: job.language, resolveAsset: (path) => local + path,
-        });
-        measuring.clear();
-        let svg = draw();
-        if (measuring.size) {
-          // Drawn again once the pictures it measured are loaded, so that it has them. A load that takes longer than
-          // 10 s is not waited for.
-          await Promise.race([Promise.all(measuring), new Promise((resolve) => setTimeout(resolve, 10_000))]);
-          measuring.clear();
-          svg = draw();
-        }
-        // An image whose address was refused (imageAddress) has none: it is not drawn.
-        if (given) {
-          for (const image of svg.querySelectorAll('image')) {
-            if (!image.getAttribute('href') && !image.getAttributeNS(XLINK, 'href')) image.remove();
+        const palette = palettes.get(context)!;
+        const draw = async (set: LayerSet) => {
+          const svg = await renderCompleteDiagramPreview(host, {
+            store, modelIri: view.modelIri ?? '', viewIri, palette, label: view.label,
+            language: job.language, resolveAsset: (path) => local + path, overlays: layers.irisOf(set),
+          });
+          // An image whose address was refused (imageAddress) has none: it is not drawn.
+          if (given) {
+            for (const image of svg.querySelectorAll('image')) {
+              if (!image.getAttribute('href') && !image.getAttributeNS(XLINK, 'href')) image.remove();
+            }
           }
+          return svg;
+        };
+        const publish = (svg: SVGSVGElement) => publishable(svg, viewIri, context, `d${index}-`, nodes, links, palette, store, job.language);
+        let svg = await draw([]);
+        let opened: SVGSVGElement | undefined;
+        if (layerIris.length) {
+          const drawings = new Map([['', svg]]);
+          let reported = performance.now();
+          for (const set of layers.sets) {
+            drawings.set(keyOf(set), await draw(set));
+            if (performance.now() - reported < REPORT_AFTER) continue;
+            await progress(`${viewIri}: ${drawings.size} of ${layers.sets.length + 1} drawings with its annotation layers, ${since()}`);
+            reported = performance.now();
+          }
+          const open = isEmpty(svg) ? layers.all : shown;
+          if (index === 0) opened = drawings.get(keyOf(open)) ?? (await draw(open));
+          svg = layers.merge(drawings, open);
+          if (opened) publish(opened);
         }
-        const drawn = publishable(svg, viewIri, context, `d${index}-`, nodes, links, palettes.get(context)!, store, job.language);
-        await send(viewIri, context, drawn, new XMLSerializer().serializeToString(svg).split(local).join(META).split(SERVED).join(ASSET));
+        const drawn = publish(svg);
+        await send(viewIri, context, drawn, written(svg), opened && written(opened));
       } catch (error) {
         errors.push(`${viewIri}${context ? ` (${context})` : ''}: ${String(error)}`);
       }
@@ -447,6 +474,8 @@ function publishable(svg: SVGSVGElement, viewIri: string, context: string | null
   for (const name of ['part', 'role', 'aria-label']) svg.removeAttribute(name);
   svg.setAttribute('class', 'la-diagram');
   if (context) svg.setAttribute('data-context', context);
+  // Where la-gram read a glyph from is an address of this page, which means nothing in the site.
+  for (const glyph of svg.querySelectorAll('[data-glyph]')) glyph.removeAttribute('data-glyph');
   ownIds(svg, prefix);
 
   const typeLabels = new Map<string, string>();
@@ -468,18 +497,20 @@ function publishable(svg: SVGSVGElement, viewIri: string, context: string | null
     if (shape.startsWith(`${viewIri}#`)) element.setAttribute('data-frag', shape.slice(viewIri.length + 1));
     // A shape opens its element's page, a reference the view it stands for, a line its relationship's.
     const concept = node ? (node.figure ? (node.figure.kind === 'reference' ? node.figure.view : undefined) : node.elementIri) : link?.relationshipIri;
-    const visual = element.querySelector(':scope > .djs-visual');
-    if (!concept || !visual) continue;
-    const typeIri = visual.querySelector('[data-type-iri]')?.getAttribute('data-type-iri') ?? undefined;
+    if (!concept) continue;
     const name = labelOf(store as never, concept, language);
-    const type = typeIri ? typeLabels.get(typeIri) : undefined;
-    const anchor = svg.ownerDocument.createElementNS(svg.namespaceURI, 'a');
-    anchor.setAttribute('href', PAGE + concept);
-    anchor.setAttributeNS(XLINK, 'xlink:href', PAGE + concept);
-    const title = svg.ownerDocument.createElementNS(svg.namespaceURI, 'title');
-    title.textContent = type && name ? `${name} — ${type}` : name || type || '';
-    anchor.append(title, ...visual.childNodes);
-    visual.append(anchor);
+    // One visual, and one more for each look that the annotation layers give it (layers.ts).
+    for (const visual of element.querySelectorAll(':scope > .djs-visual')) {
+      const typeIri = visual.querySelector('[data-type-iri]')?.getAttribute('data-type-iri') ?? undefined;
+      const type = typeIri ? typeLabels.get(typeIri) : undefined;
+      const anchor = svg.ownerDocument.createElementNS(svg.namespaceURI, 'a');
+      anchor.setAttribute('href', PAGE + concept);
+      anchor.setAttributeNS(XLINK, 'xlink:href', PAGE + concept);
+      const title = svg.ownerDocument.createElementNS(svg.namespaceURI, 'title');
+      title.textContent = type && name ? `${name} — ${type}` : name || type || '';
+      anchor.append(title, ...visual.childNodes);
+      visual.append(anchor);
+    }
   }
   return drawn;
 }

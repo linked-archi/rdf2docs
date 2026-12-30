@@ -22,6 +22,7 @@
     rdf:type                      owl:Ontology ;
     owl:imports                   <https://meta.linked.archi/core#> ;
     cc:license                    "http://creativecommons.org/licenses/by/4.0/" ;
+    dcterms:rights                '''This document is not the official ArchiMate documentation and is not endorsed by The Open Group; the cc:license above covers the Linked.Archi modelling work only.'''@en ;
     vann:preferredNamespaceUri    "https://meta.linked.archi/archimate3/onto#" ;
     vann:preferredNamespacePrefix "am" ;
     dcterms:creator               "Kalin Maldzhanski"^^xsd:string ;
@@ -37,7 +38,7 @@ relationship pattern), and composite/connector concepts as RDF/OWL. Version 3.2 
 the ontology to current Linked.Archi conventions and RDF 1.2 rdf:reifies.'''@en ;
     dcterms:created               "2019-03-17"^^xsd:date ;
     dcterms:issued                "2019-03-17"^^xsd:date ;
-    dcterms:modified              "2026-11-25"^^xsd:date ;
+    dcterms:modified              "2026-12-17"^^xsd:date ;
     dcterms:publisher                  "Linked.Archi"@en,
                                   <https://linked.archi> ;
     bibo:status                   "draft" ;
@@ -140,6 +141,24 @@ changes are breaking.'''@en ;
     skos:prefLabel "Event"@en ;
     skos:definition "An event represents a state change."@en ;
     skos:scopeNote "Events are instantaneous — they trigger or are triggered by other behavior via triggering relationships. They can be external (received from outside) or internal (produced by a process)."@en ;
+.
+
+:Process
+    a              owl:Class ;
+    rdfs:subClassOf :InternalBehaviorElement ;
+    arch:isAbstractClass true ;
+    skos:prefLabel "Process"@en ;
+    skos:definition "A process represents a sequence of behaviors that achieves a specific result."@en ;
+    dcterms:source <https://pubs.opengroup.org/architecture/archimate3-doc/ch-Generic-Metamodel.html#fig-Specializations-of-Core-Elements> ;
+.
+
+:Function
+    a              owl:Class ;
+    rdfs:subClassOf :InternalBehaviorElement ;
+    arch:isAbstractClass true ;
+    skos:prefLabel "Function"@en ;
+    skos:definition "A function represents a collection of behavior based on specific criteria, such as required resources, competencies, or location, and is managed, performed, or implemented as a whole."@en ;
+    dcterms:source <https://pubs.opengroup.org/architecture/archimate3-doc/ch-Generic-Metamodel.html#fig-Specializations-of-Core-Elements> ;
 .
 
 :Interaction
@@ -544,7 +563,7 @@ the environment.'''@en ;
 
 :BusinessProcess
     a                    owl:Class ;
-    rdfs:subClassOf      :InternalBehaviorElement,
+    rdfs:subClassOf      :Process,
                          :BusinessLayerElement ;
     skos:prefLabel       "Business Process"@en ;
     skos:altLabel        "Process"@en, "Workflow"@en ;
@@ -556,7 +575,7 @@ outcome such as a defined set of products or business services.'''@en ;
 
 :BusinessFunction
     a                    owl:Class ;
-    rdfs:subClassOf      :InternalBehaviorElement,
+    rdfs:subClassOf      :Function,
                          :BusinessLayerElement ;
     skos:prefLabel       "Business Function"@en ;
     skos:altLabel        "Function"@en ;
@@ -684,7 +703,7 @@ available to a user, another application component, or a node.'''@en ;
 
 :ApplicationFunction
     a                    owl:Class ;
-    rdfs:subClassOf      :InternalBehaviorElement,
+    rdfs:subClassOf      :Function,
                          :ApplicationLayerElement ;
     skos:prefLabel       "Application Function"@en ;
     skos:altLabel        "App Function"@en ;
@@ -707,7 +726,7 @@ by (a collaboration of) two or more application components.'''@en ;
 
 :ApplicationProcess
     a                    owl:Class ;
-    rdfs:subClassOf      :InternalBehaviorElement,
+    rdfs:subClassOf      :Process,
                          :ApplicationLayerElement ;
     skos:prefLabel       "Application Process"@en ;
     skos:altLabel        "App Process"@en ;
@@ -845,7 +864,7 @@ other electronic devices for transmission, routing, and reception of data.'''@en
 
 :TechnologyFunction
     a                    owl:Class ;
-    rdfs:subClassOf      :InternalBehaviorElement,
+    rdfs:subClassOf      :Function,
                          :TechnologyLayerElement ;
     skos:prefLabel       "Technology Function"@en ;
     dcterms:source  <https://pubs.opengroup.org/architecture/archimate3-doc/ch-Technology-Layer.html#sec-Technology-Function> ;
@@ -856,7 +875,7 @@ by a node.'''@en ;
 
 :TechnologyProcess
     a                    owl:Class ;
-    rdfs:subClassOf      :InternalBehaviorElement,
+    rdfs:subClassOf      :Process,
                          :TechnologyLayerElement ;
     skos:prefLabel       "Technology Process"@en ;
     dcterms:source  <https://pubs.opengroup.org/architecture/archimate3-doc/ch-Technology-Layer.html#sec-Technology-Process> ;
@@ -1516,6 +1535,7 @@ ArchiMate relationship.'''@en ;
     a                    owl:Class ;
     rdfs:subClassOf      arch:QualifiedRelationship ;
     arch:unqualifiedForm :associatedWith ;
+    arch:undirected      true ;
     skos:prefLabel       "Association"@en ;
     skos:notation        "o" ;
     dcterms:source  <https://pubs.opengroup.org/architecture/archimate3-doc/ch-Relationships-and-Relationship-Connectors.html#sec-Association-Relationship> ;
