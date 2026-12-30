@@ -14,7 +14,7 @@
   dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en>;
   dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
   dcterms:issued "2024-06-01"^^xsd:date;
-  dcterms:modified "2026-12-26"^^xsd:date;
+  dcterms:modified "2026-12-29"^^xsd:date;
   dcterms:publisher <https://linked.archi>;
   foaf:homepage <https://meta.linked.archi/>;
   dcat:themeTaxonomy <https://meta.linked.archi/catalog#themes>;
@@ -129,8 +129,8 @@
     <https://meta.linked.archi/time-framework/metamodel>, <https://meta.linked.archi/time-framework/onto>,
     <https://meta.linked.archi/time-framework/shapes>, <https://meta.linked.archi/time-framework/tax>,
     <https://meta.linked.archi/togaf/deliverable-templates>, <https://meta.linked.archi/togaf/metamodel>,
-    <https://meta.linked.archi/togaf/onto>, <https://meta.linked.archi/togaf/shapes>,
-    <https://meta.linked.archi/togaf/tax>, <https://meta.linked.archi/togaf/viewpoints>,
+    <https://meta.linked.archi/togaf/notation>, <https://meta.linked.archi/togaf/onto>,
+    <https://meta.linked.archi/togaf/shapes>, <https://meta.linked.archi/togaf/tax>, <https://meta.linked.archi/togaf/viewpoints>,
     <https://meta.linked.archi/togaf9/onto>, <https://meta.linked.archi/togaf9/tax>, <https://meta.linked.archi/uaf/metamodel>,
     <https://meta.linked.archi/uaf/onto>, <https://meta.linked.archi/uaf/shapes>, <https://meta.linked.archi/uaf/tax>,
     <https://meta.linked.archi/uaf/viewpoints>, <https://meta.linked.archi/uml/metamodel>,
@@ -1243,7 +1243,7 @@ concern the ArchiMate 3.2 viewpoints frame is not met. Each is executable SPARQL
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate3/questions#";
   vann:preferredNamespacePrefix "amq";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-10-27"^^xsd:date;
+  dcterms:modified "2026-12-27"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -1779,7 +1779,7 @@ concern the ArchiMate 4.0 viewpoints frame is not met. Each is executable SPARQL
   vann:preferredNamespaceUri "https://meta.linked.archi/archimate4/questions#";
   vann:preferredNamespacePrefix "am4q";
   owl:versionInfo "0.1.0";
-  dcterms:modified "2026-12-09"^^xsd:date;
+  dcterms:modified "2026-12-27"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -3835,8 +3835,8 @@ Editorial, not normative: The Open Group publishes no machine-readable mapping."
   dcterms:conformsTo owl:Ontology;
   vann:preferredNamespaceUri "https://meta.linked.archi/crossmappings/archimate3-archimate4#";
   vann:preferredNamespacePrefix "archimate3-archimate4";
-  owl:versionInfo "0.1.0";
-  dcterms:modified "2026-12-10"^^xsd:date;
+  owl:versionInfo "0.2.0";
+  dcterms:modified "2026-12-15"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -5129,7 +5129,7 @@ their intersections, and cross-cutting enterprise-wide perspectives."""@en;
   dcterms:conformsTo arch:Model;
   vann:preferredNamespaceUri "https://meta.linked.archi/examples/atlas-bank/";
   vann:preferredNamespacePrefix "atlasbank";
-  dcterms:modified "2026-12-26"^^xsd:date;
+  dcterms:modified "2026-12-29"^^xsd:date;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
       foaf:name "Kalin Maldzhanski"
@@ -6981,13 +6981,13 @@ This is the SHACL layer of the TIME framework. Use together with:
 <https://meta.linked.archi/togaf/metamodel> a dcat:Dataset;
   dcterms:title "Linked.Archi TOGAF Metamodel Definition"@en;
   dcterms:description """Metamodel manifest for TOGAF. Ties together the Content Metamodel
-ontology, ADM taxonomy, viewpoints, deliverable templates, and SHACL shapes
-into a single discoverable resource."""@en;
+ontology, its taxonomy, visual notation, viewpoints, deliverable templates, and
+SHACL shapes into a single discoverable resource."""@en;
   dcterms:conformsTo arch:Metamodel;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/metamodel#";
   vann:preferredNamespacePrefix "togafmm";
   owl:versionInfo "10.0";
-  dcterms:modified "2026-12-03"^^xsd:date;
+  dcterms:modified "2026-12-29"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -7006,17 +7006,47 @@ into a single discoverable resource."""@en;
 <https://meta.linked.archi/togaf/metamodel#TOGAF10> a arch:Metamodel;
   skos:prefLabel "TOGAF Metamodel"@en .
 
+<https://meta.linked.archi/togaf/notation> a dcat:Dataset;
+  dcterms:title "Linked.Archi TOGAF Plain Notation"@en;
+  dcterms:description """A plain visual notation for models that use the TOGAF 10 ontology, so that a
+tool has something to draw. An element is a rectangle with the name of its type under its own name. A
+relationship is a line with an arrowhead at its target. The manifest
+https://meta.linked.archi/togaf/metamodel#TOGAF10 names the set with arch:notationSet.
+
+The colours are those that the TOGAF Standard gives the groups of entities in Figure 2-1 of Architecture
+Content. The notation is otherwise Linked.Archi's own, and no part of the standard. It does not describe
+the types of the TOGAF 9.2 ontology."""@en;
+  dcterms:conformsTo <https://meta.linked.archi/core-vis#NotationSet>;
+  vann:preferredNamespaceUri "https://meta.linked.archi/togaf/notation#";
+  vann:preferredNamespacePrefix "togafnot";
+  owl:versionInfo "0.1.0";
+  dcterms:modified "2026-12-27"^^xsd:date;
+  adms:status <http://purl.org/adms/status/UnderDevelopment>;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
+  dcterms:creator [ a foaf:Person;
+      foaf:name "Kalin Maldzhanski"
+    ];
+  dcat:theme <https://meta.linked.archi/catalog#frameworks>;
+  dcat:keyword "TOGAF 10"@en;
+  dcat:landingPage <https://meta.linked.archi/togaf/notation/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/togaf/notation/togaf-notation.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/togaf/notation/togaf-notation.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
 <https://meta.linked.archi/togaf/onto> a dcat:Dataset;
   dcterms:title "Linked.Archi TOGAF 10 Enterprise Metamodel"@en;
   dcterms:description """Linked.Archi ontology aligned to the TOGAF Enterprise Metamodel as defined in
 TOGAF 10 (Architecture Content, Chapter 2). Models the entity types and relationships
 of the Enterprise Metamodel as OWL classes and properties, conforming to Linked.Archi
-core ontology conventions. This is not an official Open Group document."""@en;
+core ontology conventions. This is not an official Open Group document. TOGAF is a
+registered trademark of The Open Group."""@en;
   dcterms:conformsTo owl:Ontology;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/onto#";
   vann:preferredNamespacePrefix "togaf";
   owl:versionInfo "10.0";
-  dcterms:modified "2026-12-26"^^xsd:date;
+  dcterms:modified "2026-12-27"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -7047,19 +7077,19 @@ core ontology conventions. This is not an official Open Group document."""@en;
   dcterms:title "Linked.Archi TOGAF SHACL Shapes"@en;
   dcterms:description """SHACL shapes for validating TOGAF Content Metamodel data. Covers both
 published TOGAF ontologies — TOGAF 10 (togaf:) and TOGAF 9.2 (togaf9:) — because both are
-live namespaces with the same abstract element roots.
+live namespaces.
 
 For TOGAF 10 the shapes also give the pairs of entities that each relationship relates, as the table
 of relationships of the TOGAF Enterprise Metamodel has them: for each relationship class its source
 entities with their target entities, and for each entity class the targets its direct statements may
 reach.
 
-This is not an official Open Group document."""@en;
+This is not an official Open Group document. TOGAF is a registered trademark of The Open Group."""@en;
   dcterms:conformsTo <http://www.w3.org/ns/shacl#>;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/shapes#";
   vann:preferredNamespacePrefix "togafsh";
   owl:versionInfo "0.2.0";
-  dcterms:modified "2026-12-26"^^xsd:date;
+  dcterms:modified "2026-12-27"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -7076,12 +7106,12 @@ This is not an official Open Group document."""@en;
 
 <https://meta.linked.archi/togaf/tax> a dcat:Dataset;
   dcterms:title "Linked.Archi TOGAF 10 Taxonomy"@en;
-  dcterms:description "Classification of TOGAF 10 entities by architecture domain, and of the relationship types."@en;
+  dcterms:description "Classification of TOGAF 10 entities by the groups of Figure 2-1 of Architecture Content, with the figure's other items, and of the relationship types."@en;
   dcterms:conformsTo skos:ConceptScheme;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/tax#";
   vann:preferredNamespacePrefix "togaftax";
   owl:versionInfo "10.0";
-  dcterms:modified "2026-12-26"^^xsd:date;
+  dcterms:modified "2026-12-29"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -7097,16 +7127,17 @@ This is not an official Open Group document."""@en;
     ] .
 
 <https://meta.linked.archi/togaf/viewpoints> a dcat:Dataset;
-  dcterms:title "TOGAF Architecture Viewpoints (Catalogs, Matrices, Diagrams)"@en;
-  dcterms:description """TOGAF architecture viewpoints organized by ADM phase. Each viewpoint
-corresponds to a catalog, matrix, or diagram defined in the TOGAF Architecture
-Content Framework. Consistent across TOGAF 9.2 (Chapter 31) and TOGAF 10
-(Architecture Content, Chapter 3)."""@en;
+  dcterms:title "TOGAF Architecture Viewpoints"@en;
+  dcterms:description """One viewpoint for each artifact that the TOGAF Standard, 10th Edition
+lists in Architecture Content, section 3.6, by ADM phase. An artifact is a catalog, a
+matrix, or a diagram of an architecture: a view, which belongs to a model. The
+viewpoint says how artifacts of that kind are made. Documents such as the
+Architecture Contract are deliverables, not artifacts."""@en;
   dcterms:conformsTo arch:Viewpoint;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf/viewpoints#";
   vann:preferredNamespacePrefix "togvp";
   owl:versionInfo "10.0";
-  dcterms:modified "2026-12-04"^^xsd:date;
+  dcterms:modified "2026-12-29"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;
@@ -7126,7 +7157,8 @@ Content Framework. Consistent across TOGAF 9.2 (Chapter 31) and TOGAF 10
   dcterms:description """Linked.Archi ontology aligned to the TOGAF Content Metamodel as defined in
 TOGAF 9.2 (Chapter 30). Models the entity types and relationships of the Content
 Metamodel as OWL classes and properties, conforming to Linked.Archi core ontology
-conventions. This is not an official Open Group document."""@en;
+conventions. This is not an official Open Group document. TOGAF is a registered
+trademark of The Open Group."""@en;
   dcterms:conformsTo owl:Ontology;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf9/onto#";
   vann:preferredNamespacePrefix "togaf9";
@@ -7165,7 +7197,7 @@ conventions. This is not an official Open Group document."""@en;
   vann:preferredNamespaceUri "https://meta.linked.archi/togaf9/tax#";
   vann:preferredNamespacePrefix "togaf9tax";
   owl:versionInfo "9.2";
-  dcterms:modified "2026-04-24"^^xsd:date;
+  dcterms:modified "2026-12-29"^^xsd:date;
   adms:status <http://purl.org/adms/status/UnderDevelopment>;
   dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
   dcterms:creator [ a foaf:Person;

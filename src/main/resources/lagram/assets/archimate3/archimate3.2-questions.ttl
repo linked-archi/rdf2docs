@@ -42,6 +42,13 @@
 # that needs the relationship itself (the kind of an access) reads
 # its qualified resource.
 #
+# A finding of elements that nothing reaches (a behaviour nobody is
+# assigned to, a service or a capability nothing realizes) takes the
+# reached elements away with MINUS, so the chains are followed once
+# for the question. A FILTER NOT EXISTS follows them again for each
+# element asked about, and Oxigraph then takes four times as long on
+# a model twice the size.
+#
 # What a view of a viewpoint should hold is the core question
 # (core/viewpoint-scope): each ArchiMate 3.2 type belongs to a layer,
 # so the type a viewpoint admits is enough.
@@ -59,7 +66,7 @@
 dependencies, data access, responsibilities, realization and traceability — and the findings that show where a
 concern the ArchiMate 3.2 viewpoints frame is not met. Each is executable SPARQL (see arch:ModelQuestion).'''@en ;
     dcterms:created               "2026-10-27"^^xsd:date ;
-    dcterms:modified              "2026-10-27"^^xsd:date ;
+    dcterms:modified              "2026-12-27"^^xsd:date ;
     dcterms:publisher             "Linked.Archi"@en, <https://linked.archi> ;
     bibo:status                   "draft" ;
     owl:versionInfo               "0.1.0" ;
@@ -742,7 +749,7 @@ concern the ArchiMate 3.2 viewpoints frame is not met. Each is executable SPARQL
           ?behaviour rdf:type ?behaviourType ;
                      arch:inModel ?model .
           # Directly, or as DR 2 derives it in line with compositions and aggregations.
-          FILTER NOT EXISTS { ?from am:assignedTo ?to . ?to (am:composedOf|am:aggregates|am:assignedTo)* ?behaviour }
+          MINUS { ?from am:assignedTo ?to . ?to (am:composedOf|am:aggregates|am:assignedTo)* ?behaviour }
           OPTIONAL { ?behaviour skos:prefLabel ?label . FILTER(lang(?label) = "" || langMatches(lang(?label), "en")) }
         }
         ORDER BY ?type ?label
@@ -783,7 +790,7 @@ concern the ArchiMate 3.2 viewpoints frame is not met. Each is executable SPARQL
           ?service rdf:type ?serviceType ;
                    arch:inModel ?model .
           # Directly, or as DR 2 derives it through structural relationships in line.
-          FILTER NOT EXISTS { ?from am:realizes ?to . ?to (am:composedOf|am:aggregates|am:assignedTo|am:realizes)* ?service }
+          MINUS { ?from am:realizes ?to . ?to (am:composedOf|am:aggregates|am:assignedTo|am:realizes)* ?service }
           OPTIONAL { ?service skos:prefLabel ?label . FILTER(lang(?label) = "" || langMatches(lang(?label), "en")) }
         }
         ORDER BY ?type ?label
@@ -927,9 +934,9 @@ concern the ArchiMate 3.2 viewpoints frame is not met. Each is executable SPARQL
           }
           ?capability rdf:type ?capabilityType ;
                       arch:inModel ?model .
-          FILTER NOT EXISTS {
-            ?capability (am:composedOf|am:aggregates)* ?part .
+          MINUS {
             ?realizer am:realizes ?part .
+            ?capability (am:composedOf|am:aggregates)* ?part .
           }
           OPTIONAL { ?capability skos:prefLabel ?label . FILTER(lang(?label) = "" || langMatches(lang(?label), "en")) }
         }

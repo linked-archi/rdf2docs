@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-            <g>
-                <path d="M121.033,126.27c9.084-21.27,15.813-53.356-13.006-79.541C97.13,36.829,83.594,31.81,67.792,31.81   c-12.053,0-23.714,2.922-33.393,6.445C49.937,23.339,72.922,5.257,93.029,5.257c34.059,0,61.767,27.708,61.767,61.767   C154.796,87.231,136.232,110.558,121.033,126.27z"
-                      fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            </g>
-            <g>
-                <path d="M66.562,155.257c-34.059,0-61.767-27.709-61.767-61.768s27.708-61.767,61.767-61.767   c34.059,0,61.768,27.708,61.768,61.767S100.621,155.257,66.562,155.257z"
-                      fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            </g>
-        </svg>
+    <defs>
+        <mask id="behind-1" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160">
+            <rect width="160" height="160" fill="white"/>
+            <circle cx="65" cy="95" r="60" fill="black"/>
+        </mask>
+    </defs>
+    <path d="M22.57 52.57L52.57 22.57A60 60 0 0 1 137.43 107.43L107.43 137.43Z" fill="none"/>
+    <path d="M22.57 52.57L52.57 22.57A60 60 0 0 1 137.43 107.43L107.43 137.43Z" fill="none" stroke="#333333" stroke-width="10" mask="url(#behind-1)"/>
+    <circle cx="65" cy="95" r="60" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>

@@ -1,4 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-            <path d="M79.997,154.799c-9.934-5.488-57.368-61.239-57.368-92.391C22.629,30.773,48.365,5.037,80,5.037   s57.371,25.736,57.371,57.371c0,13.161-9.358,33.903-25.675,56.908C97.415,139.452,84.202,152.404,79.997,154.799z"
-                  fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-        </svg>
+    <path d="M80 153C63 134 25 99 25 60a55 55 0 0 1 110 0C135 99 97 134 80 153Z" fill="none" stroke="#333333" stroke-width="10" stroke-linejoin="round"/>
+</svg>

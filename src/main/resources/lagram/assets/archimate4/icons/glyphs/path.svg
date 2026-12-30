@@ -1,10 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-            <polyline fill="none" points="100.667,132.331 152.999,81.593  100.667,27.666 "
-                      stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            <polyline fill="none" points="59.001,27.666 6.668,78.403  59.001,132.331 " stroke="#333333"
-                      stroke-miterlimit="10" stroke-width="10"/>
-            <rect fill="none" height="9.593" stroke="#333333" stroke-miterlimit="10" stroke-width="2"
-                  width="32.992" x="38.917" y="75.202"/>
-            <rect fill="none" height="9.593" stroke="#333333" stroke-miterlimit="10" stroke-width="2"
-                  width="32.992" x="88.091" y="75.202"/>
-        </svg>
+    <polyline points="55,30 7,80 55,130" fill="none" stroke="#333333" stroke-width="10"/>
+    <polyline points="105,30 153,80 105,130" fill="none" stroke="#333333" stroke-width="10"/>
+    <rect x="45" y="79.5" width="20" height="1" fill="none" stroke="#333333" stroke-width="10"/>
+    <rect x="95" y="79.5" width="20" height="1" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>

@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-    <defs><mask id="behind-1" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160"><rect x="0" y="0" width="160" height="160" fill="white"/><rect fill="black" height="15.684" width="37.788" x="5" y="53.12"/><rect fill="black" height="15.684" width="37.788" x="5" y="91.103"/></mask><mask id="behind-3" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160"><rect x="0" y="0" width="160" height="160" fill="white"/><rect fill="black" height="15.684" width="37.788" x="5" y="91.103"/></mask></defs>
-            <rect fill="none" height="88.988" width="130.437" x="24.563" y="35.459"/>
-            <rect mask="url(#behind-1)" fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" height="88.988" width="130.437" x="24.563" y="35.459"/>
-            <rect fill="none" height="15.684" width="37.788" x="5" y="53.12"/>
-            <rect mask="url(#behind-3)" fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" height="15.684" width="37.788" x="5" y="53.12"/>
-            <rect fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" height="15.684" width="37.788" x="5" y="91.103"/>
-        </svg>
+    <defs>
+        <mask id="behind-1" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160">
+            <rect width="160" height="160" fill="white"/>
+            <rect x="5" y="45" width="50" height="20" fill="black"/>
+            <rect x="5" y="85" width="50" height="20" fill="black"/>
+        </mask>
+    </defs>
+    <rect x="35" y="25" width="120" height="100" fill="none"/>
+    <rect x="35" y="25" width="120" height="100" fill="none" stroke="#333333" stroke-width="10" mask="url(#behind-1)"/>
+    <rect x="5" y="45" width="50" height="20" fill="none" stroke="#333333" stroke-width="10"/>
+    <rect x="5" y="85" width="50" height="20" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>

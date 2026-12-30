@@ -1,10 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="Layer_1" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-            <polygon fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"
-                     points="42.683,144.282 5.569,80 42.683,15.718 116.909,15.718 154.022,80 116.909,144.282  "/>
-            <line stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="60.626" x2="24.172"
-                  y1="27.629" y2="90.77"/>
-            <line stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="98.966" x2="135.42"
-                  y1="27.269" y2="90.41"/>
-            <line stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="43.342" x2="116.25"
-                  y1="123.696" y2="123.745"/>
-        </svg>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
+    <polygon points="7,80 44,15 116,15 153,80 116,145 44,145" fill="none" stroke="#333333" stroke-width="10"/>
+    <line x1="34" y1="87" x2="62" y2="38" fill="none" stroke="#333333" stroke-width="10"/>
+    <line x1="98" y1="38" x2="126" y2="87" fill="none" stroke="#333333" stroke-width="10"/>
+    <line x1="54" y1="125" x2="106" y2="125" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>

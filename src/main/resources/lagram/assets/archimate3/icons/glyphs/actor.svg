@@ -1,12 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-            <path d="M80,60.5c-15.302,0-27.75-12.449-27.75-27.75S64.698,5,80,5s27.75,12.449,27.75,27.75     S95.302,60.5,80,60.5z"
-                  fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            <line fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="80" x2="80"
-                  y1="59.75" y2="113.79"/>
-            <line fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="38.069"
-                  x2="121.931" y1="80.037" y2="80.037"/>
-            <line fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="80.005"
-                  x2="53.056" y1="109.424" y2="163"/>
-            <line fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="79.815"
-                  x2="106.765" y1="109.424" y2="163"/>
-        </svg>
+    <path d="M80 5a25 25 0 1 1 0 50a25 25 0 1 1 0-50Z" fill="none" stroke="#333333" stroke-width="10"/>
+    <line x1="80" y1="55" x2="80" y2="105" fill="none" stroke="#333333" stroke-width="10"/>
+    <line x1="38" y1="75" x2="122" y2="75" fill="none" stroke="#333333" stroke-width="10"/>
+    <polyline points="50,155 80,105 110,155" fill="none" stroke="#333333" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

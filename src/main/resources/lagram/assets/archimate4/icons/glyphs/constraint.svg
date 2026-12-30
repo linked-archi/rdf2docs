@@ -1,8 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-            <g>
-                <polygon fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"
-                         points="6.522,123.376 29.997,36.617 153.478,36.617 130.003,123.376  "/>
-            </g>
-            <line fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="35.917"
-                  x2="62.096" y1="125.143" y2="34.388"/>
-        </svg>
+    <polygon points="7,125 37,35 153,35 123,125" fill="none" stroke="#333333" stroke-width="10"/>
+    <line x1="67" y1="35" x2="37" y2="125" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>

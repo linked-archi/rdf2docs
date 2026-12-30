@@ -1,4 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-            <polygon fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"
-                     points="6.514,121.276 29.987,34.518 153.468,34.518 129.994,121.276  "/>
-        </svg>
+    <polygon points="7,125 37,35 153,35 123,125" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>

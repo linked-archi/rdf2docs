@@ -4,8 +4,8 @@
           height='60.0px'/>
     <g transform='translate(109.0,4.0)'>
         <svg xmlns="http://www.w3.org/2000/svg" height="16.0" version="1.1" viewBox="0 0 160 160" width="16.0">
-            <rect x="5" y="30" width="150" height="100" fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            <polyline fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10" points="5,62 80,62 80,30"/>
+            <rect x="5" y="25" width="150" height="110" fill="#ffffb5" stroke="#333333" stroke-width="10" look="allInOne"/>
+            <polyline points="5,65 75,65 75,25" fill="none" stroke="#333333" stroke-width="10" look="border"/>
         </svg>
     </g>
 

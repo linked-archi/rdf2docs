@@ -5,10 +5,8 @@
     <g transform='translate(109.0,4.0)'>
         <svg xmlns="http://www.w3.org/2000/svg" height="16.0" id="Layer_1" version="1.1" viewBox="0 0 160 160"
              width="16.0">
-            <path d="M136.646,131.061c0,0-106.369,0-113.334,0  c-9.286,0-16.814-22.882-16.814-51.108s7.528-51.108,16.814-51.108c6.441,0,113.334,0,113.334,0"
-                  fill="#cbcbff" look="allInOne" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            <ellipse cx="136.646" cy="79.953" fill="#cbcbff" look="allInOne" rx="16.814" ry="51.108" stroke="#333333"
-                     stroke-miterlimit="10" stroke-width="10"/>
+            <path d="M130 25H30C-3 25-3 135 30 135H130" fill="none" stroke="#333333" stroke-width="10" look="border"/>
+            <ellipse cx="130" cy="80" rx="25" ry="55" fill="none" stroke="#333333" stroke-width="10" look="border"/>
         </svg>
     </g>
 

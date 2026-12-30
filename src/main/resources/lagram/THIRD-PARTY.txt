@@ -1,7 +1,7 @@
 Licences of the packages bundled in renderer.js and web_bg.wasm, as each ships them.
 
 ==============================================================================
-@linked.archi/kernel 0.1.17 (Apache-2.0)
+@linked.archi/kernel 0.1.18 (Apache-2.0)
 ==============================================================================
 
 --- LICENSE

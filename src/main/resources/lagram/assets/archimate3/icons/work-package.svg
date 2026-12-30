@@ -4,8 +4,8 @@
           height='60.0px'/>
     <g transform='translate(109.0,4.0)'>
         <svg xmlns="http://www.w3.org/2000/svg" height="16.0" version="1.1" viewBox="0 0 160 160" width="16.0">
-            <path d="M120,70A45,45 0 1 0 75,115H122" fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="12"/>
-            <polygon fill="#333333" points="116,90 154,115 116,140"/>
+            <path d="M117 70a45 45 0 1 0-45 45H116" fill="none" stroke="#333333" stroke-width="10" look="border"/>
+            <polygon points="110,90 155,115 110,140" fill="#333333" look="border"/>
         </svg>
     </g>
 

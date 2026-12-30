@@ -13,12 +13,13 @@
   they were part of the diagram, and highlights were never drawn. With the new option `--show-annotations`, every view
   opens with all its layers shown. `diagram.svg` is the view as its page opens. A layer that is hidden is still in the
   site, with its text: to keep it out, take it out of the model before the site is made.
-- **The views look as la-gram draws them now.** The renderer is built on la-gram-canvas 0.7.0 with kernel 0.1.17. In the
+- **The views look as la-gram draws them now.** The renderer is built on la-gram-canvas 0.7.0 with kernel 0.1.18. In the
   sites of the six sample models of 0.4.3, 58 of the 79 drawings change a little:
   - A line ends at the border of the shapes it joins. If its first or last bend point was inside one of them, the line
     ran on to that point, and its arrowhead could point the wrong way.
   - The icon in a shape's corner is 14 units wide instead of 20, so more of a name fits on a line. In an octagon, such
     as ArchiMate's goal, the icon no longer lies across the cut corner, and the name keeps clear of it.
+  - A long name in a hexagon or an ellipse stays inside the outline. It ran over it before.
   - The ends of lines are the symbols that core-vis publishes, not la-gram's own approximation of them.
   - An element that is drawn as its icon alone is filled with its colour, and its icon fills the whole box.
 - **A type based on another one** (`arch-vis:basedOn`) has that type's colours, shape and icon with la-gram's renderer

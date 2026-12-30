@@ -64,7 +64,7 @@ brought a metamodel of your own (`--metamodels`) and a descriptor based on anoth
 | CLI library | Picocli 4.7.7 |
 | Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`), which may be compressed with gzip or zstd (`.trig.gz`, `.trig.zst`); a ZIP archive is refused |
 | Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
-| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.7.0-alpha`, a build of la-gram's `main` from before the release of 0.7.0, on `@linked.archi/kernel` `0.1.17`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
+| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.7.0-alpha`, a build of la-gram's `main` from before the release of 0.7.0, on `@linked.archi/kernel` `0.1.18`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
 | Building la-gram's renderer again | Node 22 or later (`scripts/la-gram-renderer/build.sh`) |
 
 Build with:

@@ -1,13 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-    <defs><mask id="behind-1" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160"><rect x="0" y="0" width="160" height="160" fill="white"/><path d="M106.667,128.334c-26.651,0-48.333-21.683-48.333-48.334s21.682-48.333,48.333-48.333S155,53.348,155,80 S133.318,128.334,106.667,128.334z" fill="black"/></mask></defs>
-            <g>
-                <path d="M53.333,128.334C26.682,128.334,5,106.651,5,80s21.682-48.333,48.333-48.333S101.667,53.348,101.667,80   S79.985,128.334,53.333,128.334z"
-                      fill="none"/>
-                <path mask="url(#behind-1)" d="M53.333,128.334C26.682,128.334,5,106.651,5,80s21.682-48.333,48.333-48.333S101.667,53.348,101.667,80   S79.985,128.334,53.333,128.334z"
-                      fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            </g>
-            <g>
-                <path d="M106.667,128.334c-26.651,0-48.333-21.683-48.333-48.334s21.682-48.333,48.333-48.333S155,53.348,155,80   S133.318,128.334,106.667,128.334z"
-                      fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-            </g>
-        </svg>
+    <defs>
+        <mask id="behind-1" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160">
+            <rect width="160" height="160" fill="white"/>
+            <circle cx="110" cy="80" r="45" fill="black"/>
+        </mask>
+    </defs>
+    <circle cx="50" cy="80" r="45" fill="none"/>
+    <circle cx="50" cy="80" r="45" fill="none" stroke="#333333" stroke-width="10" mask="url(#behind-1)"/>
+    <circle cx="110" cy="80" r="45" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>

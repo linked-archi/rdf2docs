@@ -4,10 +4,8 @@
           height='60.0px'/>
     <g transform='translate(109.0,4.0)'>
         <svg xmlns="http://www.w3.org/2000/svg" height="16.0" version="1.1" viewBox="0 0 160 160" width="16.0">
-            <rect x="5" y="30" width="150" height="100" fill="#FFFFB5" look="allInOne" stroke="#333333"
-                  stroke-miterlimit="10" stroke-width="10"/>
-            <line fill="none" look="border" stroke="#333333" stroke-miterlimit="10" stroke-width="10" x1="5" x2="155"
-                  y1="62" y2="62"/>
+            <rect x="5" y="25" width="150" height="110" fill="#ffffb5" stroke="#333333" stroke-width="10" look="allInOne"/>
+            <line x1="5" y1="55" x2="155" y2="55" fill="none" stroke="#333333" stroke-width="10" look="border"/>
         </svg>
     </g>
 

@@ -1,9 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 160 160" width="16" height="16">
-    <defs><mask id="behind-1" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160"><rect x="0" y="0" width="160" height="160" fill="white"/><polyline fill="black" points="87.062,9.093 87.062,49.942 127.911,49.942 " /></mask></defs>
-            <polygon fill="none"
-                     points="27,155.037 27,5.037 86.93,5.037 133,51.072 133,155.037  "/>
-            <polygon mask="url(#behind-1)" fill="none" stroke="#333333" stroke-miterlimit="10" stroke-width="10"
-                     points="27,155.037 27,5.037 86.93,5.037 133,51.072 133,155.037  "/>
-            <polyline fill="none" points="87.062,9.093 87.062,49.942  127.911,49.942 "
-                      stroke="#333333" stroke-miterlimit="10" stroke-width="10"/>
-        </svg>
+    <polygon points="25,5 95,5 135,45 135,155 25,155" fill="none" stroke="#333333" stroke-width="10"/>
+    <polyline points="95,5 95,45 135,45" fill="none" stroke="#333333" stroke-width="10"/>
+</svg>
