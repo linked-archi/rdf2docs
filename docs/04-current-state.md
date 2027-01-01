@@ -10,10 +10,10 @@ libraries with published security advisories raised, 2026-12-23; links only to p
 compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26;
 annotation layers and la-gram's canvas 0.7.0, 2026-12-30; la-gram's renderer built from the released packages,
 2027-01-01  
-**Application version:** `0.4.3`, released on 2026-12-26  
+**Application version:** `0.5.0`, released on 2027-01-01  
 **Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
 released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`; the changes of 2026-12-30 and 2027-01-01 are
-not released yet
+released, in `0.5.0`
 
 ## Summary
 
@@ -47,11 +47,13 @@ not released yet
   image has;
 - ignores `bin/`, which is generated IDE output rather than source.
 
-The last release is `0.4.3`. It refuses a model in a ZIP archive, and Java prints no warning for a model compressed with
-zstd. `0.4.2` links a name only when there is a page to open, draws the views of a compressed model and has the notation
-pack of core 0.9.0. `0.4.1` raised the libraries with published security advisories to versions with the fixes. `0.4.0`
-brought a metamodel of your own (`--metamodels`) and a descriptor based on another
-(`arch-vis:basedOn`).
+The last release is `0.5.0`. A view's page shows and hides the view's annotation layers, and a view opens without them
+unless the site is made with `--show-annotations`. The views are drawn with la-gram-canvas 0.7.0. A type without a
+published icon is shown as its shape, and the index page lists what is in the folders of a model saved by la-gram.
+`0.4.3` refuses a model in a ZIP archive, and Java prints no warning for a model compressed with zstd. `0.4.2` links a
+name only when there is a page to open, draws the views of a compressed model and has the notation pack of core 0.9.0.
+`0.4.1` raised the libraries with published security advisories to versions with the fixes. `0.4.0` brought a metamodel
+of your own (`--metamodels`) and a descriptor based on another (`arch-vis:basedOn`).
 
 ## Build and runtime baseline
 
@@ -383,7 +385,7 @@ Recorded 2026-12-23:
 
 ### Version and release state
 
-The version is `0.4.3`, in `gradle.properties`, released on 2026-12-26. A release is a tag `v<version>`
+The version is `0.5.0`, in `gradle.properties`, released on 2027-01-01. A release is a tag `v<version>`
 pushed to [github.com/linked-archi/rdf2docs](https://github.com/linked-archi/rdf2docs): the release workflow
 builds the jar at the tag's version, attaches it and its checksum to a GitHub release, pushes the image
 `ghcr.io/linked-archi/rdf2docs` and publishes the demo site ([Build and DevOps](03-devops.md)). The demo site and
