@@ -1,0 +1,173 @@
+# The npm package of the pages' SVG viewport, @linked.archi/diagram-viewport, from packages/diagram-viewport/. The
+# package has a version line and a tag line of its own, so a release of rdf2docs (a tag v0.5.0) does not run this
+# workflow, and a tag of the package does not run the release workflow.
+#
+#   pull request, main               the package as npm would have it: staged by Gradle, packed, installed into an
+#                                    empty project and compared with the repository. Publishes nothing.
+#   tag diagram-viewport-v0.2.0      the same, then the job npm: the one file `npm pack` made, staged on npm as
+#                                    @linked.archi/diagram-viewport@0.2.0 under the dist-tag latest, with provenance,
+#                                    once the reviewer of the environment npm approves the run. The version is public
+#                                    once a maintainer approves the staged version on npm too, with two-factor
+#                                    authentication.
+#   tag diagram-viewport-v0.3.0-rc.1 the same, under the dist-tag next
+#   Run workflow                     as a pull request
+#
+# No secret is used. The run's own token can only read the repository, and npm takes the OIDC token of the job npm
+# (trusted publishing). docs/03-devops.md, "Releasing the viewport package", says how a release is made, and what is set
+# up once on GitHub and on npm. scripts/release_diagram_viewport.py makes the tag.
+name: Diagram viewport
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['diagram-viewport-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels a run that is still going. Runs on main and on tags run to the end.
+concurrency:
+  group: diagram-viewport-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  npm_config_audit: "false"
+  npm_config_fund: "false"
+
+jobs:
+  # Says what this run is. On a tag, the tag must be diagram-viewport-v<version>, with the version that the package's
+  # package.json has: a release, or a pre-release if the version has a label such as -rc.1. Any other run publishes
+  # nothing.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      kind: ${{ steps.v.outputs.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: v
+        env:
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="$(node -p 'require("./packages/diagram-viewport/package.json").version')"
+          KIND=none
+          case "$REF" in
+            refs/tags/*)
+              if ! [[ "$REF_NAME" =~ ^diagram-viewport-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+                echo "::error::$REF_NAME is not diagram-viewport-v<version>."
+                exit 1
+              fi
+              TAGGED="${REF_NAME#diagram-viewport-v}"
+              if [ "$TAGGED" != "$VERSION" ]; then
+                echo "::error::The tag $REF_NAME says $TAGGED; the package's package.json says $VERSION."
+                exit 1
+              fi
+              case "$VERSION" in *-*) KIND=prerelease ;; *) KIND=release ;; esac
+              ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "kind=$KIND" >> "$GITHUB_OUTPUT"
+          echo "@linked.archi/diagram-viewport $VERSION: $KIND"
+
+  # The package as npm will have it, packed once. On a tag, this file is the one that the job npm stages. Installed
+  # into an empty project, the package must say the version, hold the repository's files unchanged and nothing else,
+  # and load in Node. The file's SHA-256 and npm integrity go to the run's summary: a lockfile that names the version
+  # will name this integrity.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Gradle stages the package, and needs Java 25 as the rest of the build does (ci.yml).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # The basic cache is the action's open-source one. The action uses a proprietary one by default.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Stage the package
+        run: ./gradlew stageDiagramViewport
+
+      - name: Pack the package, and try it in an empty project
+        run: |
+          VERSION="$(node -p 'require("./packages/diagram-viewport/package.json").version')"
+          FILE="linked.archi-diagram-viewport-$VERSION.tgz"
+          mkdir -p build/npm
+          npm pack ./build/diagram-viewport --ignore-scripts --pack-destination build/npm
+          TRY="$RUNNER_TEMP/try"
+          mkdir -p "$TRY"
+          (cd "$TRY" && npm init -y >/dev/null && npm install --ignore-scripts "$GITHUB_WORKSPACE/build/npm/$FILE")
+          INSTALLED="$TRY/node_modules/@linked.archi/diagram-viewport"
+          test "$(node -p "require('$INSTALLED/package.json').version")" = "$VERSION"
+          # The package is the folder's files and the repository's licence. diff also reports a file that only one
+          # side has.
+          diff LICENSE "$INSTALLED/LICENSE"
+          diff -r --exclude=LICENSE packages/diagram-viewport "$INSTALLED"
+          (cd "$TRY" && test "$(node -p "typeof require('@linked.archi/diagram-viewport')")" = function)
+          SHA256="$(sha256sum "build/npm/$FILE" | cut -d' ' -f1)"
+          INTEGRITY="sha512-$(openssl dgst -sha512 -binary "build/npm/$FILE" | base64 -w0)"
+          echo "$FILE  SHA-256 $SHA256  integrity $INTEGRITY"
+          {
+            echo "### @linked.archi/diagram-viewport $VERSION"
+            echo
+            echo "| File | SHA-256 | Integrity |"
+            echo "|---|---|---|"
+            echo "| \`$FILE\` | \`$SHA256\` | \`$INTEGRITY\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagram-viewport
+          path: build/npm/linked.archi-diagram-viewport-*.tgz
+          retention-days: 7
+          if-no-files-found: error
+
+  # On a tag only, after the package is packed and checked: the packed file is staged on npm, with provenance, by
+  # trusted publishing. npm takes the run's OIDC token for this repository, this workflow and the environment npm, so
+  # the job needs no secret. The trusted publisher may only stage a version. It may neither publish one nor change a
+  # dist-tag, so neither a changed workflow nor a GitHub account alone can publish a version. The environment admits
+  # diagram-viewport-v* tags only, and its required reviewer approves the run. The staged version is public once a
+  # maintainer approves it on npm, with two-factor authentication, because what npm has published cannot be taken back.
+  # A pre-release goes under the dist-tag next, which the request to stage carries.
+  npm:
+    needs: [version, package]
+    if: needs.version.outputs.kind != 'none'
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@linked.archi/diagram-viewport/v/${{ needs.version.outputs.version }}
+    concurrency:
+      group: diagram-viewport-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # the OIDC token that npm takes, and signs the provenance with
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: diagram-viewport
+      - run: npm install --global npm@11 # staging needs npm 11.15.0 or later
+      - run: |
+          case "$VERSION" in *-*) DIST_TAG=next ;; *) DIST_TAG=latest ;; esac
+          npm stage publish "./linked.archi-diagram-viewport-$VERSION.tgz" \
+            --access public --tag "$DIST_TAG" --provenance

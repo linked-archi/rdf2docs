@@ -101,7 +101,7 @@ hand: `./gradlew clean shadowJar && docker build --tag rdf2docs .`.
 
 ## Continuous integration and releases
 
-Four GitHub Actions workflows, in `.github/workflows/`:
+Five GitHub Actions workflows, in `.github/workflows/`:
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
@@ -109,6 +109,7 @@ Four GitHub Actions workflows, in `.github/workflows/`:
 | `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version and its checksum, attached to a GitHub release with the changelog's section as its text; the image pushed to GHCR; then the demo site |
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
 | `dependency-graph.yml` | a push to `main` that changes a build file, and by hand | the list of the Java libraries in the jar, sent to GitHub, so that its security alerts cover them. GitHub does not read Gradle builds by itself |
+| `diagram-viewport.yml` | every push to `main`, every pull request, a tag `diagram-viewport-v<version>`, and by hand | the npm package of the pages' SVG viewport, packed and tried in an empty project; on the tag, staged on npm ([Releasing the viewport package](#releasing-the-viewport-package)) |
 
 The workflows name each action by the commit of one of its releases, with the version in a comment beside it. A tag
 such as `v7` can be moved to other code, but a commit always stands for the same code.
@@ -209,6 +210,84 @@ Once per repository:
   GitHub refuses the list of `dependency-graph.yml`. Without the second, it reports nothing about the libraries.
 - After the first release, the `rdf2docs` package's visibility set to *Public* under the organisation's
   *Packages*, so that anyone can pull the image.
+
+### Releasing the viewport package
+
+The pages' SVG viewport, in `packages/diagram-viewport/`, is also the npm package `@linked.archi/diagram-viewport`, for
+other pages that show a diagram. The package has a version of its own, in `packages/diagram-viewport/package.json`,
+and tags of its own, `diagram-viewport-v<version>`. A release of rdf2docs does not release the package, and a tag of
+the package starts no other workflow than `diagram-viewport.yml`:
+
+| Event | Jobs |
+| --- | --- |
+| a pull request, a push to `main`, *Run workflow* | `version` and `package`; nothing is published |
+| a tag `diagram-viewport-v0.2.0` | the same, then `npm`: `@linked.archi/diagram-viewport@0.2.0` staged on npm under the dist-tag `latest` |
+| a tag `diagram-viewport-v0.3.0-rc.1` | the same, under the dist-tag `next` |
+
+- **`version`** fails a run whose tag is not `diagram-viewport-v<version>` with the version that `package.json` has.
+- **`package`** stages the package with Gradle (`./gradlew stageDiagramViewport`: the folder's files and the
+  repository's `LICENSE`), packs it with `npm pack`, and installs the packed file into an empty project. There the
+  package must say the version, hold the folder's files and the licence unchanged and no other file, and load in Node.
+  The file's SHA-256 and npm integrity go to the run's summary. On a tag, the file is the one that `npm` stages.
+- **`npm`** runs on a tag only, in the environment `npm`: `npm stage publish <file> --access public --tag <dist-tag>
+  --provenance`. npm takes the run's OIDC token for this repository, this workflow and this environment (trusted
+  publishing), so the job has no secret. The trusted publisher may only stage a version. The version is public once a
+  maintainer approves it on npm, with two-factor authentication, so neither a changed workflow nor a GitHub account
+  alone can publish one.
+
+Once per repository, before the first release through the workflow:
+
+- On GitHub, *Settings → Environments*: an environment `npm`, with a required reviewer, and under *Deployment branches
+  and tags* the tag rule `diagram-viewport-v*` and no other rule. With one maintainer, clear *Prevent self-review*.
+- On GitHub, *Settings → Rules → Rulesets*: a ruleset for the tags `diagram-viewport-v*`, so that only maintainers
+  create, move or delete them.
+- On npm, the package's *Settings → Trusted publishing*: GitHub Actions, the organization `linked-archi`, the
+  repository `rdf2docs`, the workflow `diagram-viewport.yml` and the environment `npm`. Under *Allowed actions*, leave
+  *Allow npm publish* and *Allow npm dist-tag* unchecked, because `npm stage publish`, which is always allowed, is all
+  that the workflow runs. A configuration that no release has used expires 48 hours after it is made, so add it just
+  before the release, or delete it and add it again ([trusted publishing](https://docs.npmjs.com/trusted-publishers/),
+  [staged publishing](https://docs.npmjs.com/staged-publishing)).
+
+`scripts/release_diagram_viewport.py` makes a release's tag. It needs what `scripts/release.py` needs. Before the
+release, describe the version in `CHANGELOG.md`, in an entry that names the package and the version as the entry for
+0.2.0 does (`` `@linked.archi/diagram-viewport` 0.2.0 ``), and commit the entry with everything else that goes into
+the version. A pre-release needs the entry of its final version. Then run the script from a checkout of `main` without
+uncommitted changes:
+
+```bash
+scripts/release_diagram_viewport.py <version>             # shows what the release would do, and changes nothing
+scripts/release_diagram_viewport.py <version> --publish   # makes the tag
+```
+
+The version is `major.minor.patch`, or a pre-release such as `0.3.0-rc.1`. No tag of the same or a later version of
+the package may exist. With `--publish`, the script:
+
+1. sets the version in `packages/diagram-viewport/package.json` and commits the file as `Release diagram-viewport
+   <version>`, unless the file has the version already;
+2. pushes `main`, and waits for `ci.yml` and `diagram-viewport.yml` to pass on that commit;
+3. tags the commit `diagram-viewport-v<version>` and pushes the tag.
+
+If the script stops, it undoes nothing. Correct the fault and run the same command again: it makes no second commit
+and no second tag. If `main` takes changes through pull requests only, merge the new version that way, then run the
+script from a clean checkout of `main`, where it only tags.
+
+Two approvals then publish the version:
+
+1. In *Actions*, the tag's run waits at the job `npm` for the environment's reviewer: *Review deployments*, then
+   approve. The summary of the job `package` gives the file's SHA-256 and integrity.
+2. On npm, with two-factor authentication: *Approve* on the package's *Staged Packages* tab, or
+   `npm stage list @linked.archi/diagram-viewport` for the id, then `npm stage approve <stage-id>`. Until then,
+   `npm install @linked.archi/diagram-viewport@<version>` finds nothing.
+
+If the job `npm` fails, for example because npm has no trusted publisher for the workflow yet, correct the setup and
+choose *Re-run failed jobs* in the run. The tag stays as it is, and the job stages the file that the run packed.
+
+To check a release, compare npm's integrity with the one in the run's summary. The version's page on npmjs.com shows
+its provenance.
+
+```bash
+npm view @linked.archi/diagram-viewport@<version> dist.integrity
+```
 
 ## Documentation in other repositories' pipelines
 

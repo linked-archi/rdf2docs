@@ -391,6 +391,10 @@ builds the jar at the tag's version, attaches it and its checksum to a GitHub re
 `ghcr.io/linked-archi/rdf2docs` and publishes the demo site ([Build and DevOps](03-devops.md)). The demo site and
 `playground/run-sample.sh` read [linked-archi/sample-models](https://github.com/linked-archi/sample-models).
 
+The npm package of the pages' viewport, `@linked.archi/diagram-viewport`, has a version of its own, in
+`packages/diagram-viewport/package.json`. A tag `diagram-viewport-v<version>` stages that version on npm
+([Releasing the viewport package](03-devops.md#releasing-the-viewport-package)).
+
 ### Legacy converters
 
 Only `converters/linked-archi-converters` reflects the corrected PlantUML and BPMN behavior described
