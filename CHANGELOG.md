@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`@linked.archi/diagram-viewport` is released through GitHub Actions.** A tag `diagram-viewport-v<version>` packs
+  the package and stages the version on npm with provenance, where a maintainer approves it.
+  `scripts/release_diagram_viewport.py` makes the tag
+  ([Releasing the viewport package](docs/03-devops.md#releasing-the-viewport-package)).
+
 ## 0.5.0 — 2027-01-01
 
 - **Annotation layers.** In la-gram, notes, shapes, lines and highlights can be kept in layers over a model's diagrams

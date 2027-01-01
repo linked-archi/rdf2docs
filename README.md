@@ -153,13 +153,14 @@ The jar carries la-gram's renderer built: a page in `src/main/resources/lagram/`
 with Node 22 or later, when either has a new release ([Build and DevOps](docs/03-devops.md#la-grams-renderer)).
 
 The page's SVG viewport is also a package for browser hosts, `@linked.archi/diagram-viewport` on npm, on a
-version line of its own. To release a version, set it in `packages/diagram-viewport/package.json`, stage the
-package with Gradle, pack it, and publish that archive:
+version line of its own. A tag `diagram-viewport-v<version>` stages that version on npm through GitHub Actions, and
+`scripts/release_diagram_viewport.py` makes the tag
+([Releasing the viewport package](docs/03-devops.md#releasing-the-viewport-package)). To look at the package as npm
+would have it, stage it with Gradle and pack it:
 
 ```bash
 ./gradlew stageDiagramViewport
 npm pack ./build/diagram-viewport --pack-destination build
-npm publish ./build/linked.archi-diagram-viewport-<version>.tgz --ignore-scripts --access public
 ```
 
 ## Releasing a version
