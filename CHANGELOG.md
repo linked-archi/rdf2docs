@@ -13,7 +13,7 @@
   they were part of the diagram, and highlights were never drawn. With the new option `--show-annotations`, every view
   opens with all its layers shown. `diagram.svg` is the view as its page opens. A layer that is hidden is still in the
   site, with its text: to keep it out, take it out of the model before the site is made.
-- **The views look as la-gram draws them now.** The renderer is built on la-gram-canvas 0.7.0 with kernel 0.1.18. In the
+- **The views look as la-gram draws them now.** The renderer is built on la-gram-canvas 0.7.0 with kernel 0.1.19. In the
   sites of the six sample models of 0.4.3, 58 of the 79 drawings change a little:
   - A line ends at the border of the shapes it joins. If its first or last bend point was inside one of them, the line
     ran on to that point, and its arrowhead could point the wrong way.
