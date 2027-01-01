@@ -8,10 +8,12 @@ legacy converter behavior and records what has been implemented, verified, and l
 2026-12-05; a metamodel of your own (`--metamodels`), a descriptor based on another (`arch-vis:basedOn`) and the
 libraries with published security advisories raised, 2026-12-23; links only to pages that exist, the drawings of a
 compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26;
-annotation layers and la-gram's canvas 0.7.0, 2026-12-30  
+annotation layers and la-gram's canvas 0.7.0, 2026-12-30; la-gram's renderer built from the released packages,
+2027-01-01  
 **Application version:** `0.4.3`, released on 2026-12-26  
 **Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
-released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`; the 2026-12-30 changes are not released yet
+released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`; the changes of 2026-12-30 and 2027-01-01 are
+not released yet
 
 ## Summary
 
@@ -64,7 +66,7 @@ brought a metamodel of your own (`--metamodels`) and a descriptor based on anoth
 | CLI library | Picocli 4.7.7 |
 | Supported RDF input | Turtle (`.ttl`) and TriG (`.trig`), which may be compressed with gzip or zstd (`.trig.gz`, `.trig.zst`); a ZIP archive is refused |
 | Fat JAR | `build/libs/rdf2docs-<version>-all.jar` |
-| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.7.0-alpha`, a build of la-gram's `main` from before the release of 0.7.0, on `@linked.archi/kernel` `0.1.18`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
+| Views drawn | la-gram's renderer: `@linked.archi/la-gram-canvas` `0.7.0` on `@linked.archi/kernel` `0.1.19`, built into `src/main/resources/lagram/`, in headless Chrome or Chromium; else the built-in renderer |
 | Building la-gram's renderer again | Node 22 or later (`scripts/la-gram-renderer/build.sh`) |
 
 Build with:
@@ -331,9 +333,7 @@ Recorded 2026-12-05:
 - **Chrome or Chromium is needed** for la-gram's drawings. Without one, the default draws with the built-in
   renderer, and says so.
 - **The renderer is a build of la-gram's packages**, kept in the jar: a new la-gram-canvas or kernel reaches the
-  drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)). Since 2026-12-30 it is built from
-  a package of la-gram's `main`, because la-gram-canvas 0.7.0 is not on npm yet. It has to be built again from the
-  published package before the next release of rdf2docs.
+  drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)).
 
 Recorded 2026-12-30:
 
@@ -562,6 +562,17 @@ The work of 2026-12-30 on annotation layers and la-gram's canvas 0.7.0 was verif
    Chrome, Firefox and WebKit, and none of the 7,781 links between its pages is broken;
 9. the lines of the sample models, drawn by the built-in renderer and by la-gram's: 620 of the 627 lines run through the
    same points to within one unit, and the other 7 to within three. Before the change, 69 did.
+
+The renderer built on 2027-01-01 from the released packages, la-gram-canvas 0.7.0 on kernel 0.1.19, was verified with:
+
+1. the 132 tests there are now, under JDK 25;
+2. the sites of the seven sample models, made with the renderer built on 2026-12-30 from la-gram's `main` and with this
+   one: all 84 drawings are the same, and so are the other pages and data files, blank-node labels aside. No link is
+   broken;
+3. the checks of 2026-12-30 that use la-gram's drawings, run again with the same results: the 4,112 combinations of
+   layers and presentations, Santa's Workshop's 144, a view's page in Chrome 159, Firefox 155 and WebKit 26.6, and the
+   58 of the 79 drawings that differ from 0.4.3's;
+4. a second run of `scripts/la-gram-renderer/build.sh`, which gave the same files.
 
 ## Sources of truth
 

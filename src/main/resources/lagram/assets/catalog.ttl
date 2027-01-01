@@ -14,7 +14,7 @@
   dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en>;
   dcterms:license <https://creativecommons.org/licenses/by/4.0/>;
   dcterms:issued "2024-06-01"^^xsd:date;
-  dcterms:modified "2026-12-29"^^xsd:date;
+  dcterms:modified "2026-12-30"^^xsd:date;
   dcterms:publisher <https://linked.archi>;
   foaf:homepage <https://meta.linked.archi/>;
   dcat:themeTaxonomy <https://meta.linked.archi/catalog#themes>;
@@ -102,35 +102,37 @@
     <https://meta.linked.archi/examples/cloudplatform/presentation-contexts>, <https://meta.linked.archi/examples/cloudplatform/reference-data>,
     <https://meta.linked.archi/examples/cloudplatform/shapes>, <https://meta.linked.archi/examples/cloudplatform/tax>,
     <https://meta.linked.archi/examples/cloudplatform/viewpoints>, <https://meta.linked.archi/examples/diagram-nesting/>,
-    <https://meta.linked.archi/examples/diagram/>, <https://meta.linked.archi/examples/labels/>,
+    <https://meta.linked.archi/examples/diagram/>, <https://meta.linked.archi/examples/holiday-quote-start/>,
+    <https://meta.linked.archi/examples/holiday-quote/>, <https://meta.linked.archi/examples/labels/>,
     <https://meta.linked.archi/examples/leanix-docs-example/>, <https://meta.linked.archi/examples/meridian/>,
     <https://meta.linked.archi/examples/nordfreight/>, <https://meta.linked.archi/examples/overlay/>,
     <https://meta.linked.archi/examples/payflow/>, <https://meta.linked.archi/examples/styles-invalid/>,
-    <https://meta.linked.archi/examples/styles/>, <https://meta.linked.archi/examples/uml/>,
-    <https://meta.linked.archi/financial-architecture/metamodel>, <https://meta.linked.archi/financial-architecture/onto>,
-    <https://meta.linked.archi/financial-architecture/reference-data>, <https://meta.linked.archi/financial-architecture/shapes>,
-    <https://meta.linked.archi/financial-architecture/tax>, <https://meta.linked.archi/iso12207>,
-    <https://meta.linked.archi/iso15288>, <https://meta.linked.archi/iso25010>, <https://meta.linked.archi/iso25011>,
-    <https://meta.linked.archi/iso25012>, <https://meta.linked.archi/iso42010>, <https://meta.linked.archi/iso42020>,
-    <https://meta.linked.archi/leanix/deliverable-templates>, <https://meta.linked.archi/leanix/metamodel>,
-    <https://meta.linked.archi/leanix/notation>, <https://meta.linked.archi/leanix/onto>,
-    <https://meta.linked.archi/leanix/shapes>, <https://meta.linked.archi/leanix/tax>,
-    <https://meta.linked.archi/leanix/v3/metamodel>, <https://meta.linked.archi/leanix/v3/notation>,
-    <https://meta.linked.archi/leanix/v3/onto>, <https://meta.linked.archi/leanix/v3/tax>,
-    <https://meta.linked.archi/leanix/viewpoints>, <https://meta.linked.archi/ml-systems/metamodel>,
-    <https://meta.linked.archi/ml-systems/onto>, <https://meta.linked.archi/ml-systems/quality-attributes>,
-    <https://meta.linked.archi/ml-systems/shapes>, <https://meta.linked.archi/ml-systems/tax>,
-    <https://meta.linked.archi/platform-design>, <https://meta.linked.archi/quality-attributes>,
-    <https://meta.linked.archi/ref-arch>, <https://meta.linked.archi/ref-arch/metamodel>,
-    <https://meta.linked.archi/ref-arch/tax>, <https://meta.linked.archi/simple-example>,
-    <https://meta.linked.archi/tactics>, <https://meta.linked.archi/tactics/tax>, <https://meta.linked.archi/tech-radar/metamodel>,
-    <https://meta.linked.archi/tech-radar/onto>, <https://meta.linked.archi/tech-radar/shapes>,
-    <https://meta.linked.archi/tech-radar/tax>, <https://meta.linked.archi/time-framework/derivation>,
-    <https://meta.linked.archi/time-framework/metamodel>, <https://meta.linked.archi/time-framework/onto>,
-    <https://meta.linked.archi/time-framework/shapes>, <https://meta.linked.archi/time-framework/tax>,
-    <https://meta.linked.archi/togaf/deliverable-templates>, <https://meta.linked.archi/togaf/metamodel>,
-    <https://meta.linked.archi/togaf/notation>, <https://meta.linked.archi/togaf/onto>,
-    <https://meta.linked.archi/togaf/shapes>, <https://meta.linked.archi/togaf/tax>, <https://meta.linked.archi/togaf/viewpoints>,
+    <https://meta.linked.archi/examples/styles/>, <https://meta.linked.archi/examples/togaf-ferries/>,
+    <https://meta.linked.archi/examples/uml/>, <https://meta.linked.archi/financial-architecture/metamodel>,
+    <https://meta.linked.archi/financial-architecture/onto>, <https://meta.linked.archi/financial-architecture/reference-data>,
+    <https://meta.linked.archi/financial-architecture/shapes>, <https://meta.linked.archi/financial-architecture/tax>,
+    <https://meta.linked.archi/iso12207>, <https://meta.linked.archi/iso15288>, <https://meta.linked.archi/iso25010>,
+    <https://meta.linked.archi/iso25011>, <https://meta.linked.archi/iso25012>, <https://meta.linked.archi/iso42010>,
+    <https://meta.linked.archi/iso42020>, <https://meta.linked.archi/leanix/deliverable-templates>,
+    <https://meta.linked.archi/leanix/metamodel>, <https://meta.linked.archi/leanix/notation>,
+    <https://meta.linked.archi/leanix/onto>, <https://meta.linked.archi/leanix/shapes>,
+    <https://meta.linked.archi/leanix/tax>, <https://meta.linked.archi/leanix/v3/metamodel>,
+    <https://meta.linked.archi/leanix/v3/notation>, <https://meta.linked.archi/leanix/v3/onto>,
+    <https://meta.linked.archi/leanix/v3/tax>, <https://meta.linked.archi/leanix/viewpoints>,
+    <https://meta.linked.archi/ml-systems/metamodel>, <https://meta.linked.archi/ml-systems/onto>,
+    <https://meta.linked.archi/ml-systems/quality-attributes>, <https://meta.linked.archi/ml-systems/shapes>,
+    <https://meta.linked.archi/ml-systems/tax>, <https://meta.linked.archi/platform-design>,
+    <https://meta.linked.archi/quality-attributes>, <https://meta.linked.archi/ref-arch>,
+    <https://meta.linked.archi/ref-arch/metamodel>, <https://meta.linked.archi/ref-arch/tax>,
+    <https://meta.linked.archi/simple-example>, <https://meta.linked.archi/tactics>, <https://meta.linked.archi/tactics/tax>,
+    <https://meta.linked.archi/tech-radar/metamodel>, <https://meta.linked.archi/tech-radar/onto>,
+    <https://meta.linked.archi/tech-radar/shapes>, <https://meta.linked.archi/tech-radar/tax>,
+    <https://meta.linked.archi/time-framework/derivation>, <https://meta.linked.archi/time-framework/metamodel>,
+    <https://meta.linked.archi/time-framework/onto>, <https://meta.linked.archi/time-framework/shapes>,
+    <https://meta.linked.archi/time-framework/tax>, <https://meta.linked.archi/togaf/deliverable-templates>,
+    <https://meta.linked.archi/togaf/metamodel>, <https://meta.linked.archi/togaf/notation>,
+    <https://meta.linked.archi/togaf/onto>, <https://meta.linked.archi/togaf/shapes>,
+    <https://meta.linked.archi/togaf/tax>, <https://meta.linked.archi/togaf/viewpoints>,
     <https://meta.linked.archi/togaf9/onto>, <https://meta.linked.archi/togaf9/tax>, <https://meta.linked.archi/uaf/metamodel>,
     <https://meta.linked.archi/uaf/onto>, <https://meta.linked.archi/uaf/shapes>, <https://meta.linked.archi/uaf/tax>,
     <https://meta.linked.archi/uaf/viewpoints>, <https://meta.linked.archi/uml/metamodel>,
@@ -5420,6 +5422,36 @@ arch-vis:Node."""@en;
       dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
     ] .
 
+<https://meta.linked.archi/examples/holiday-quote-start/> a dcat:Dataset;
+  dcterms:title "Holiday quote, to complete"@en;
+  dcterms:description "Who supplies the holiday quote of the fictional VIO Group, in ArchiMate 4. Two relationships are left out for the reader to draw. Adapted from the VIO sample by Linked.Archi."@en;
+  dcterms:conformsTo arch:Model;
+  vann:preferredNamespaceUri "https://meta.linked.archi/examples/holiday-quote-start/";
+  vann:preferredNamespacePrefix "holiday-quote-start";
+  dcterms:license <https://creativecommons.org/licenses/by-sa/4.0/>;
+  dcat:theme <https://meta.linked.archi/catalog#example-models>;
+  dcat:landingPage <https://meta.linked.archi/examples/holiday-quote-start/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/examples/holiday-quote-start/holiday-quote-start.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/examples/holiday-quote-start/holiday-quote-start.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
+<https://meta.linked.archi/examples/holiday-quote/> a dcat:Dataset;
+  dcterms:title "Holiday quote"@en;
+  dcterms:description "How the fictional VIO Group quotes a holiday, in ArchiMate 4. Adapted from the VIO sample by Linked.Archi."@en;
+  dcterms:conformsTo arch:Model;
+  vann:preferredNamespaceUri "https://meta.linked.archi/examples/holiday-quote/";
+  vann:preferredNamespacePrefix "holiday-quote";
+  dcterms:license <https://creativecommons.org/licenses/by-sa/4.0/>;
+  dcat:theme <https://meta.linked.archi/catalog#example-models>;
+  dcat:landingPage <https://meta.linked.archi/examples/holiday-quote/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/examples/holiday-quote/holiday-quote.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/examples/holiday-quote/holiday-quote.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
 <https://meta.linked.archi/examples/labels/> a dcat:Dataset;
   dcterms:title "Example presentation contexts"@en;
   dcterms:conformsTo arch:Model;
@@ -5550,6 +5582,22 @@ repository's doing."""@en;
   dcat:distribution [ a dcat:Distribution;
       dcat:accessURL <https://meta.linked.archi/examples/styles/styles-example.ttl>;
       dcat:downloadURL <https://meta.linked.archi/examples/styles/styles-example.ttl>;
+      dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
+    ] .
+
+<https://meta.linked.archi/examples/togaf-ferries/> a dcat:Dataset;
+  dcterms:title "NordFreight Ferries — TOGAF Model"@en;
+  dcterms:description "An invented coastal ferry operator, recorded with Linked.Archi's TOGAF module."@en;
+  dcterms:conformsTo arch:Model;
+  vann:preferredNamespaceUri "https://meta.linked.archi/examples/togaf-ferries/";
+  vann:preferredNamespacePrefix "ferries";
+  dcterms:modified "2026-12-30"^^xsd:date;
+  dcterms:license <http://creativecommons.org/licenses/by/4.0/>;
+  dcat:theme <https://meta.linked.archi/catalog#example-models>;
+  dcat:landingPage <https://meta.linked.archi/examples/togaf-ferries/>;
+  dcat:distribution [ a dcat:Distribution;
+      dcat:accessURL <https://meta.linked.archi/examples/togaf-ferries/togaf-ferries-model.ttl>;
+      dcat:downloadURL <https://meta.linked.archi/examples/togaf-ferries/togaf-ferries-model.ttl>;
       dcat:mediaType <http://www.iana.org/assignments/media-types/text/turtle>
     ] .
 

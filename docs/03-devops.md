@@ -246,8 +246,9 @@ scripts/la-gram-renderer/build.sh linked.archi-la-gram-canvas-0.7.1.tgz   # a pa
 
 The kernel is the version `scripts/la-gram-renderer/package.json` pins, the one la-gram-canvas names as its peer;
 change it there and in its lock (`npm install --package-lock-only`). A packed la-gram-canvas comes from la-gram's
-repository: `npm run build:canvas`, then `npm pack ./dist/canvas`. The page in the repository is built from such a
-package until la-gram-canvas 0.7.0 is on npm. Before a release of rdf2docs, it is built from the published package.
+repository: `npm run build:canvas`, then `npm pack ./dist/canvas`. Use one to try a la-gram that is not released yet.
+A release of rdf2docs has a page built from published packages. Before a release, check that `VERSIONS` names no
+pre-release, such as `0.8.0-alpha`.
 
 `LaGramRendererTest`, `AnnotationLayersTest` and `CustomMetamodelTest` draw views in the Chrome or Chromium they find.
 `LaGramRendererTest` also draws one as a container would, without Chrome's sandbox. `AnnotationLayersTest` opens the
