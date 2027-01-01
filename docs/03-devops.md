@@ -30,7 +30,7 @@ from [Gradle's list of checksums](https://gradle.org/release-checksums/):
 ## Run locally
 
 ```bash
-java -jar build/libs/rdf2docs-0.4.3-all.jar generate \
+java -jar build/libs/rdf2docs-0.5.0-all.jar generate \
   --input model.ttl \
   --output-dir output \
   --base https://example.org/la/
@@ -73,11 +73,11 @@ built on Debian (`debian:trixie-slim`), which packages Chromium for both; the Ja
 packages it as a snap, which a container cannot run. Its fonts include Liberation Sans, which has Arial's metrics,
 so a name wraps where it does in la-gram. `CHROME_PATH` names the headless shell. It has no entrypoint of its own,
 so that a CI job's script runs in its shell. `RDF2DOCS_JAVA_OPTS` passes options to the JVM, such as `-Xmx4g` for a
-large model. Each release is tagged with its version (`0.4.3`), its minor version (`0.4`, the latest of its fixes)
+large model. Each release is tagged with its version (`0.5.0`), its minor version (`0.5`, the latest of its fixes)
 and `latest`.
 
 ```bash
-docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.4 \
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.5 \
   rdf2docs generate --input model.ttl --output-dir site --base https://example.org/la/
 ```
 
@@ -87,7 +87,7 @@ The container sees only the folder mounted at `/work`. A metamodel folder for `-
 is named by its path from there:
 
 ```bash
-docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.4 \
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.5 \
   rdf2docs generate --input model.ttl --output-dir site --base https://example.org/la/ \
   --metamodels metamodels/cloud-platform
 ```

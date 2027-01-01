@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.0 — 2027-01-01
+
 - **Annotation layers.** In la-gram, notes, shapes, lines and highlights can be kept in layers over a model's diagrams
   (`arch-vis:Overlay`), for example one layer for each review. A view's page now has a tick box for each layer, which
   shows or hides it in every presentation. Where several layers highlight the same element, it looks as la-gram draws
