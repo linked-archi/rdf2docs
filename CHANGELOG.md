@@ -40,8 +40,8 @@
 - **Santa's Workshop**, one more sample model, in the playground and on the demo site: ArchiMate 4 with a metamodel of its
   own, five views and three annotation layers. A line of `playground/samples.txt` can name the folder of a model's own
   metamodel. `playground/run-sample.sh` downloads the folder and gives it to rdf2docs with `--metamodels`.
-- **`@linked.archi/diagram-viewport`**: `showDrawing` takes the area that a drawing covers as a second argument, for a
-  drawing of which a part is shown or hidden.
+- **`@linked.archi/diagram-viewport` 0.2.0**: `showDrawing` takes the area that a drawing covers as a second argument,
+  for a drawing of which a part is shown or hidden.
 
 ## 0.4.3 — 2026-12-26
 
