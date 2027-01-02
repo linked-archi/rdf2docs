@@ -33,10 +33,22 @@ class GenerateCommand : Callable<Int> {
     @Option(names = ["--model-id"], description = ["Model identifier segment (must match --model-id used in the converter)."], required = false)
     var modelId: String? = null
 
-    @Option(names = ["--ai-context"], description = ["Generate AI context document"], defaultValue = "true")
+    // The next two options are on by default. picocli reads an option without a value as the opposite of its default,
+    // which would turn these off, unless fallbackValue says what the option then means.
+    @Option(
+        names = ["--ai-context"],
+        description = ["Generate AI context document. Default: true. --ai-context=false leaves it out."],
+        defaultValue = "true",
+        fallbackValue = "true",
+    )
     var generateAiContext: Boolean = true
 
-    @Option(names = ["--html-pages"], description = ["Generate HTML pages"], defaultValue = "true")
+    @Option(
+        names = ["--html-pages"],
+        description = ["Generate HTML pages. Default: true. --html-pages=false leaves them out."],
+        defaultValue = "true",
+        fallbackValue = "true",
+    )
     var generateHtmlPages: Boolean = true
 
     @Option(names = ["--html-base-url"], description = ["Base URL where HTML pages are served (used to generate data model links in AI context)"], required = false)

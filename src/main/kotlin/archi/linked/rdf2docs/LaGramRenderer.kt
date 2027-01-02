@@ -102,15 +102,15 @@ class LaGramRenderer(
             }
         }
         server.start()
-        val profile = Files.createTempDirectory("rdf2docs-chrome").toFile()
+        val browser = Browser()
         val url = "http://127.0.0.1:${server.address.port}/index.html"
-        val chromeLog = File(profile, "chrome.log")
+        val chromeLog = File(browser.profile, "chrome.log")
         // Chrome will not run as root inside its sandbox, as a container's user often is.
         var sandboxed = System.getProperty("user.name") != "root"
-        fun launch(): Process {
+        fun launch() {
             val args = mutableListOf(
                 chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-                "--disable-background-networking", "--user-data-dir=${File(profile, if (sandboxed) "user" else "user-unsandboxed").absolutePath}",
+                "--disable-background-networking", "--user-data-dir=${File(browser.profile, if (sandboxed) "user" else "user-unsandboxed").absolutePath}",
                 // What the page writes to its console, and why a page crashed, for the error when the renderer stops.
                 "--enable-logging=stderr",
                 // A container's /dev/shm is too small for Chrome's shared memory.
@@ -118,11 +118,11 @@ class LaGramRenderer(
             )
             if (!sandboxed) args.add("--no-sandbox")
             args.add(url)
-            return ProcessBuilder(args).redirectErrorStream(true).redirectOutput(chromeLog).start()
+            browser.start(ProcessBuilder(args).redirectErrorStream(true).redirectOutput(chromeLog))
         }
         log.info("Drawing {} views with la-gram's renderer, in {}", views.size, chrome)
-        var process = launch()
         try {
+            launch()
             val deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(timeoutMinutes)
             var errors: String? = null
             while (errors == null) {
@@ -132,21 +132,22 @@ class LaGramRenderer(
                     // Where Chrome has no sandbox to run in — a container run as a user other than root, whose
                     // seccomp profile refuses it the user namespaces it needs — it runs without one. The page is
                     // rdf2docs' own, served on 127.0.0.1 with the model.
-                    if (!process.isAlive && sandboxed && NO_SANDBOX in runCatching { chromeLog.readText() }.getOrDefault("")) {
+                    if (!browser.process.isAlive && sandboxed && NO_SANDBOX in runCatching { chromeLog.readText() }.getOrDefault("")) {
                         log.info("Chrome has no sandbox here: la-gram's renderer runs it without one")
                         sandboxed = false
                         heard.set(System.currentTimeMillis())
-                        process = launch()
+                        launch()
                         continue
                     }
                     // A page that crashed leaves Chrome running: one silent for long has stopped.
                     val stopped = when {
-                        !process.isAlive -> "Chrome stopped (exit ${process.exitValue()})"
+                        !browser.process.isAlive -> "Chrome stopped (exit ${browser.process.exitValue()})"
                         System.currentTimeMillis() - heard.get() > SILENCE_MS -> "the page has been silent for ${SILENCE_MS / 1000} s"
                         System.currentTimeMillis() > deadline -> "it did not finish in $timeoutMinutes minutes"
                         else -> null
                     }
-                    if (stopped != null) {
+                    // When rdf2docs itself is being stopped, it has ended Chrome, and there is no error to report.
+                    if (stopped != null && !browser.ended) {
                         val tail = runCatching { chromeLog.readLines().takeLast(12).joinToString("\n") }.getOrDefault("")
                         error("la-gram's renderer stopped: $stopped; last heard: ${lastProgress.get()}\n$tail".trimEnd())
                     }
@@ -154,12 +155,55 @@ class LaGramRenderer(
             }
             errors.lines().filter { it.isNotBlank() }.forEach { log.warn("la-gram's renderer: {}", it) }
         } finally {
-            process.descendants().forEach { it.destroyForcibly() }
-            process.destroyForcibly()
+            browser.close()
             server.stop(0)
-            profile.deleteRecursively()
         }
         return drawings.byView
+    }
+
+    /**
+     * The Chrome of one run, with a folder for its profile. [close] ends Chrome and deletes the folder.
+     *
+     * When rdf2docs itself is stopped, for example with Ctrl+C, `kill` or `timeout`, Java runs no `finally` block.
+     * Chrome could then run on without rdf2docs, and its profile would stay. So a shutdown hook does what [close] does.
+     * Java runs no hooks either when it is killed with `kill -9`.
+     */
+    private class Browser : AutoCloseable {
+        val profile: File = Files.createTempDirectory("rdf2docs-chrome").toFile()
+
+        /** Chrome as it was last started: a second time where it has no sandbox. */
+        lateinit var process: Process
+            private set
+
+        /** Whether [close] or the hook has ended Chrome. From then on, [start] starts nothing. */
+        @Volatile
+        var ended = false
+            private set
+
+        private val hook = Thread(::end).also { Runtime.getRuntime().addShutdownHook(it) }
+
+        @Synchronized
+        fun start(command: ProcessBuilder) {
+            if (!ended) process = command.start()
+        }
+
+        @Synchronized
+        private fun end() {
+            if (ended) return
+            ended = true
+            if (::process.isInitialized) {
+                process.descendants().forEach { it.destroyForcibly() }
+                // Chrome writes to its profile until it has ended.
+                process.destroyForcibly().waitFor(2, TimeUnit.SECONDS)
+            }
+            profile.deleteRecursively()
+        }
+
+        override fun close() {
+            end()
+            // Java refuses this while it shuts down. The hook then runs, and finds that Chrome has ended.
+            runCatching { Runtime.getRuntime().removeShutdownHook(hook) }
+        }
     }
 
     /** What the page has sent back: the drawings by view, and those of pages as they open whose view's drawing is to follow. */

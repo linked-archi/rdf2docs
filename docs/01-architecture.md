@@ -157,8 +157,8 @@ sequenceDiagram
 2. **The page.** `LaGramRenderer` serves, on 127.0.0.1 at a free port, the renderer page the jar carries
    (`src/main/resources/lagram/`), the model file, the notation pack's files for the languages the kernel does not
    bundle, and the files of the `--metamodels` folders, each folder under `metamodels/<n>/`. It opens the page in
-   headless Chrome, with a profile of its own, and stops both when the drawings are in. The page,
-   `scripts/la-gram-renderer/renderer.ts`, is bundled with the kernel and la-gram-canvas.
+   headless Chrome, with a profile of its own. When the drawings are in, it ends Chrome, deletes the profile and stops
+   serving. The page, `scripts/la-gram-renderer/renderer.ts`, is bundled with the kernel and la-gram-canvas.
 3. **The model and its metamodels.** The page reads the model into the kernel's observable store, as la-gram holds a
    model, and loads the metamodels the model declares: first from the `--metamodels` folders, which it indexes as
    la-gram indexes an upload ([A metamodel of your own](#a-metamodel-of-your-own)), then from the kernel's own assets
@@ -185,6 +185,10 @@ drawn, at `INFO`. When the many drawings of a view with annotation layers take l
 of them are made. Parts of a metamodel that were not loaded and that no drawing reads are named in one `INFO` line;
 anything else that went wrong is a warning. The run stops with an error, with the last lines of Chrome's log, when
 Chrome stops, when the page has said nothing for two minutes, or when the drawing has taken thirty minutes.
+
+Chrome ends with the run, and its profile is deleted. That also holds when the run fails, and when rdf2docs itself is
+stopped while Chrome draws, for example with Ctrl+C, `kill` or `timeout`. It does not hold for `kill -9`, which gives
+Java no chance to end Chrome. The profile is a folder `rdf2docs-chrome…` in Java's folder for temporary files.
 
 Chrome runs inside its sandbox where it can. As root it is started without one, since Chrome will not run as root
 inside it; and where it reports that it has no sandbox — in a container run as another user, whose seccomp profile

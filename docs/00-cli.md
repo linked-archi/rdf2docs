@@ -57,12 +57,15 @@ Loads an RDF file into an in-memory repository and generates an AI context Markd
 
 ### Boolean option behaviour
 
-Picocli accepts both flag form and explicit assignment:
+`--ai-context`, `--html-pages` and `--show-annotations` turn something on or off. Without a value, the option turns it
+on. To turn it off, write `=false`:
 
 ```bash
---ai-context          # enable
---html-pages=false    # disable
+--ai-context          # on, the same as --ai-context=true
+--html-pages=false    # off
 ```
+
+Write the value with `=`. After a space, as in `--html-pages false`, it is refused as an unknown argument.
 
 ## Examples
 
