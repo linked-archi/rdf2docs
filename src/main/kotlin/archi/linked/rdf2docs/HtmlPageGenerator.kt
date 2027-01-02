@@ -575,7 +575,7 @@ object HtmlPageGenerator {
      */
     private fun iriLink(site: Site, iri: String, content: String, back: String, cssClass: String? = null, withTitle: Boolean = true): String {
         val inSite = iri.startsWith(site.baseIri)
-        val href = if (!inSite && notation.pack.fromFolder(iri)) null else site.href(iri, back)
+        val href = if (!inSite && notation.folders.describes(iri)) null else site.href(iri, back)
         val css = if (cssClass == null) "" else " class=\"$cssClass\""
         val title = " title=\"${escapeHtml(iri)}\""
         if (href == null) return "<span$css$title>$content</span>"

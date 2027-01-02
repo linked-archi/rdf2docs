@@ -189,6 +189,32 @@ class MetamodelFoldersTest {
     }
 
     @Test
+    fun `an IRI is the metamodel's own when it is a document of the folder or in a namespace of one`() {
+        val folder = File(dir, "own")
+        metamodel(folder, "a", "Thing")
+        // The manifest does not name the viewpoints, so no metamodel that a model uses has this document.
+        write(folder, "a/a-viewpoints.ttl", prefixes + """
+            <https://acme.example/a/viewpoints#> a owl:Ontology ; owl:versionIRI <https://acme.example/a/viewpoints/1.0.0#> .
+            <https://acme.example/a/viewpoints#Overview> a arch:Viewpoint .
+        """.trimIndent())
+        // A copy of a published language, which keeps its links.
+        write(folder, "copies/onto.ttl", prefixes + """
+            <https://meta.linked.archi/archimate4/onto#> a owl:Ontology .
+            <https://meta.linked.archi/archimate4/onto#Goal> a owl:Class .
+        """.trimIndent())
+        val folders = MetamodelFolders.read(listOf(folder))
+        for (own in listOf(
+            thing, a, "https://acme.example/a/onto#NotDeclared", "https://acme.example/a/viewpoints#Overview",
+            "https://acme.example/a/viewpoints#", "https://acme.example/a/viewpoints", "https://acme.example/a/viewpoints/1.0.0#",
+        )) assertTrue(folders.describes(own), own)
+        for (other in listOf(
+            "https://acme.example/", "https://acme.example/a/handbook", "https://acme.example/b/onto#Widget",
+            "https://meta.linked.archi/archimate4/onto#Goal", "http://www.w3.org/2004/02/skos/core#prefLabel",
+        )) assertFalse(folders.describes(other), other)
+        assertFalse(MetamodelFolders.NONE.describes(thing))
+    }
+
+    @Test
     fun `an address under a folder's metamodel is matched as a browser and a server read it`() {
         val folder = File(dir, "spelled")
         metamodel(folder, "a", "Thing")

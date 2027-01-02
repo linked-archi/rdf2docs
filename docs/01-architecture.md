@@ -352,9 +352,14 @@ its path read as one, as nginx and Apache read it: capitals in the scheme or the
 `//`, doubled slashes, `..` and `%2e` segments, backslashes, a user name, the default port or a trailing dot of the
 host do not lead around the base.
 la-gram claims a manifest's base only when another of the folder's documents is under it, so for a metamodel kept in
-one file it would ask for such an icon; rdf2docs claims the base for that metamodel too. The badge of a type of a
-folder's metamodel shows the type's name with its IRI as a title, and is not a link, because nothing answers at that
-IRI.
+one file it would ask for such an icon; rdf2docs claims the base for that metamodel too.
+
+**Its IRIs are not linked.** A page names a type, a property, the metamodel itself or the viewpoint that a view
+conforms to without a link when it belongs to a folder's metamodel, because nothing may answer at its IRI. The IRI is
+shown on hover. The results of a query on the SPARQL page do the same. An IRI belongs to a folder's metamodel when it
+is a document of the folder, or is in a namespace that one of these documents declares things in, whether or not the
+site's pages are made from that document (`MetamodelFolders.describes`). An IRI under meta.linked.archi keeps its
+link, because the published languages are there.
 
 **la-gram's renderer is given the same folders.** `LaGramRenderer` serves their files under `metamodels/<n>/` and
 lists them in the job. The page indexes them in an `UploadedAssetSource` that is asked before the kernel's own

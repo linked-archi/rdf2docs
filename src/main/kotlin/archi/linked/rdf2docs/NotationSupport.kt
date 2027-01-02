@@ -29,7 +29,7 @@ class NotationSupport(
     conn: RepositoryConnection,
     outputDir: File,
     presentationContext: String?,
-    folders: MetamodelFolders = MetamodelFolders.NONE,
+    val folders: MetamodelFolders = MetamodelFolders.NONE,
 ) {
     private val log = LoggerFactory.getLogger(NotationSupport::class.java)
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **No IRI of a `--metamodels` folder's metamodel is a link.** A page names a type of such a metamodel without a link,
+  because the metamodel may not be published. The viewpoint that a view conforms to was a link all the same when the
+  folder had a document of its own for the viewpoints, and on the SPARQL page every IRI of the metamodel was one. Now
+  they are shown as text too, with the IRI on hover
+  ([A metamodel of your own](docs/01-architecture.md#a-metamodel-of-your-own)).
+
 ## 0.5.3 — 2027-01-02
 
 - **`--ai-context` and `--html-pages` without a value turn their output on.** Both outputs are made unless an option

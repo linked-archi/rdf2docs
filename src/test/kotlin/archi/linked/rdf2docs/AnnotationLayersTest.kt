@@ -362,7 +362,7 @@ class AnnotationLayersTest {
         private const val SHOP = "${BASE}shop/"
         private const val NO_CHROME = "no Chrome or Chromium to run la-gram's renderer in"
         private val MODEL = File(AnnotationLayersTest::class.java.getResource("/annotation-layers/shop.ttl")!!.toURI())
-        private val chrome = LaGramRenderer.findChrome(null)
+        internal val chrome = LaGramRenderer.findChrome(null)
 
         /** The site as each renderer draws its views: as they are by default, and with `--show-annotations`. */
         private lateinit var builtIn: File
@@ -438,7 +438,7 @@ class AnnotationLayersTest {
          * script is the body of an async function and has the functions of [DRIVER]. Returns what the script has kept with
          * `keep(name, text)`, by name.
          */
-        private fun inChrome(site: File, script: String): Map<String, String> {
+        internal fun inChrome(site: File, script: String): Map<String, String> {
             val kept = ConcurrentHashMap<String, String>()
             val done = CompletableFuture<String>()
             val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

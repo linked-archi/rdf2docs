@@ -51,14 +51,24 @@
     if (view) return { href: view[0] && view[0] + iri.slice(hashAt), name: view[1] + ' ' + iri.slice(hashAt), icon: null };
     return null;
   }
+  /**
+   * Returns whether an IRI belongs to a metamodel given with --metamodels, which may not be published. M.unlinked has the
+   * documents and the namespaces of these metamodels, each without the # or / at its end.
+   */
+  function ofGivenMetamodel(iri) {
+    if (!M.unlinked) return false;
+    var namespace = iri.slice(0, Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/'), 0));
+    return [iri, namespace].some(function (name) { return M.unlinked.indexOf(name.replace(/[#\/]+$/, '')) >= 0; });
+  }
   function termHtml(t) {
     if (!t) return '';
     if (t.type === 'uri') {
       var page = pageOf(t.value), title = ' title="' + esc(t.value) + '"';
       var name = page ? (page.icon || '') + esc(page.name) : esc(compact(t.value));
       if (page && page.href) return '<a href="' + esc(page.href) + '"' + title + '>' + name + '</a>';
-      // An IRI under the base is an address in this site. Without a page, a link to it would open nothing.
-      if (page || t.value.indexOf(M.base) === 0) return '<span' + title + '>' + name + '</span>';
+      // An IRI under the base is an address in this site. Without a page, a link to it would open nothing. Nor may
+      // anything answer at an IRI of a metamodel that is not published.
+      if (page || t.value.indexOf(M.base) === 0 || ofGivenMetamodel(t.value)) return '<span' + title + '>' + name + '</span>';
       return '<a href="' + esc(t.value) + '" target="_blank" rel="noopener"' + title + '>' + name + '</a>';
     }
     if (t.type === 'literal' || t.type === 'typed-literal') {

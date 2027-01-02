@@ -82,7 +82,12 @@ object DataPagesGenerator {
                 .append(',').append(SiteAssets.js(info.label ?: info.iri.substringAfterLast('/')))
                 .append(',').append(if (look == null) "null" else SiteAssets.js(look.iconHtml)).append(']')
         }
-        json.append("},\"examples\":[")
+        json.append('}')
+        // The SPARQL page names an IRI of a --metamodels folder's metamodel without a link, as the other pages do.
+        if (notation.folders.described.isNotEmpty()) {
+            json.append(",\"unlinked\":[").append(notation.folders.described.joinToString(",") { SiteAssets.js(it) }).append(']')
+        }
+        json.append(",\"examples\":[")
         examples(prefixes).forEachIndexed { i, (name, q) -> if (i > 0) json.append(','); json.append("{\"title\":").append(SiteAssets.js(name)).append(",\"query\":").append(SiteAssets.js(q)).append('}') }
         json.append("]}")
         SiteAssets.writeData(outputDir, "model", "LA_MODEL", json.toString())

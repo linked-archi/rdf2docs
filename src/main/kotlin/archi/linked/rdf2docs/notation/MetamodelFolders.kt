@@ -91,10 +91,21 @@ class MetamodelFolders private constructor(val folders: List<Folder>) {
     class Selection(val metamodels: List<String>, val documents: List<Document>, val elsewhere: Set<String>) {
         /** The keys of the IRIs the selected documents say they are. */
         val names: Set<String> = documents.flatMapTo(HashSet()) { it.names }
-
-        /** The namespaces of what the selected documents type, as keys. */
-        val namespaces: Set<String> = documents.flatMapTo(HashSet()) { it.namespaces }
     }
+
+    /**
+     * The IRIs that the folders' documents say they are, and the namespaces that they declare things in, as keys in
+     * alphabetical order ([describes]). IRIs under meta.linked.archi are left out, because they are published there.
+     */
+    val described: Set<String> = folders.flatMap { it.documents }.flatMap { it.names + it.namespaces }
+        .filterNot { it.startsWith(NS.META) }.toSortedSet()
+
+    /**
+     * Whether [iri] is a name of a folder's metamodel: a document of the folder, or anything in a namespace that one of
+     * its documents declares things in, such as a type, a property, a viewpoint or a manifest. It does not matter
+     * whether a page is made from that document. Such an IRI may not be published, so a site shows it without a link.
+     */
+    fun describes(iri: String): Boolean = key(iri) in described || key(namespaceOf(iri)) in described
 
     /**
      * Returns the document [iri] stands for: the document that says it is that IRI, then the one whose names are in

@@ -31,6 +31,7 @@ class CustomMetamodelTest {
 
     private val cp = "https://example.org/cloudplatform/onto#"
     private val manifest = "https://example.org/cloudplatform/metamodel#CloudPlatformMetamodel"
+    private val viewpoint = "https://example.org/cloudplatform/viewpoints#ServiceDependencyViewpoint"
 
     private fun page(path: String, root: File = site): String = File(root, "$path/index.html").readText()
 
@@ -64,6 +65,7 @@ class CustomMetamodelTest {
                 "cloudplatform-onto.ttl",
                 "cloudplatform-presentation-contexts.ttl",
                 "cloudplatform-tax.ttl",
+                "cloudplatform-viewpoints.ttl",
                 "notation-board/cloudplatform-notation-board.ttl",
             ),
             folder.documents.map { it.path },
@@ -89,7 +91,8 @@ class CustomMetamodelTest {
         assertFalse(folders.claims("https://meta.linked.archi/archimate4/icons/node.svg"))
 
         // The model uses the metamodel. The board's notation set is reached through its presentation context, and what
-        // the documents import from the published languages is left to rdf2docs's own copy.
+        // the documents import from the published languages is left to rdf2docs's own copy. The viewpoints are not among
+        // the six documents, because no page is made from them.
         val selection = folders.select(setOf("${cp}Microservice"), listOf(manifest))
         assertEquals(listOf(manifest), selection.metamodels)
         assertEquals(6, selection.documents.size)
@@ -153,6 +156,26 @@ class CustomMetamodelTest {
 
         assertTrue("""<span title="$manifest">Cloud Platform Metamodel</span>""" in page("PaymentPlatform"))
         assertTrue("""<span class="type-badge" title="${cp}Microservice">""" in page("OrderService"))
+        assertTrue("""<span title="$viewpoint">cpvp:ServiceDependencyViewpoint</span>""" in page("ServicesView"))
+    }
+
+    @Test
+    fun `the results of a query name the metamodel's IRIs without a link, and link the others`() {
+        assumeTrue(AnnotationLayersTest.chrome != null, "no Chrome or Chromium to open the SPARQL page in")
+        val query = "SELECT DISTINCT ?iri WHERE { ?s ?p ?iri . FILTER(isIRI(?iri)) }"
+        val kept = AnnotationLayersTest.inChrome(site, """
+            const page = await open('/sparql.html#query=' + encodeURIComponent('$query'));
+            const results = selector => [...page.document.querySelectorAll('#results ' + selector)];
+            while (!results('td').length) await new Promise(resolve => setTimeout(resolve, 50));
+            await keep('linked', results('a').map(link => link.getAttribute('href')).join('\n'));
+            await keep('named', results('td > span').map(name => name.title).join('\n'));
+        """)
+        val linked = kept.getValue("linked").lines()
+        val named = kept.getValue("named").lines()
+        for (own in listOf("${cp}Microservice", manifest, viewpoint)) assertTrue(own in named, "$own is not named: $named")
+        assertEquals(emptyList<String>(), linked.filter { it.startsWith("https://example.org/") })
+        assertTrue("OrderDB/index.html" in linked, "the order database's page is not linked: $linked")
+        assertTrue("https://meta.linked.archi/archimate4/onto#Serving" in linked, "a published type is not linked: $linked")
     }
 
     @Test
