@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`--ai-context` and `--html-pages` without a value turn their output on.** Both outputs are made unless an option
+  says otherwise. Given without a value, each of the two options turned its own output off, although the documentation
+  says that it turns the output on. Now `--ai-context` means the same as `--ai-context=true`. To leave an output out,
+  write `--ai-context=false` or `--html-pages=false`, as before
+  ([Boolean option behaviour](docs/00-cli.md#boolean-option-behaviour)).
+
 ## 0.5.2 — 2027-01-02
 
 - **The container image prints no Fontconfig error for a user other than root.** Run as another user, for example

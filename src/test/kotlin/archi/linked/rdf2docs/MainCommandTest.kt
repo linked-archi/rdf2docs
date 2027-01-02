@@ -16,7 +16,7 @@ import java.io.StringWriter
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** The help and version options of the `generate` command, and a model that the command refuses. */
+/** The `generate` command's help and version, its options that turn an output on or off, and a model it refuses. */
 class MainCommandTest {
 
     /** Runs `rdf2docs` with [args] and returns its exit code and what it printed. */
@@ -39,6 +39,29 @@ class MainCommandTest {
         val (exit, out) = run("generate", "--version")
         assertEquals(0, exit, out)
         assertTrue(out.startsWith("rdf2docs "), out)
+    }
+
+    @Test
+    fun `--ai-context and --html-pages turn their output on without a value, and off with =false`(@TempDir folder: File) {
+        val model = File(folder, "shop.trig").apply { writeText(StaticPublishingTest.GRAPH) }
+
+        /** Runs the command with [options] and returns which of its two outputs it wrote. */
+        fun written(vararg options: String): Set<String> {
+            val site = File(folder, "site").apply { deleteRecursively() }
+            val (exit, out) = run(
+                "generate", "-i", model.path, "-o", site.path, "--base", StaticPublishingTest.BASE, "--renderer", "built-in", *options,
+            )
+            assertEquals(0, exit, out)
+            return setOf("ai-context.md", "html/index.html").filter { File(site, it).isFile }.toSet()
+        }
+
+        val both = setOf("ai-context.md", "html/index.html")
+        assertEquals(both, written())
+        assertEquals(both, written("--ai-context"))
+        assertEquals(both, written("--html-pages"))
+        assertEquals(both, written("--ai-context=true", "--html-pages=true"))
+        assertEquals(setOf("html/index.html"), written("--ai-context=false"))
+        assertEquals(setOf("ai-context.md"), written("--html-pages=false"))
     }
 
     @Test
