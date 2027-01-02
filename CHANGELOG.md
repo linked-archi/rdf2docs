@@ -5,7 +5,9 @@
 - **`@linked.archi/diagram-viewport` is released through GitHub Actions.** A tag `diagram-viewport-v<version>` packs
   the package and stages the version on npm with provenance, where a maintainer approves it.
   `scripts/release_diagram_viewport.py` makes the tag
-  ([Releasing the viewport package](docs/03-devops.md#releasing-the-viewport-package)).
+  ([Releasing the viewport package](docs/03-devops.md#releasing-the-viewport-package)). The script stops before any
+  change if the GitHub environment `npm` is missing or has no required reviewer, because the job that stages the
+  package would then run without a review.
 
 ## 0.5.0 — 2027-01-01
 

@@ -58,6 +58,12 @@ class ReleaseDiagramViewportTest(unittest.TestCase):
         self.calls = []
         self.conclusions = {"ci.yml": "success", "diagram-viewport.yml": "success"}
         self.during_checks = None
+        # What GitHub answers for the environment npm: its JSON, or None for a repository that has no such environment.
+        self.environment = {"name": "npm", "protection_rules": [
+            {"type": "required_reviewers", "prevent_self_review": False,
+             "reviewers": [{"type": "User", "reviewer": {"login": "maintainer"}}]},
+            {"type": "branch_policy"},
+        ]}
 
     def git(self, *args):
         return subprocess.run(("git", *args), cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
@@ -74,6 +80,13 @@ class ReleaseDiagramViewportTest(unittest.TestCase):
             return self.real_run(*args, **kwargs)
         if args[1:3] == ("auth", "status"):
             return "Authenticated"
+        if args[1:] == ("api", "repos/example/rdf2docs/environments/npm"):
+            if isinstance(self.environment, Exception):
+                raise self.environment
+            if self.environment is None:
+                raise subprocess.CalledProcessError(1, args, output='{"message":"Not Found","status":"404"}',
+                                                    stderr="gh: Not Found (HTTP 404)")
+            return json.dumps(self.environment)
         if args[1:3] == ("run", "list"):
             if self.during_checks:
                 self.during_checks()
@@ -211,6 +224,38 @@ class ReleaseDiagramViewportTest(unittest.TestCase):
             self.publish()
         self.assertFalse(any(cmd[0] == "gh" or "fetch" in cmd or "push" in cmd for cmd in self.calls))
 
+    def test_environment_without_a_required_reviewer_is_refused_before_any_change(self):
+        head = self.git("rev-parse", "HEAD")
+        cases = (
+            (None, "example/rdf2docs has no environment npm"),
+            ({"name": "npm", "protection_rules": []}, "environment npm of example/rdf2docs has no required reviewer"),
+            ({"name": "npm", "protection_rules": [{"type": "branch_policy"}, {"type": "wait_timer", "wait_timer": 5}]},
+             "has no required reviewer"),
+            ({"name": "npm", "protection_rules": [{"type": "required_reviewers", "reviewers": []}]},
+             "has no required reviewer"),
+        )
+        for environment, message in cases:
+            with self.subTest(environment=environment):
+                self.environment = environment
+                with self.assertRaisesRegex(ValueError, message) as stopped:
+                    self.publish("0.3.0")
+                self.assertIn("https://github.com/example/rdf2docs/settings/environments", str(stopped.exception))
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("tag", "--list"), "")
+        self.assertFalse(any("push" in cmd or "fetch" in cmd or "commit" in cmd for cmd in self.calls))
+
+    def test_environment_that_cannot_be_read_stops_the_release_with_the_error_of_the_github_cli(self):
+        self.environment = subprocess.CalledProcessError(1, ("gh", "api"), output="",
+                                                         stderr="gh: Server Error (HTTP 502)")
+        with patch("sys.argv", ["release_diagram_viewport.py", "0.2.0", "--publish"]), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(viewport.main(), 1)
+        self.assertIn("gh: Server Error (HTTP 502)", errors.getvalue())
+        self.assertNotIn("has no environment", errors.getvalue())
+        self.assertEqual(self.git("tag", "--list"), "")
+        self.assertFalse(any("push" in cmd for cmd in self.calls))
+
     def test_checkout_behind_origin_is_refused_before_any_change(self):
         old_head = self.git("rev-parse", "HEAD")
         commit = self.git("commit-tree", "HEAD^{tree}", "-p", old_head, "-m", "New main commit")
@@ -265,6 +310,7 @@ class ReleaseDiagramViewportTest(unittest.TestCase):
         workflow = (repository / ".github/workflows" / viewport.WORKFLOW).read_text()
         self.assertIn(f"tags: ['{viewport.TAG_PREFIX}*']", workflow)
         self.assertIn(f"^{viewport.TAG_PREFIX}[0-9]+", workflow)
+        self.assertIn(f"environment:\n      name: {viewport.ENVIRONMENT}\n", workflow)
         manifest = json.loads((repository / viewport.MANIFEST).read_text())
         self.assertEqual(manifest["name"], viewport.PACKAGE)
         viewport.numbers(manifest["version"])

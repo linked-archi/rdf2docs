@@ -239,6 +239,8 @@ Once per repository, before the first release through the workflow:
 
 - On GitHub, *Settings → Environments*: an environment `npm`, with a required reviewer, and under *Deployment branches
   and tags* the tag rule `diagram-viewport-v*` and no other rule. With one maintainer, clear *Prevent self-review*.
+  Do this before the first tag. If a job names an environment that the repository does not have, GitHub creates the
+  environment without rules, and the job `npm` then stages the package without waiting for a review.
 - On GitHub, *Settings → Rules → Rulesets*: a ruleset for the tags `diagram-viewport-v*`, so that only maintainers
   create, move or delete them.
 - On npm, the package's *Settings → Trusted publishing*: GitHub Actions, the organization `linked-archi`, the
@@ -262,10 +264,12 @@ scripts/release_diagram_viewport.py <version> --publish   # makes the tag
 The version is `major.minor.patch`, or a pre-release such as `0.3.0-rc.1`. No tag of the same or a later version of
 the package may exist. With `--publish`, the script:
 
-1. sets the version in `packages/diagram-viewport/package.json` and commits the file as `Release diagram-viewport
+1. checks that the environment `npm` exists and has a required reviewer, and stops without any change if it does
+   not;
+2. sets the version in `packages/diagram-viewport/package.json` and commits the file as `Release diagram-viewport
    <version>`, unless the file has the version already;
-2. pushes `main`, and waits for `ci.yml` and `diagram-viewport.yml` to pass on that commit;
-3. tags the commit `diagram-viewport-v<version>` and pushes the tag.
+3. pushes `main`, and waits for `ci.yml` and `diagram-viewport.yml` to pass on that commit;
+4. tags the commit `diagram-viewport-v<version>` and pushes the tag.
 
 If the script stops, it undoes nothing. Correct the fault and run the same command again: it makes no second commit
 and no second tag. If `main` takes changes through pull requests only, merge the new version that way, then run the

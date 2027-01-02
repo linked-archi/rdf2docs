@@ -18,6 +18,8 @@ PACKAGE = "@linked.archi/diagram-viewport"
 MANIFEST = "packages/diagram-viewport/package.json"
 TAG_PREFIX = "diagram-viewport-v"
 WORKFLOW = "diagram-viewport.yml"
+# The GitHub environment of the workflow's job npm, which stages the package.
+ENVIRONMENT = "npm"
 # A version with a label, such as 0.3.0-rc.1, is a pre-release: the workflow stages it under npm's dist-tag next.
 VERSION = release.VERSION + r"(-[0-9A-Za-z.-]+)?"
 
@@ -78,6 +80,27 @@ def local_tags():
             for tag in release.run("git", "tag", "--list", TAG_PREFIX + "*").splitlines()}
 
 
+def check_environment(repo):
+    """Fail unless the environment of the job that stages the package exists and has a required reviewer.
+
+    GitHub creates an environment that a job names and the repository does not have, and gives it no rules. The job
+    then stages the package as soon as the tag is pushed, without waiting for a review.
+    """
+    settings = f"https://github.com/{repo}/settings/environments"
+    try:
+        environment = json.loads(release.run("gh", "api", f"repos/{repo}/environments/{ENVIRONMENT}"))
+    except subprocess.CalledProcessError as error:
+        if "HTTP 404" not in (error.stderr or ""):
+            raise
+        release.fail(f"{repo} has no environment {ENVIRONMENT}. GitHub would create it without rules for the tag's "
+                     "run, and the job npm would stage the package without a review. Create the environment with a "
+                     f"required reviewer, then run the command again: {settings}")
+    if not any(rule.get("type") == "required_reviewers" and rule.get("reviewers")
+               for rule in environment.get("protection_rules", [])):
+        release.fail(f"The environment {ENVIRONMENT} of {repo} has no required reviewer, so the job npm would stage "
+                     f"the package without a review. Add a required reviewer, then run the command again: {settings}")
+
+
 def publish(version):
     if release.run("git", "branch", "--show-current") != "main":
         release.fail("Release from main.")
@@ -87,6 +110,7 @@ def publish(version):
     if release.github_repo(release.run("git", "remote", "get-url", "origin")) != repo:
         release.fail("origin's fetch and push URLs must refer to the same repository.")
     release.run("gh", "auth", "status", "--hostname", "github.com")
+    check_environment(repo)
     release.run("git", "var", "GIT_AUTHOR_IDENT")
     release.run("git", "var", "GIT_COMMITTER_IDENT")
     release.run("git", "fetch", "--no-tags", "origin", "main", capture=False)
@@ -153,8 +177,8 @@ def main():
     parser.add_argument("version", help="the package's version, such as 0.2.0, or a pre-release such as 0.3.0-rc.1")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--publish", action="store_true",
-                      help="commit the version if package.json has another one, push main, wait for the checks, "
-                           "and push the tag")
+                      help="check that the environment npm has a required reviewer, commit the version if "
+                           "package.json has another one, push main, wait for the checks, and push the tag")
     mode.add_argument("--dry-run", action="store_true",
                       help="show what a release would do, without changes or network calls (default)")
     args = parser.parse_args()
