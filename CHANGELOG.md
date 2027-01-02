@@ -7,6 +7,10 @@
   folder had a document of its own for the viewpoints, and on the SPARQL page every IRI of the metamodel was one. Now
   they are shown as text too, with the IRI on hover
   ([A metamodel of your own](docs/01-architecture.md#a-metamodel-of-your-own)).
+- **A hidden file in a `--metamodels` folder is left out with a warning.** rdf2docs does not read a file or a folder
+  whose name starts with a dot, and neither does la-gram. It said nothing about that, so a metamodel's file could be
+  missing from the site for no visible reason. Now it names each hidden RDF document or image, and each hidden folder
+  that has one.
 
 ## 0.5.3 — 2027-01-02
 

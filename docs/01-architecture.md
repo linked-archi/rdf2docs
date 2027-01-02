@@ -307,10 +307,12 @@ A model may be on a metamodel that rdf2docs does not carry: one that is not publ
 la-gram reads a folder given to *Upload metamodel or asset files…*, which the kernel's `UploadedAssetSource` reads:
 
 - It reads every Turtle, TriG and N-Triples file and every image in the folder and its subfolders, and tells a
-  file's format by its last extension, so a backup such as `notation.ttl.orig` is not read. It leaves out a hidden
-  file, and a file that describes a model (an `arch:Model`) and no metamodel, so a model can be kept beside its
-  metamodel. A `.jsonld`, `.rdf`, `.owl` or `.nq` file, which la-gram reads, is left out with a warning. A `.json`
-  file, which la-gram reads as JSON-LD, is left out without one.
+  file's format by its last extension, so a backup such as `notation.ttl.orig` is not read. It leaves out a file that
+  describes a model (an `arch:Model`) and no metamodel, so a model can be kept beside its metamodel. A `.jsonld`,
+  `.rdf`, `.owl` or `.nq` file, which la-gram reads, is left out with a warning. A `.json` file, which la-gram reads
+  as JSON-LD, is left out without one.
+- It leaves out a hidden file or folder, one whose name starts with a dot, as la-gram does. It warns about a hidden
+  RDF document or image, and about a hidden folder that has one, but not about others, such as `.DS_Store` or `.git`.
 - It leaves out a symbolic link, to a file or to a folder, with a warning, so that a folder cannot bring files from
   outside it into a site. It also leaves out, with a warning, an SVG image that could run a script when it is
   opened by itself: one with a script, a frame or an embedded object, an event handler attribute or an animation of

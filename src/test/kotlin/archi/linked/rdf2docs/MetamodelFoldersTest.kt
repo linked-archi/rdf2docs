@@ -136,6 +136,35 @@ class MetamodelFoldersTest {
     }
 
     @Test
+    fun `a hidden file or folder is left out, with a warning when it has a document or an image`() {
+        val folder = File(dir, ".metamodels")
+        metamodel(folder, "a", "Thing")
+        metamodel(folder, ".b", "Widget")
+        write(folder, ".b/icons/widget.svg", """<svg xmlns="http://www.w3.org/2000/svg"/>""")
+        write(folder, "a/icons/.thing.svg", """<svg xmlns="http://www.w3.org/2000/svg"/>""")
+        write(folder, "a/.a-notation.owl", "")
+        // Nothing in these would be read if they were not hidden. macOS writes the last one beside a-onto.ttl on a disk
+        // that cannot keep the file's metadata.
+        write(folder, ".git/HEAD", "ref: refs/heads/main")
+        write(folder, ".DS_Store", "")
+        write(folder, "a/.a-onto.ttl.swp", "")
+        write(folder, "a/._a-onto.ttl", "")
+
+        val (folders, messages) = logged { MetamodelFolders.read(listOf(folder)) }
+        val read = folders.folders.single()
+        assertEquals(listOf("a/a-metamodel.ttl", "a/a-onto.ttl"), read.documents.map { it.path })
+        assertEquals(emptySet<String>(), read.images)
+        assertEquals(
+            listOf(
+                "--metamodels ${folder.path}: .b is hidden, and is left out",
+                "--metamodels ${folder.path}: a/.a-notation.owl is hidden, and is left out",
+                "--metamodels ${folder.path}: a/icons/.thing.svg is hidden, and is left out",
+            ),
+            messages(Level.WARN),
+        )
+    }
+
+    @Test
     fun `an SVG that could run a script when opened by itself is left out with a warning`() {
         val folder = File(dir, "scripted")
         metamodel(folder, "a", "Thing")
