@@ -12,8 +12,20 @@
     that is cut short ends in "…".
   - A drawing is made large enough for a name that is drawn under its shape, such as a junction's.
 
-  An element that is drawn as its glyph alone still has the earlier look, and a name can be a fraction of a unit to the
-  side of where la-gram draws it ([la-gram's renderer](docs/04-current-state.md#la-grams-renderer)).
+  A name can be a fraction of a unit to the side of where la-gram draws it
+  ([la-gram's renderer](docs/04-current-state.md#la-grams-renderer)).
+- **The built-in renderer draws an element as its glyph alone as la-gram 0.7.0 draws it.** A view can say that an
+  element is drawn as its glyph and not as a box (`arch-vis:IconCentric`):
+  - The glyph is stretched over the element's whole box, and its lines keep their width. It was fitted into the box
+    above a band for the name.
+  - The parts that the glyph encloses, such as an actor's head or a component's body, are filled with the element's
+    colour, and shaded where the element has a gradient. They were not filled.
+  - The name is under the box. It is over the glyph where the element's own look, or a notation that draws the type as
+    its glyph, says a text position.
+
+  The built-in renderer reads the glyph from the files that the jar carries, from a `--metamodels` folder or from
+  meta.linked.archi. A glyph at another address is stretched over the box, but not filled
+  ([la-gram's renderer](docs/04-current-state.md#la-grams-renderer)).
 - **`@linked.archi/diagram-viewport` is released through GitHub Actions.** A tag `diagram-viewport-v<version>` packs
   the package and stages the version on npm with provenance, where a maintainer approves it.
   `scripts/release_diagram_viewport.py` makes the tag

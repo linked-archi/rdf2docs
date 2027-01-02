@@ -337,11 +337,6 @@ Recorded 2026-12-05:
 - **The renderer is a build of la-gram's packages**, kept in the jar: a new la-gram-canvas or kernel reaches the
   drawings when it is built again ([Build and DevOps](03-devops.md#la-grams-renderer)).
 
-Recorded 2026-12-30:
-
-- **The built-in renderer draws an element that is drawn as its glyph alone in an earlier look of la-gram's.** The
-  glyph is not filled with the element's colour, and it is fitted into the element's box and not stretched over it.
-
 Recorded 2027-01-02:
 
 - **The built-in renderer measures a name in Java's sans-serif font**, and la-gram measures it in the browser's. Both
@@ -350,6 +345,21 @@ Recorded 2027-01-02:
   unit to the side of where la-gram draws it, or break it at another word. In the drawings of the seven sample models,
   made on macOS, 9 of the 1,226 shapes have their name up to 0.7 units to the side, and 3 have it broken at another
   word.
+- **The built-in renderer measures what a glyph paints with Java's 2D graphics**, and la-gram measures it in the
+  browser. An element that is drawn as its glyph alone is drawn from the part of the glyph's view box that the glyph
+  paints. To find that part, la-gram draws the glyph 320 pixels across and reads the pixels back, and the built-in
+  renderer does the same with Java's own drawing. Of the 104 glyphs that the jar carries, 102 are measured as Chrome
+  measures them. The *process* glyph of ArchiMate 3 and of ArchiMate 4 is measured one pixel shorter at the top and at
+  the bottom, because Chrome smooths the tip of the arrow more than Java does. In a box 55 units high, the lines of that
+  icon are less than a fifth of a unit from where la-gram draws them. A glyph with a part that the built-in renderer
+  does not draw for the measure is not measured, and is drawn from its whole view box, with the room that it leaves
+  around what it draws. Those parts are text, a stylesheet, a picture, a part used by reference, a nested `svg`, a clip
+  path, a filter and a marker. A glyph with more than 20,000 parts, or more than 256 parts with a mask, is not measured
+  either.
+- **The built-in renderer reads the glyph of an element that is drawn as its glyph alone from three places**: the files
+  that the jar carries for la-gram's renderer, a `--metamodels` folder, and meta.linked.archi. A glyph at another
+  address, and one that is not an SVG document, is drawn as it is: stretched over the element's box, but not filled and
+  not cut to what it paints.
 
 ### Annotation layers
 
@@ -602,6 +612,26 @@ with:
 4. the sites of the seven sample models, made with the built-in renderer before the change and after it. Only the
    drawings differ, and none of their 627 lines does. The other pages and data files are the same, but for those that
    differ between any two runs.
+
+An element that is drawn as its glyph alone as la-gram 0.7.0 draws it, in the built-in renderer (2027-01-02), was
+verified with:
+
+1. `GlyphTest`: what each of the 104 glyphs that the jar carries paints, against what la-gram measures in Chrome
+   (`src/test/resources/notation/glyphs-painted-in-chrome.tsv`): every edge is within a pixel of the 320, and 102
+   glyphs are measured the same; a line's width, caps and joins; a transform, a mask and the view box; a glyph that is
+   not measured; a glyph that would take long to draw; text that is not a glyph's; a glyph's insides; the glyph as an
+   icon; where a glyph's text is read from; and a view with four elements drawn as their glyphs: 13 tests;
+2. the 140 tests there were before: 153 in all, under JDK 25;
+3. two models made for this check, one with the 42 element types of ArchiMate 4 that have a glyph and one with the 60
+   of ArchiMate 3. Each has a view with every type drawn as its glyph, and a view with 14 looks: a wide, a tall and a
+   small box, a fill, a gradient from the top and from the left, the name in the middle, at the top left, and under
+   the box at the right and at the left, a glyph colour, a picture of the placement's own, a font, and a long name. The
+   four drawings were made by the built-in renderer and by la-gram's, and compared shape by shape: the place, the size
+   and the scale of the two images, the part of the view box that they are drawn from, the fill and the gradient of the
+   insides, the name, and the drawing's size. All 130 shapes are drawn the same, the part of the view box to within a
+   unit. Pictures of the drawings, taken in Chrome, are the same pixel for pixel for the two views of looks. For the
+   two views of types they differ only at the four *process* glyphs;
+4. the 84 drawings of the seven sample models, in which no element is drawn as its glyph alone: none has changed.
 
 ## Sources of truth
 
