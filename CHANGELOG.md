@@ -7,6 +7,11 @@
   says that it turns the output on. Now `--ai-context` means the same as `--ai-context=true`. To leave an output out,
   write `--ai-context=false` or `--html-pages=false`, as before
   ([Boolean option behaviour](docs/00-cli.md#boolean-option-behaviour)).
+- **A run that is stopped leaves no Chrome behind.** When rdf2docs was stopped with `kill` or `timeout` while la-gram's
+  renderer drew the views, the Chrome that it had started ran on, and Chrome's profile stayed in the folder for
+  temporary files. The profile also stayed after Ctrl+C, and when Chrome did not start. Now Chrome ends with the run,
+  and its profile is deleted. `kill -9` still leaves the two behind, because it gives Java no chance to end Chrome
+  ([Drawing the views](docs/01-architecture.md#drawing-the-views)).
 
 ## 0.5.2 — 2027-01-02
 

@@ -337,7 +337,9 @@ pre-release, such as `0.8.0-alpha`.
 `LaGramRendererTest`, `AnnotationLayersTest` and `CustomMetamodelTest` draw views in the Chrome or Chromium they find.
 `LaGramRendererTest` also draws one as a container would, without Chrome's sandbox. `AnnotationLayersTest` opens the
 view's page in it as well, ticks the layers, and compares the drawings it saves with la-gram's own. Where there is
-neither Chrome nor Chromium, the tests that need it are skipped.
+neither Chrome nor Chromium, the tests that need it are skipped. Two tests of `LaGramRendererTest` need none, because a
+shell script stands in for Chrome. One stops a run while it draws, and the other gives a run a Chrome that does not
+start. Both check that the run leaves nothing of Chrome behind.
 
 ## The notation pack
 

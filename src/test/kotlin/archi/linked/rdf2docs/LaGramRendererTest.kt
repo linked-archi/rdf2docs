@@ -11,11 +11,13 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 /**
  * The views drawn by la-gram's renderer (`--renderer la-gram`), on their pages: a drawing's links to its concepts'
- * pages, the fragments that open a page at a shape, and a view it draws nothing of; and, where Chrome or Chromium is
- * installed, the renderer itself drawing a view.
+ * pages, the fragments that open a page at a shape, and a view it draws nothing of; what a run leaves behind when it
+ * is stopped, or when Chrome does not start; and, where Chrome or Chromium is installed, the renderer itself drawing a
+ * view.
  */
 class LaGramRendererTest {
 
@@ -153,5 +155,82 @@ class LaGramRendererTest {
         val input = File(out, "shop.trig").apply { writeText(GRAPH) }
         val html = generate(LaGramRenderer(noSandbox.path, input))
         assertTrue("djs-element" in File(html, "model/shop/view/main/diagram.svg").readText(), "not la-gram's drawing")
+    }
+
+    /**
+     * Starts `rdf2docs generate` in a JVM of its own, with [chrome] as Chrome and [temporary] as the folder for
+     * temporary files.
+     */
+    private fun startRun(chrome: File, temporary: File): Process {
+        val input = File(out, "shop.trig").apply { writeText(GRAPH) }
+        return ProcessBuilder(
+            File(System.getProperty("java.home"), "bin/java").path, "-Djava.io.tmpdir=${temporary.path}",
+            "-cp", System.getProperty("java.class.path"), "archi.linked.rdf2docs.MainKt",
+            "generate", "-i", input.path, "-o", File(out, "site").path, "--base", BASE, "--chrome", chrome.path,
+        ).redirectErrorStream(true).redirectOutput(File(out, "run.log")).start()
+    }
+
+    /** Waits up to 30 seconds until [condition] holds, and returns whether it does. */
+    private fun holdsSoon(condition: () -> Boolean): Boolean {
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (!condition() && System.nanoTime() < end) Thread.sleep(20)
+        return condition()
+    }
+
+    private fun profilesIn(temporary: File) = temporary.list().orEmpty().filter { it.startsWith("rdf2docs-chrome") }
+
+    @Test
+    fun `a run that is stopped while Chrome draws ends Chrome with its child processes and deletes its profile`() {
+        assumeTrue(File("/bin/sh").canExecute(), "no shell to run a stand-in for Chrome")
+        val temporary = File(out, "temporary").apply { mkdirs() }
+        // Runs on with a child process, as Chrome does, until something ends the two. It writes down their process ids.
+        val ids = File(out, "ids")
+        val chrome = File(out, "chrome-that-runs-on").apply {
+            writeText(
+                """
+                |#!/bin/sh
+                |sleep 60 &
+                |echo "${'$'}${'$'} ${'$'}!" > '$ids.part'
+                |mv '$ids.part' '$ids'
+                |wait
+                |""".trimMargin(),
+            )
+            setExecutable(true)
+        }
+        val run = startRun(chrome, temporary)
+        val processes = try {
+            assertTrue(holdsSoon { ids.exists() }, "Chrome was not started: ${File(out, "run.log").readText()}")
+            assertEquals(1, profilesIn(temporary).size, "the run keeps Chrome's profile elsewhere")
+            // Stops the run as `kill` does: the signal goes to Java, and not to Chrome.
+            run.destroy()
+            assertTrue(run.waitFor(30, TimeUnit.SECONDS), "the run does not stop")
+            ids.readText().trim().split(" ").map { ProcessHandle.of(it.toLong()) }
+        } finally {
+            run.destroyForcibly()
+        }
+        try {
+            assertTrue(holdsSoon { processes.none { it.isPresent && it.get().isAlive } }, "Chrome runs on without rdf2docs")
+            assertEquals(emptyList<String>(), profilesIn(temporary), "Chrome's profile is left behind")
+        } finally {
+            processes.forEach { process -> process.ifPresent { it.destroyForcibly() } }
+        }
+    }
+
+    @Test
+    fun `a run whose Chrome does not start leaves no profile behind`() {
+        assumeTrue(File("/bin/sh").canExecute(), "no shell scripts here")
+        val temporary = File(out, "temporary").apply { mkdirs() }
+        val chrome = File(out, "chrome-that-does-not-start").apply {
+            writeText("#!/no/such/interpreter\n")
+            setExecutable(true)
+        }
+        val run = startRun(chrome, temporary)
+        try {
+            assertTrue(run.waitFor(30, TimeUnit.SECONDS), "the run does not end")
+        } finally {
+            run.destroyForcibly()
+        }
+        assertEquals(1, run.exitValue(), File(out, "run.log").readText())
+        assertEquals(emptyList<String>(), profilesIn(temporary), "Chrome's profile is left behind")
     }
 }
