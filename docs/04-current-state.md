@@ -339,10 +339,17 @@ Recorded 2026-12-05:
 
 Recorded 2026-12-30:
 
-- **The built-in renderer has an earlier look of la-gram's.** It draws the glyph in a shape's corner 20 units wide,
-  where la-gram now draws 14, so a name can wrap a word earlier. In an octagon, such as ArchiMate's goal, the glyph lies
-  across the cut corner. An element drawn as its glyph alone is not filled with its colour, and its glyph is fitted into
-  its box and not stretched over it.
+- **The built-in renderer draws an element that is drawn as its glyph alone in an earlier look of la-gram's.** The
+  glyph is not filled with the element's colour, and it is fitted into the element's box and not stretched over it.
+
+Recorded 2027-01-02:
+
+- **The built-in renderer measures a name in Java's sans-serif font**, and la-gram measures it in the browser's. Both
+  estimate how wide most names are, in the same way. They measure a name where a few units decide: between slanted or
+  curved sides, and beside a cut corner or the glyph in it. There the built-in renderer can draw a name a fraction of a
+  unit to the side of where la-gram draws it, or break it at another word. In the drawings of the seven sample models,
+  made on macOS, 9 of the 1,226 shapes have their name up to 0.7 units to the side, and 3 have it broken at another
+  word.
 
 ### Annotation layers
 
@@ -579,6 +586,22 @@ The renderer built on 2027-01-01 from the released packages, la-gram-canvas 0.7.
    layers and presentations, Santa's Workshop's 144, a view's page in Chrome 159, Firefox 155 and WebKit 26.6, and the
    58 of the 79 drawings that differ from 0.4.3's;
 4. a second run of `scripts/la-gram-renderer/build.sh`, which gave the same files.
+
+The glyph and the name of a shape as la-gram 0.7.0 draws them, in the built-in renderer (2027-01-02), were verified
+with:
+
+1. `NotationLayoutTest`: the glyph in a corner and in the cut corner of an octagon; a name that is cut short; the lines
+   of its name that a shape holds; a name between the sides of a parallelogram, a hexagon and an ellipse; a name in an
+   octagon; and a view with an octagon and with a junction that has its name under it: 8 tests;
+2. the 132 tests there were before, one of them with the glyph's new size: 140 in all, under JDK 25;
+3. the 84 drawings of the seven sample models, made by the built-in renderer and by la-gram's and compared shape by
+   shape: the body, the glyph's place and size, and the name's lines, place, font and colour. Of the 1,226 shapes,
+   1,195 are drawn the same, where 324 were before the change. Of the other 31, 12 differ by how Java measures a name,
+   and 19, all in Santa's Workshop, by a highlight, which the built-in renderer does not draw. Every drawing has the
+   size of la-gram's;
+4. the sites of the seven sample models, made with the built-in renderer before the change and after it. Only the
+   drawings differ, and none of their 627 lines does. The other pages and data files are the same, but for those that
+   differ between any two runs.
 
 ## Sources of truth
 
