@@ -38,7 +38,13 @@ jobs:
 
       # The image draws a model's views with la-gram's renderer in its Chromium, with no network: an ArchiMate 4 model
       # needs nothing the image does not have. Run as root, as by default, and as the runner's user, for whom Chrome
-      # has no sandbox in a container. Every drawing on the site is la-gram's, and there is at least one.
+      # has no sandbox in a container. A run says that it draws the views with la-gram's renderer, and it warns if the
+      # built-in renderer draws them instead, so the step reads both in the run's messages.
+      #
+      # Then the built-in renderer draws the repository's test model as the runner's user. It measures texts with
+      # Java's fonts, which Java finds through Fontconfig. If Fontconfig does not accept the cache that the image
+      # carries, it prints an error for a user other than root. It accepts the cache in a pulled image only if the
+      # font folders' times are whole seconds, because an image layer keeps no more, so the step checks those too.
       - name: The image builds, and draws a model's views
         run: |
           docker build --tag rdf2docs:ci .
@@ -49,13 +55,29 @@ jobs:
           for user in root "$(id -u):$(id -g)"; do
             site="site-${user%%:*}"
             docker run --rm --network none --user "$user" -v "$PWD/smoke:/work" rdf2docs:ci \
-              rdf2docs generate -i acme-shop.ttl -o "$site" --base https://example.org/acme/shop/
+              rdf2docs generate -i acme-shop.ttl -o "$site" --base https://example.org/acme/shop/ 2>&1 |
+              tee "smoke/$site.log"
             all=$(find "smoke/$site" -name diagram.svg | wc -l)
-            drawn=$(find "smoke/$site" -name diagram.svg -exec grep -l 'class="la-diagram"' {} + | wc -l)
-            echo "As $user, views drawn: $all, by la-gram's renderer: $drawn"
+            echo "As $user, views drawn: $all"
             test "$all" -gt 0
-            test "$drawn" -eq "$all"
+            grep -q "views with la-gram's renderer" "smoke/$site.log"
+            if grep ' WARN ' "smoke/$site.log"; then exit 1; fi
           done
+
+          other="$(id -u):$(id -g)"
+          errors=$(docker run --rm --network none --user "$other" rdf2docs:ci fc-list 2>&1 >/dev/null)
+          echo "Fontconfig's errors as $other: ${errors:-none}"
+          test -z "$errors"
+          docker run --rm --network none --user "$other" -v "$PWD/smoke:/work" \
+            -v "$PWD/src/test/resources/annotation-layers:/models:ro" rdf2docs:ci \
+            rdf2docs generate -i /models/shop.ttl -o site-built-in --base https://example.org/la/ --renderer built-in \
+            2>&1 | tee smoke/site-built-in.log
+          test "$(find smoke/site-built-in -name diagram.svg | wc -l)" -gt 0
+          if grep -i 'fontconfig' smoke/site-built-in.log; then exit 1; fi
+          times=$(docker run --rm rdf2docs:ci \
+            find /usr/share/fonts /usr/local/share/fonts -type d -exec stat --format='%y %n' {} +)
+          echo "$times"
+          if echo "$times" | grep -v '\.000000000 '; then exit 1; fi
 
       - name: Test reports
         if: failure()

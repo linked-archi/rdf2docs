@@ -29,9 +29,23 @@ LABEL org.opencontainers.image.title="rdf2docs" \
 # Chromium's headless shell for la-gram's renderer: the browser without its windows, which draws alike; fonts that
 # measure text as the notation's fonts do (Liberation Sans has Arial's metrics, so a name wraps where it does in
 # la-gram); CA certificates, with OpenSSL, for the entrypoint.
+#
+# Fontconfig's tools, for `fc-cache`. Chromium and Java find the fonts through Fontconfig, which keeps a list of them
+# in a cache. `fc-cache` writes that cache here, where every user can read it. Without it, Fontconfig lists the fonts
+# again in every run and tries to save the list in the user's home folder. In a container, a user other than root has
+# no home folder to write to, and Fontconfig then prints "Fontconfig error: No writable cache directories" when the
+# built-in renderer measures a text.
+#
+# Fontconfig uses a folder's cache only while the folder's time of change is the one that the cache records, to the
+# nanosecond. In a pulled image that time has whole seconds only. So each font folder's time is cut to the second
+# before the cache is written, and the cache is still valid once the image is pulled.
 RUN apt-get update \
- && apt-get install --yes --no-install-recommends chromium-headless-shell fonts-liberation fonts-dejavu-core ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+ && apt-get install --yes --no-install-recommends \
+      chromium-headless-shell fonts-liberation fonts-dejavu-core fontconfig ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && find /usr/share/fonts /usr/local/share/fonts -type d \
+      -exec sh -c 'for folder; do touch --date="@$(stat --format=%Y "$folder")" "$folder"; done' sh {} + \
+ && fc-cache --system-only --force
 
 ENV JAVA_HOME=/opt/java/openjdk \
     PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \

@@ -71,10 +71,11 @@ queried together.
 Chromium's headless shell, which la-gram's renderer draws the views in, for `linux/amd64` and `linux/arm64`. It is
 built on Debian (`debian:trixie-slim`), which packages Chromium for both; the Java image's own system, Ubuntu,
 packages it as a snap, which a container cannot run. Its fonts include Liberation Sans, which has Arial's metrics,
-so a name wraps where it does in la-gram. `CHROME_PATH` names the headless shell. It has no entrypoint of its own,
-so that a CI job's script runs in its shell. `RDF2DOCS_JAVA_OPTS` passes options to the JVM, such as `-Xmx4g` for a
-large model. Each release is tagged with its version (`0.5.1`), its minor version (`0.5`, the latest of its fixes)
-and `latest`.
+so a name wraps where it does in la-gram. It carries Fontconfig's cache of its fonts, which every user can read, so
+that a run as a user other than root has no cache to write. `CHROME_PATH` names the headless shell. It has no
+entrypoint of its own, so that a CI job's script runs in its shell. `RDF2DOCS_JAVA_OPTS` passes options to the JVM,
+such as `-Xmx4g` for a large model. Each release is tagged with its version (`0.5.1`), its minor version (`0.5`,
+the latest of its fixes) and `latest`.
 
 ```bash
 docker run --rm -v "$PWD:/work" -w /work ghcr.io/linked-archi/rdf2docs:0.5 \
@@ -105,7 +106,7 @@ Five GitHub Actions workflows, in `.github/workflows/`:
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | every push to `main`, every pull request | the tests, the jar, and the image built from it, which draws a sample model's views with no network, as root and as the runner's user |
+| `ci.yml` | every push to `main`, every pull request | the tests, the jar, and the image built from it, which draws a sample model's views with no network, as root and as the runner's user, and the repository's test model with the built-in renderer |
 | `release.yml` | a tag `v<major>.<minor>.<patch>` | the jar at the tag's version and its checksum, attached to a GitHub release with the changelog's section as its text; the image pushed to GHCR; then the demo site |
 | `demo.yml` | each release, and by hand | every sample model's documentation, one folder each, on GitHub Pages |
 | `dependency-graph.yml` | a push to `main` that changes a build file, and by hand | the list of the Java libraries in the jar, sent to GitHub, so that its security alerts cover them. GitHub does not read Gradle builds by itself |

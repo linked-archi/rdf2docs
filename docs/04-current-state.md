@@ -9,11 +9,13 @@ legacy converter behavior and records what has been implemented, verified, and l
 libraries with published security advisories raised, 2026-12-23; links only to pages that exist, the drawings of a
 compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26;
 annotation layers and la-gram's canvas 0.7.0, 2026-12-30; la-gram's renderer built from the released packages,
-2027-01-01; the built-in renderer's glyphs and names as la-gram 0.7.0 draws them, 2027-01-02  
+2027-01-01; the built-in renderer's glyphs and names as la-gram 0.7.0 draws them, and the container image's font
+cache, 2027-01-02  
 **Application version:** `0.5.1`, released on 2027-01-02  
 **Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
 released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`; the changes of 2026-12-30 and 2027-01-01 are
-released, in `0.5.0`; the 2027-01-02 changes are released, in `0.5.1`
+released, in `0.5.0`; the 2027-01-02 changes are released, in `0.5.1`, except the container image's font cache,
+which is not released yet
 
 ## Summary
 
@@ -346,7 +348,10 @@ Recorded 2027-01-02:
   curved sides, and beside a cut corner or the glyph in it. There the built-in renderer can draw a name a fraction of a
   unit to the side of where la-gram draws it, or break it at another word. In the drawings of the seven sample models,
   made on macOS, 9 of the 1,226 shapes have their name up to 0.7 units to the side, and 3 have it broken at another
-  word.
+  word. Java's sans-serif font is not the same font on every computer, so the built-in renderer draws the same
+  model a little differently on a computer with other fonts. In the five drawings of Santa's Workshop, the
+  container image breaks 2 of the 138 texts at another word than macOS does and draws 2 up to 3.2 units to the
+  side. It also makes the white box behind the name of each of the 9 lines 0.8 to 3.8 units wider.
 - **The built-in renderer measures what a glyph paints with Java's 2D graphics**, and la-gram measures it in the
   browser. An element that is drawn as its glyph alone is drawn from the part of the glyph's view box that the glyph
   paints. To find that part, la-gram draws the glyph 320 pixels across and reads the pixels back, and the built-in
@@ -634,6 +639,21 @@ verified with:
    unit. Pictures of the drawings, taken in Chrome, are the same pixel for pixel for the two views of looks. For the
    two views of types they differ only at the four *process* glyphs;
 4. the 84 drawings of the seven sample models, in which no element is drawn as its glyph alone: none has changed.
+
+The container image's font cache (2027-01-02) was verified with:
+
+1. the image built for `linux/arm64`, and for `linux/amd64` under emulation, as the release workflow builds it. As
+   a user other than root, Fontconfig's `fc-list` prints no error in either. In the `linux/arm64` image, Fontconfig
+   finds the cache of each of the five font folders valid;
+2. the `linux/arm64` image, run with no network as root and as user 1001. The built-in renderer draws the test model
+   `src/test/resources/annotation-layers/shop.ttl` and Santa's Workshop, and la-gram's renderer draws the Acme shop
+   and Santa's Workshop. No run prints anything besides rdf2docs' own messages. The image of `0.5.1` prints
+   *Fontconfig error: No writable cache directories* five times in each of the built-in renderer's runs as user
+   1001. Every drawing is the same, byte for byte, as the one that the image of `0.5.1` makes;
+3. the image's step of `ci.yml`, run by hand. It passes on that image. It fails on an image whose cache was written
+   while the font folders' times had fractions of a second, and on an image in which Chromium is not found. The
+   step's earlier check did not notice the second, because it counted the built-in renderer's drawings as
+   la-gram's.
 
 ## Sources of truth
 
