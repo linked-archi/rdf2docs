@@ -77,7 +77,6 @@ object Defaults {
     /** Least distance from a badge to the slope of a cut corner. */
     const val BADGE_SLOPE_GAP = 2.0
     const val CORNER_RADIUS = 10.0
-    const val ICON_CENTRIC_LABEL_BAND = 16.0
     /**
      * The fewest lines a name inside its shape is given before the rest is left out: a taller shape gives it as many as
      * it holds. Where the shape's height gives no room, as for a name under its shape or a relationship's, the most.
@@ -519,19 +518,17 @@ object Shapes {
      *
      * The label is in the middle, except where the badge would sit on top of it: a `Center` badge pushes it to the lower
      * half, a `BottomCenter` badge to the upper half. Inside the shape, the label has as many lines as the height holds
-     * ([labelLinesHeld]). Under it ([outside]), which is where a junction's name goes, it has
+     * ([labelLinesHeld]). Under it ([outside]), where the name of a junction and of an element drawn as its icon goes, it has
      * [Defaults.MAX_LABEL_LINES].
      *
      * Between slanted or curved [sides], the lines are wrapped to stay inside the outline. At [cutCorners], the label
      * keeps clear of the corners and of a badge that was moved in from one: it is moved aside for that, and wrapped to
      * shorter lines only if it still does not fit. There a few units decide, so the lines are measured in la-gram's own
      * font as well, in which they are estimated otherwise.
-     *
-     * [below] lays the name out in a band at the bottom of the box, for an element that is drawn as its icon.
      */
     fun labelLayout(
         label: String, width: Double, height: Double,
-        badgePlacement: String? = null, fontSize: Double = Defaults.FONT_SIZE, below: Boolean = false, outside: Boolean = false,
+        badgePlacement: String? = null, fontSize: Double = Defaults.FONT_SIZE, outside: Boolean = false,
         maxLines: Int? = null, align: String? = null, position: String? = null, font: TextFont? = null,
         sides: Sides? = null, cutCorners: CutCorners? = null,
     ): LabelLayout {
@@ -540,7 +537,7 @@ object Shapes {
         val lineHeight = round2(fontSize * 1.2)
         val pad = Defaults.BADGE_PADDING
         // Aligned left or right, the lines run from the side clear of the badge's corner to the badge.
-        val aligned = !outside && !below && (align == "left" || align == "right")
+        val aligned = !outside && (align == "left" || align == "right")
         val badgeLeft = badgePlacement == "TopLeft"
         val badgeRight = badgePlacement == "TopRight"
         var band = Room(if (badgeLeft) 2 * pad + Defaults.BADGE_SIZE else pad, if (badgeRight) w - 2 * pad - Defaults.BADGE_SIZE else w - pad)
@@ -548,14 +545,12 @@ object Shapes {
         val available = when {
             aligned -> max(band.right - band.left, w * 0.5)
             outside -> max(w, Defaults.WIDTH)
-            below -> w
             badgePlacement != null -> max(w - Defaults.BADGE_SIZE - 2 * pad, w * 0.5)
             else -> max(w - 2 * pad, w * 0.5)
         }
-        val most = maxLines ?: if (outside || below) Defaults.MAX_LABEL_LINES else labelLinesHeld(h, fontSize, badgePlacement)
+        val most = maxLines ?: if (outside) Defaults.MAX_LABEL_LINES else labelLinesHeld(h, fontSize, badgePlacement)
         // The vertical centre of a block of lines inside the shape.
         fun centreOf(block: Double): Double = when {
-            below -> h - Defaults.ICON_CENTRIC_LABEL_BAND / 2
             badgePlacement == "Center" -> h - pad - block / 2
             badgePlacement == "BottomCenter" || position == "top" -> pad + block / 2
             position == "bottom" -> h - pad - block / 2
@@ -565,7 +560,7 @@ object Shapes {
         val own = measureIn(font)
         var text = wrapBy(label, available, fontSize, most, own)
         val measureLine: (String) -> Double = own ?: { line -> measure(line, "SansSerif", fontSize, null) }
-        val inside = !outside && !below
+        val inside = !outside
 
         // The top of the lines, if it is not where the position or the badge puts it.
         var movedTop: Double? = null

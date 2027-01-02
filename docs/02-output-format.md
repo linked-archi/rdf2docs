@@ -214,8 +214,8 @@ Drawn by la-gram's renderer, as la-gram draws the view, or by the built-in rende
 - **An element** in its notation's shape, fill and line — a core shape, or the notation's own drawn from its path
   templates (ArchiMate's 3D box, C4's person) — as a box with its glyph as a badge, as its glyph alone, or as its
   shape alone, as the notation's rendering mode says; its name inside, wrapped, clear of the badge; in a container,
-  at its top. An element drawn as its glyph alone has its name below. la-gram's renderer fills such a glyph with the
-  element's colour and stretches it over the element's whole box.
+  at its top. An element drawn as its glyph alone has its name below. Such a glyph is filled with the element's colour
+  and stretched over the element's whole box.
 - **Its own look** in the view over the notation's: the fill, line and text colours, line width, border style,
   font, text alignment and position, gradient, glyph colour, picture, and a shape among the notation's
   alternatives that its `arch-vis:style` sets.
@@ -270,11 +270,11 @@ out of a site, take it out of the model before the site is made.
 #### The drawing as a file
 
 `diagram.svg` is the view as its page opens: the default drawing, without the layers that are hidden then. Its glyphs
-are meta.linked.archi's IRIs, so it shows them wherever it is opened online. An element that la-gram's renderer draws
-as its glyph alone is an exception, because the drawing holds that glyph itself. The images of a `--metamodels` folder
-it links at the site's copies, relative to the view, so it shows those only in the site. *Download SVG* on the view's
-page saves the drawing as it is shown, without the layers that are hidden, and with each such link, and each shape's
-link to its page, at its full address.
+are meta.linked.archi's IRIs, so it shows them wherever it is opened online. An element that is drawn as its glyph
+alone is an exception, because the drawing holds that glyph itself. The images of a `--metamodels` folder it links at
+the site's copies, relative to the view, so it shows those only in the site. *Download SVG* on the view's page saves the
+drawing as it is shown, without the layers that are hidden, and with each such link, and each shape's link to its page,
+at its full address.
 
 ### `graph.html`
 

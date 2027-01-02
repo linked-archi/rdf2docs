@@ -25,6 +25,12 @@ fun interface IconResolver {
      * under a metamodel given with `--metamodels`, which may not be published.
      */
     fun withheld(iconIri: String): Boolean = false
+
+    /**
+     * Returns the text of an icon that is an SVG document, where the run can read it. An element that is drawn as its
+     * icon is drawn from this text. Returns null for an icon that cannot be read, which is then drawn as it is.
+     */
+    fun text(iconIri: String): String? = null
 }
 
 /**
@@ -336,14 +342,38 @@ class DiagramRenderer(
         if (Appearance.hasFontStyle(f.style, "underline")) append(" text-decoration=\"underline\"")
     }
 
+    /** Where a gradient runs, in the bounding box of what it fills: from the colour at a side to white at the opposite one. */
+    private val gradientVectors = mapOf(
+        "top" to GradientVector(0.0, 0.0, 0.0, 1.0), "bottom" to GradientVector(0.0, 1.0, 0.0, 0.0),
+        "left" to GradientVector(0.0, 0.0, 1.0, 0.0), "right" to GradientVector(1.0, 0.0, 0.0, 0.0),
+    )
+
     private fun gradientFill(defs: Defs, fill: String, side: String?): String {
         if (side == null || fill == "none" || fill.startsWith("url(")) return fill
         val id = "${defs.prefix}la-gradient-$side-${fill.lowercase().replace(Regex("[^a-z0-9]"), "")}"
-        val v = mapOf("top" to "0 0 0 1", "bottom" to "0 1 0 0", "left" to "0 0 1 0", "right" to "1 0 0 0")[side] ?: return fill
-        val (x1, y1, x2, y2) = v.split(" ")
-        defs.extra[id] = "<linearGradient id=\"$id\" x1=\"$x1\" y1=\"$y1\" x2=\"$x2\" y2=\"$y2\"><stop offset=\"0\" stop-color=\"${xml(fill)}\"/><stop offset=\"1\" stop-color=\"#ffffff\"/></linearGradient>"
+        val v = gradientVectors[side] ?: return fill
+        defs.extra[id] = "<linearGradient id=\"$id\" x1=\"${fmt(v.x1)}\" y1=\"${fmt(v.y1)}\" x2=\"${fmt(v.x2)}\" y2=\"${fmt(v.y2)}\"><stop offset=\"0\" stop-color=\"${xml(fill)}\"/><stop offset=\"1\" stop-color=\"#ffffff\"/></linearGradient>"
         return "url(#$id)"
     }
+
+    /** What reading a glyph gave. [glyph] is null for one that cannot be read, so that it is not read again. */
+    private class GlyphRead(val glyph: ReadGlyph?)
+
+    /** The notation's glyphs that were read for elements drawn as their icon, by their IRI. */
+    private val glyphs = ConcurrentHashMap<String, GlyphRead>()
+
+    /** The glyph at [iconIri] as read ([Glyphs.read]), or null where its text cannot be read or is not a glyph's. */
+    private fun readGlyph(iconIri: String?): ReadGlyph? {
+        val iri = iconIri?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return glyphs.computeIfAbsent(iri) { GlyphRead(icons.text(iri)?.let(Glyphs::read)) }.glyph
+    }
+
+    /**
+     * The colour that a glyph's insides are filled in. The colour is written into the style of the insides' own
+     * document, so one with a character that ends a value there is not used, and the default fill is.
+     */
+    private fun insidesFill(fill: String?): String =
+        Appearance.paint(fill)?.takeUnless { colour -> colour.any { it in ";{}<>\"'" } } ?: Defaults.FILL
 
     private fun colourFilter(defs: Defs, colour: String): String {
         val id = "${defs.prefix}la-icon-colour-${colour.lowercase().replace(Regex("[^a-z0-9]"), "")}"
@@ -373,10 +403,10 @@ class DiagramRenderer(
         return image(area, href, "la-shape-image", align, " pointer-events=\"none\"")
     }
 
-    private fun labelSvg(label: String, area: Box, color: String, f: Shapes.TextFont, badgePlacement: String? = null, below: Boolean = false,
+    private fun labelSvg(label: String, area: Box, color: String, f: Shapes.TextFont, badgePlacement: String? = null,
                          outside: Boolean = false, maxLines: Int? = null, align: String? = null, position: String? = null,
                          sides: Sides? = null, cutCorners: CutCorners? = null): String {
-        val local = Shapes.labelLayout(label, area.width, area.height, badgePlacement, f.size, below, outside, maxLines, align, position, f, sides, cutCorners)
+        val local = Shapes.labelLayout(label, area.width, area.height, badgePlacement, f.size, outside, maxLines, align, position, f, sides, cutCorners)
         if (local.lines.isEmpty()) return ""
         val x = round2(area.x + local.x); val y = round2(area.y + local.y)
         val spans = local.lines.withIndex().joinToString("") { (i, line) ->
@@ -452,9 +482,41 @@ class DiagramRenderer(
         var nameUnder: Box? = null
         if (mode == "IconCentric") {
             body.append(pictureSvg(look, Box(0.0, 0.0, w, h), back))
+            // A rectangle that is not seen, so that the pointer finds the whole box and not only what the icon paints.
             body.append("<rect class=\"la-icon-container\" x=\"0\" y=\"0\" width=\"${fmt(w)}\" height=\"${fmt(h)}\" fill=\"none\" stroke=\"none\" pointer-events=\"all\"/>")
-            body.append(image(Box(0.0, 0.0, w, max(1.0, h - Defaults.ICON_CENTRIC_LABEL_BAND)), href!!, "la-shape-icon", extra = iconColor?.let { colourFilter(defs, it) } ?: ""))
-            body.append(labelSvg(label, Box(0.0, 0.0, w, h), look.fontColor ?: Defaults.LINE, f, below = true))
+            // The notation's glyph is drawn from what it paints, with its lines one width, over its insides in the fill
+            // that its box would have. A picture of the placement's own, or its element's, is drawn as it is.
+            val glyph = if (ownLook?.iconSymbol != null || elementPicture) null else readGlyph(style?.iconSymbol)
+            // The image is the box's size over this scale, and is scaled back to the box. A line of the glyph is then as
+            // wide as in the glyph drawn whole at its type's default height, however the box is stretched.
+            val scale = glyph?.let { (notation?.defaultHeight ?: Defaults.HEIGHT) / it.figure.viewBox.height }?.takeIf { it.isFinite() && it > 0 } ?: 1.0
+            val imageWidth = w / scale; val imageHeight = h / scale
+            val placed = if (scale == 1.0) " x=\"0\" y=\"0\" width=\"${fmt(w)}\" height=\"${fmt(h)}\""
+                else " x=\"0\" y=\"0\" width=\"${number(imageWidth)}\" height=\"${number(imageHeight)}\" transform=\"scale(${number(scale)})\""
+            // Both images are stretched over the whole box, so that each inside lies under its outline.
+            fun stretched(cls: String, address: String, extra: String = "") =
+                "<image class=\"$cls\"$placed href=\"${xml(address)}\" xlink:href=\"${xml(address)}\" preserveAspectRatio=\"none\"$extra/>"
+            glyph?.insides?.let { insides ->
+                body.append(stretched("la-shape-icon-insides", insides.filled(insidesFill(style?.fillColor), gradientVectors[look.gradient], glyph.figure.box, imageWidth, imageHeight)))
+            }
+            body.append(stretched("la-shape-icon", glyph?.figure?.uriAt(imageWidth, imageHeight) ?: href!!,
+                (if (ownLook?.iconSymbol != null) " data-own-icon=\"true\"" else "") + (if (elementPicture) " data-element-picture=\"true\"" else "") +
+                    (iconColor?.let { colourFilter(defs, it) } ?: "")))
+            // The name is under the icon, outside its box. Where a text position is said for the icon, by the placement or
+            // by a notation that draws the type as its icon, the name is over the icon, inside the box. A notation that
+            // draws a box says where the text sits in that box, which is not said of an icon.
+            val drawsIcon = notation?.renderingMode == "IconCentric"
+            val textPosition = ownLook?.textPosition ?: notationLook.textPosition.takeIf { drawsIcon }
+            val textAlignment = ownLook?.textAlignment ?: notationLook.textAlignment.takeIf { drawsIcon }
+            // The name is on the canvas or on the icon, so the line colour is no guide to its colour.
+            val color = look.fontColor ?: Defaults.LINE
+            if (textPosition == null) {
+                body.append(labelSvg(label, Box(0.0, 0.0, w, h), color, f, outside = true, align = textAlignment))
+                nameUnder = nameBoxUnder(label, w, h, f, textAlignment)
+            } else {
+                val layout = containerLayout(Shapes.shapeLayout("Rectangle", null, w, h), hasChildShapes)
+                body.append(labelSvg(label, layout.label, color, f, maxLines = layout.maxLabelLines, align = textAlignment, position = textPosition))
+            }
             outline = Shapes.outlinePolygon("Rectangle", null, n.bounds.x, n.bounds.y, w, h)
         } else {
             val geometry = Shapes.shapeGeometry(style?.shapeType, style?.customShape, w, h)

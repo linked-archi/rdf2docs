@@ -244,6 +244,8 @@ views with `--renderer built-in` or where no Chrome or Chromium is found:
 | `AnnotationLayers.kt` | la-gram `ui/canvas/annotating.ts` (`overlaysInOrder`) | A view's annotation layers, with their names and in la-gram's order |
 | `Shapes.kt` | la-gram `ui/canvas/notation-shapes.ts` | The core shapes, a notation's own shapes from their path templates, badge placement, label wrapping and layout, end markers, type icons |
 | `DiagramRenderer.kt` | la-gram `ui/canvas/rdf-renderer.ts` | A view as SVG: the three rendering modes, the figures (group, note, shape, reference), nesting, lines docked on the outlines drawn, the annotation layers |
+| `GlyphInsides.kt` | la-gram `ui/canvas/glyph-insides.ts` | A glyph for an element that is drawn as its glyph alone: the glyph cut to what it paints, with lines that keep their width, and its insides, which are filled with the element's colour |
+| `GlyphPainter.kt` | none: la-gram measures in the browser | What a glyph paints of its view box, measured by drawing the glyph with Java's 2D graphics |
 
 The **notation pack** is the languages' Turtle files, in `src/main/resources/notation/`, laid out as
 `https://meta.linked.archi/` is published: for each language its manifest, ontology, notation, presentation contexts
@@ -256,8 +258,17 @@ it ([the notation pack](03-devops.md#the-notation-pack)).
 (`arch:prefVisNotation`) and a decoration's symbol (`arch-vis:decorSymbol`) are IRIs under
 `https://meta.linked.archi/`, which serves them; the pages show them there, and nothing is copied into the jar or the
 site, with two exceptions. The images of a `--metamodels` folder are copied into the site
-([A metamodel of your own](#a-metamodel-of-your-own)). And where la-gram's renderer draws an element as its glyph alone
+([A metamodel of your own](#a-metamodel-of-your-own)). And where an element is drawn as its glyph alone
 (`arch-vis:IconCentric`), the drawing holds the glyph itself, filled with the element's colour.
+
+The text of such a glyph is read when a view is drawn. la-gram's renderer reads it in its page. The built-in renderer
+reads it from the files that the jar carries for la-gram's renderer, which are laid out as meta.linked.archi publishes
+them, so it asks the network for no glyph of a language that the jar carries. It reads a glyph of a `--metamodels`
+folder from that folder, and any other glyph of meta.linked.archi's from there (`SiteIcons.text`). la-gram draws the
+glyph from the part of its view box that it paints, and measures that part by drawing the glyph in the browser. Java
+has no SVG renderer, so `GlyphPainter.kt` draws the glyph with Java's 2D graphics for the measure. It draws the parts
+that the notations' glyphs are made of, and does not measure a glyph with any other part
+([la-gram's renderer](04-current-state.md#la-grams-renderer)).
 
 A decoration's symbol is drawn inside a line's marker, in the line's colour, so its content is read when a view is
 drawn. la-gram's renderer reads it from the kernel's assets in the jar. The built-in renderer reads it from

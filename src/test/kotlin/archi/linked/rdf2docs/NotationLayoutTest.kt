@@ -179,8 +179,8 @@ class NotationLayoutTest {
                 val beside = badge != null && top < badge.y + badge.size && bottom > badge.y
                 listOfNotNull(
                     left - slope, width - slope - right,
-                    if (beside && placement == "TopRight") badge!!.x - right else null,
-                    if (beside && placement == "TopLeft") left - badge!!.x - badge.size else null,
+                    if (beside && placement == "TopRight") badge.x - right else null,
+                    if (beside && placement == "TopLeft") left - badge.x - badge.size else null,
                 ).min()
             } ?: Double.MAX_VALUE
         }

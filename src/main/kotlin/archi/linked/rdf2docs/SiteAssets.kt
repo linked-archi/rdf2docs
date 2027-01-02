@@ -15,6 +15,7 @@ import archi.linked.rdf2docs.notation.xml
 import archi.linked.rdf2docs.notation.MetamodelFolders
 import java.io.File
 import java.io.IOException
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
@@ -22,6 +23,7 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -119,6 +121,14 @@ object SiteAssets {
  * - anything else, such as a relative path or a `file:` URI, is not shown.
  */
 class SiteIcons(private val folders: MetamodelFolders = MetamodelFolders.NONE, private val outputDir: File? = null) : IconResolver {
+    private companion object {
+        /** An icon's text longer than this many characters is not read for drawing. */
+        const val MAX_ICON_TEXT = 1_000_000L
+
+        /** The path of an SVG file under meta.linked.archi, in plain characters: `archimate4/icons/glyphs/actor.svg`. */
+        val CARRIED_PATH = Regex("[A-Za-z0-9][A-Za-z0-9._/-]*\\.svg")
+    }
+
     private val copied = ConcurrentHashMap<MetamodelFolders.Image, String>()
     private val refused = ConcurrentHashMap.newKeySet<String>()
 
@@ -141,6 +151,50 @@ class SiteIcons(private val folders: MetamodelFolders = MetamodelFolders.NONE, p
 
     /** Whether an icon that [href] does not show must not be drawn from its own address either, because a folder stands for it. */
     override fun withheld(iconIri: String): Boolean = iconIri.trim().let { folders.claims(it) || folders.imageFor(it) != null }
+
+    /**
+     * Returns the text of an icon that is an SVG document, for an element that is drawn as its icon:
+     *
+     * - the image of a `--metamodels` folder that stands for the icon, when it is an SVG file;
+     * - nothing for another icon under a folder's metamodel, which may not be published;
+     * - the text of a `data:` URI that holds an SVG document;
+     * - for an icon of meta.linked.archi's, the file that the jar carries for la-gram's renderer, so that the two
+     *   renderers draw from the same text and the built-in one needs no network for it; else the file as
+     *   meta.linked.archi serves it.
+     *
+     * Returns null for any other icon, and for one that cannot be read. Such an icon is drawn as it is.
+     */
+    override fun text(iconIri: String): String? {
+        val value = iconIri.trim()
+        if (value.startsWith("data:")) return svgOfDataUri(value)
+        folders.imageFor(value)?.let { image ->
+            val file = folders.fileOf(image)?.takeIf { it.extension.equals("svg", ignoreCase = true) && it.length() <= MAX_ICON_TEXT }
+            return file?.let { runCatching { it.readText() }.getOrNull() }
+        }
+        if (folders.claims(value)) return null
+        return carried(value) ?: Published.text(value)?.takeIf { it.length <= MAX_ICON_TEXT }
+    }
+
+    /** The text of an SVG document in a `data:` URI, in base64 or percent-encoded. Null for any other `data:` URI. */
+    private fun svgOfDataUri(uri: String): String? = runCatching {
+        val head = uri.substringBefore(',', "").removePrefix("data:")
+        if (head.isEmpty() && ',' !in uri || !head.substringBefore(';').equals("image/svg+xml", ignoreCase = true) || uri.length > 2 * MAX_ICON_TEXT) return null
+        val data = uri.substringAfter(',')
+        if (head.endsWith(";base64", ignoreCase = true)) String(Base64.getDecoder().decode(data.trim()), Charsets.UTF_8)
+        // A plus sign in a percent-encoded URI is a plus sign, not a space as in a form.
+        else URLDecoder.decode(data.replace("+", "%2B"), Charsets.UTF_8)
+    }.getOrNull()
+
+    /**
+     * The text of an icon of meta.linked.archi's that the jar carries among the files of la-gram's renderer, which are
+     * laid out as meta.linked.archi publishes them. Null for an address that is not a plain path to an SVG file there.
+     */
+    private fun carried(iri: String): String? {
+        if (!iri.startsWith(NS.META)) return null
+        val path = iri.removePrefix(NS.META)
+        if (!CARRIED_PATH.matches(path) || ".." in path) return null
+        return SiteIcons::class.java.getResourceAsStream("/lagram/assets/$path")?.use { it.readBytes().toString(Charsets.UTF_8) }
+    }
 
     /**
      * Returns where a drawing by la-gram's renderer shows an image it names at the http(s) [address]: at that address,
