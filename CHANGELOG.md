@@ -15,6 +15,9 @@
   different messages, because several threads found out at the same time. An address under meta.linked.archi that is
   not a valid URI, for example one with a space, no longer makes the run act as if meta.linked.archi could not be
   reached.
+- **`scripts/release.py` keeps the page about the current state up to date.** It sets the version and the release's date
+  there, which had to be done by hand, and stops when the page does not say what the new version brings
+  ([Making a release](docs/03-devops.md#making-a-release)).
 
 ## 0.5.3 — 2027-01-02
 

@@ -1,6 +1,7 @@
 """Exercise release preparation and publishing using disposable Git repositories and a fake GitHub CLI."""
 
 import contextlib
+import datetime
 import io
 import json
 from pathlib import Path
@@ -40,6 +41,8 @@ class ReleaseTest(unittest.TestCase):
             dest = self.root / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(content)
+        self.state = self.root / "docs/04-current-state.md"
+        self.describe("0.2.0")
         self.git("init", "-b", "main")
         self.git("config", "user.name", "Release Test")
         self.git("config", "user.email", "release@example.invalid")
@@ -59,6 +62,15 @@ class ReleaseTest(unittest.TestCase):
         self.wrong_sha = False
         self.pending_ci = False
         self.during_ci = None
+
+    def describe(self, version, status="The first features are released, in `0.1.0`; the new one\nis released, in `{}`",
+                 last_release="The last release is `{}`. It brings a new feature. `0.1.0` was the first release."):
+        """Write the page about the current state as it is before a release, with the text that describes the version."""
+        self.state.write_text(
+            "# Current State\n\n**Status date:** 2026-12-26  \n**Application version:** `0.1.0`, released on 2026-11-25  \n"
+            f"**Implementation status:** {status.format(version)}\n\n## Summary\n\n- It runs.\n\n"
+            f"{last_release.format(version)}\n\n## Version and release state\n\n"
+            "The version is `0.1.0`, in `gradle.properties`, released on 2026-11-25. A release is a tag.\n")
 
     def git(self, *args):
         return subprocess.run(("git", *args), cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
@@ -125,11 +137,42 @@ class ReleaseTest(unittest.TestCase):
             self.assertNotIn("rdf2docs-0.1.0-all.jar", text)
             self.assertNotIn("latest 0.1.x", text)
         self.assertIn("ArchiMate 3.2", (self.root / "docs/03-devops.md").read_text())
+        state = self.state.read_text()
+        today = datetime.date.today()
+        self.assertIn(f"**Application version:** `0.2.0`, released on {today}  \n**Implementation status:**", state)
+        self.assertIn(f"The version is `0.2.0`, in `gradle.properties`, released on {today}. A release is a tag.", state)
+        self.assertIn("`0.1.0` was the first release.", state)
         ci = next(i for i, cmd in enumerate(self.calls) if cmd[:3] == ("gh", "run", "list"))
         tag = next(i for i, cmd in enumerate(self.calls) if cmd[:3] == ("git", "tag", "-a"))
         self.assertLess(ci, tag)
 
+    def test_a_version_that_the_page_about_the_current_state_does_not_describe_is_rejected(self):
+        unreleased = "The first features are released, in `0.1.0`; the new one is not released yet"
+        for name, page in (
+            ("Implementation status", dict(status=unreleased)),
+            ("last release", dict(last_release="The last release is `0.1.0`, the first one.")),
+        ):
+            self.describe("0.2.0", **page)
+            for publish in ([], ["--publish"]):
+                self.git("commit", "-a", "--allow-empty", "-m", "Describe the state")
+                before = self.git("rev-parse", "HEAD")
+                with self.subTest(name, publish=publish), patch("sys.argv", ["release.py", "0.2.0", *publish]), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as errors:
+                    self.assertEqual(release.main(), 1)
+                    self.assertRegex(errors.getvalue(), f"docs/04-current-state.md.*{name}.*0.2.0")
+                self.assertEqual(self.git("rev-parse", "HEAD"), before)
+                self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("ls-remote", "--tags", "origin"), "")
+
+    def test_a_page_about_the_current_state_without_its_version_lines_is_rejected(self):
+        for line in ("**Application version:** `0.1.0`, released on 2026-11-25", "The version is `0.1.0`, in `gradle.properties`"):
+            self.describe("0.2.0")
+            self.state.write_text(self.state.read_text().replace(line, "The version is 0.1.0"))
+            with self.subTest(line), self.assertRaisesRegex(ValueError, "docs/04-current-state.md"):
+                release.prepare("0.2.0")
+
     def test_patch_keeps_minor_tag_and_updates_exact_pins(self):
+        self.describe("0.1.1")
         changes = release.prepare("0.1.1")
         github = changes[self.root / "ci/github/rdf2docs.yml"][1]
         self.assertIn("container: ghcr.io/linked-archi/rdf2docs:0.1\n", github)

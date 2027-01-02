@@ -22,6 +22,7 @@ EXAMPLES = (
     "ci/github/rdf2docs.yml",
     "ci/gitlab/rdf2docs.gitlab-ci.yml",
 )
+STATE = "docs/04-current-state.md"
 
 
 def fail(message):
@@ -66,6 +67,26 @@ def update_examples(text, version):
     return text
 
 
+def update_state(text, version):
+    """Set the version and the date of its release on the page about the current state.
+
+    Fails if the page does not say what the version brings, which the script cannot write.
+    """
+    for start, middle in (("**Application version:** `", "`, released on "),
+                          ("The version is `", "`, in `gradle.properties`, released on ")):
+        text, lines = re.subn(rf"^({re.escape(start)})[^`]+({re.escape(middle)})\d{{4}}-\d{{2}}-\d{{2}}",
+                              rf"\g<1>{version}\g<2>{datetime.date.today()}", text, flags=re.M)
+        if lines != 1:
+            fail(f"Expected one line '{start}<version>{middle}<date>' in {STATE}.")
+    status = re.search(r"^\*\*Implementation status:\*\*.*?(?=\n\n|\Z)", text, re.M | re.S)
+    if not status or f"`{version}`" not in status[0]:
+        fail(f"In {STATE}, the Implementation status does not name `{version}`. "
+             "Say there which changes are released in that version.")
+    if f"The last release is `{version}`" not in text:
+        fail(f"{STATE} does not say that the last release is `{version}`. Say in its Summary what that release brings.")
+    return text
+
+
 def prepare(version):
     if version_tuple(version) <= version_tuple(current_version()):
         fail("The new version must be greater than gradle.properties' version.")
@@ -85,6 +106,10 @@ def prepare(version):
         fail(f"CHANGELOG.md already contains {version}.")
     after = before.replace("## Unreleased\n", f"## Unreleased\n\n## {version} — {datetime.date.today()}\n", 1)
     changes[path] = (before, after)
+
+    path = ROOT / STATE
+    before = path.read_text()
+    changes[path] = (before, update_state(before, version))
     for name in EXAMPLES:
         path = ROOT / name
         before = path.read_text()
