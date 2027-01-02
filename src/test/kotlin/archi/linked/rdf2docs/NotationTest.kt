@@ -85,7 +85,7 @@ class NotationTest {
         assertEquals(listOf("Application", "component"), Shapes.wrapLabel("Application component", 120.0))
         assertEquals(listOf("Applicati", "on"), Shapes.wrapLabel("Application", 60.0))
         val b = Shapes.badgeBox("TopRight", 120.0, 55.0)
-        assertEquals(96.0, b.x); assertEquals(4.0, b.y); assertEquals(20.0, b.size)
+        assertEquals(102.0, b.x); assertEquals(4.0, b.y); assertEquals(14.0, b.size)
     }
 
     @Test

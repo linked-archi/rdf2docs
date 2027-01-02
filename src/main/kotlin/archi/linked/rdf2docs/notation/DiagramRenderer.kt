@@ -5,6 +5,8 @@ import org.eclipse.rdf4j.model.Literal
 import org.eclipse.rdf4j.model.Resource
 import org.eclipse.rdf4j.model.vocabulary.RDF
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -81,6 +83,12 @@ class DiagramRenderer(
      * in ascending order. The list is empty for a part of the diagram. [corners] are the points that the drawing covers.
      */
     private class Part(val svg: String, val line: Boolean, val layers: List<Int>, val corners: List<Point>)
+
+    /**
+     * A shape as it is drawn: its SVG and its outline, at which lines end. [nameUnder] is the box of a name that is drawn
+     * under the shape, in the view's coordinates. A drawing is made large enough to hold that name.
+     */
+    private class DrawnShape(val svg: String, val outline: List<Pair<Double, Double>>, val nameUnder: Box? = null)
 
     private val views = ConcurrentHashMap<String, View>()
 
@@ -217,12 +225,14 @@ class DiagramRenderer(
             drawn.add(n.iri)
             // A container is drawn as one for what is in it whenever it is shown itself.
             val hasChildShapes = children[n.iri].orEmpty().any { it.layer == n.layer }
-            val (svg, outline) = if (n.figure != null) drawFigure(n, context, defs, hasChildShapes, back, hrefOf, withIds)
+            val shape = if (n.figure != null) drawFigure(n, context, defs, hasChildShapes, back, hrefOf, withIds)
                 else drawElement(n, context, styles, defs, hasChildShapes, back, hrefOf, withIds)
-            outlines[n.iri] = outline
+            outlines[n.iri] = shape.outline
             val needs = listOfNotNull(n.layer?.let(layers::indexOf))
             layersOf[n.iri] = needs
-            parts.add(Part(svg, false, needs, listOf(Point(n.bounds.x, n.bounds.y), Point(n.bounds.x + n.bounds.width, n.bounds.y + n.bounds.height))))
+            val corners = listOf(Point(n.bounds.x, n.bounds.y), Point(n.bounds.x + n.bounds.width, n.bounds.y + n.bounds.height)) +
+                shape.nameUnder?.let { listOf(Point(it.x, it.y), Point(it.x + it.width, it.y + it.height)) }.orEmpty()
+            parts.add(Part(shape.svg, false, needs, corners))
         }
 
         // Lines: each along the points its view records, with its ends on the outlines of what it connects.
@@ -258,13 +268,16 @@ class DiagramRenderer(
         )
     }
 
-    /** The area that the parts of a drawing cover, with a margin around it; null when there are none. */
+    /**
+     * The area that the parts of a drawing cover, with a margin around it; null when there are none. The area starts on
+     * a whole unit and is a whole number of units wide and high, as la-gram's is.
+     */
     private fun boxAround(parts: List<Part>): Box? {
         val corners = parts.flatMap { it.corners }
         if (corners.isEmpty()) return null
         val pad = 20.0
-        val x = corners.minOf { it.x } - pad; val y = corners.minOf { it.y } - pad
-        return Box(x, y, corners.maxOf { it.x } - x + pad, corners.maxOf { it.y } - y + pad)
+        val left = corners.minOf { it.x }; val top = corners.minOf { it.y }
+        return Box(floor(left - pad), floor(top - pad), ceil(corners.maxOf { it.x } - left + 2 * pad), ceil(corners.maxOf { it.y } - top + 2 * pad))
     }
 
     /**
@@ -361,8 +374,9 @@ class DiagramRenderer(
     }
 
     private fun labelSvg(label: String, area: Box, color: String, f: Shapes.TextFont, badgePlacement: String? = null, below: Boolean = false,
-                         outside: Boolean = false, maxLines: Int? = null, align: String? = null, position: String? = null): String {
-        val local = Shapes.labelLayout(label, area.width, area.height, badgePlacement, f.size, below, outside, maxLines, align, position, f)
+                         outside: Boolean = false, maxLines: Int? = null, align: String? = null, position: String? = null,
+                         sides: Sides? = null, cutCorners: CutCorners? = null): String {
+        val local = Shapes.labelLayout(label, area.width, area.height, badgePlacement, f.size, below, outside, maxLines, align, position, f, sides, cutCorners)
         if (local.lines.isEmpty()) return ""
         val x = round2(area.x + local.x); val y = round2(area.y + local.y)
         val spans = local.lines.withIndex().joinToString("") { (i, line) ->
@@ -371,14 +385,32 @@ class DiagramRenderer(
         return "<text class=\"la-shape-label\" x=\"${fmt(x)}\" y=\"${fmt(y)}\" text-anchor=\"${local.anchor}\"${fontAttrs(f)} fill=\"${xml(color)}\">$spans</text>"
     }
 
+    /**
+     * A container's layout: once something is drawn inside it, its name goes to the top of its content box, on at most
+     * two lines, where what is inside does not cover it. The badge of an octagon stays beside it there. A label box of
+     * its own, such as a folder's tab, stays as it is.
+     */
     private fun containerLayout(layout: ShapeLayout, hasChildShapes: Boolean): ShapeLayout {
         if (!hasChildShapes || layout.label != layout.content) return layout
         val band = min(layout.content.height, Shapes.containerNameBand())
-        return layout.copy(label = layout.content.copy(height = band), maxLabelLines = 2, labelBesideBadge = true)
+        return layout.copy(label = layout.content.copy(height = band), maxLabelLines = 2, labelBesideBadge = true,
+            cutCorners = layout.cutCorners?.copy(badgeAtTop = true))
+    }
+
+    /**
+     * The box that a name drawn under its shape takes, in the shape's coordinates: as wide as the name is wrapped to,
+     * from the top of its first line to the descenders of its last. Null for a name without a line.
+     */
+    private fun nameBoxUnder(label: String, w: Double, h: Double, f: Shapes.TextFont, align: String? = null): Box? {
+        val layout = Shapes.labelLayout(label, w, h, fontSize = f.size, outside = true, align = align, font = f)
+        if (layout.lines.isEmpty()) return null
+        val wide = max(w, Defaults.WIDTH)
+        val x = when (layout.anchor) { "start" -> layout.x; "end" -> layout.x - wide; else -> layout.x - wide / 2 }
+        return Box(round2(x), round2(layout.y - f.size), wide, round2((layout.lines.size - 1) * layout.lineHeight + f.size * 1.3))
     }
 
     private fun drawElement(n: Node, context: String?, styles: NotationStyles, defs: Defs, hasChildShapes: Boolean, back: String,
-                            hrefOf: (String) -> String?, withIds: Boolean): Pair<String, List<Pair<Double, Double>>> {
+                            hrefOf: (String) -> String?, withIds: Boolean): DrawnShape {
         val element = n.elementIri!!
         val typeIri = types.typeOf(element, styles)
         val notation = styles.styleFor(typeIri)
@@ -417,6 +449,7 @@ class DiagramRenderer(
         val body = StringBuilder()
         body.append("<title>${xml(name ?: label)}${if (typeName.isNotEmpty()) " — ${xml(typeName)}" else ""}</title>")
         val outline: List<Pair<Double, Double>>
+        var nameUnder: Box? = null
         if (mode == "IconCentric") {
             body.append(pictureSvg(look, Box(0.0, 0.0, w, h), back))
             body.append("<rect class=\"la-icon-container\" x=\"0\" y=\"0\" width=\"${fmt(w)}\" height=\"${fmt(h)}\" fill=\"none\" stroke=\"none\" pointer-events=\"all\"/>")
@@ -436,7 +469,10 @@ class DiagramRenderer(
             val color = look.fontColor ?: notation?.lineColor ?: Defaults.LINE
             if (!Shapes.labelFitsInside(w, h)) {
                 // A junction: no room for a badge, and its name, if it has one, under it.
-                if (name != null) body.append(labelSvg(label, Box(0.0, 0.0, w, h), color, f, outside = true))
+                if (name != null) {
+                    body.append(labelSvg(label, Box(0.0, 0.0, w, h), color, f, outside = true))
+                    nameUnder = nameBoxUnder(label, w, h, f)
+                }
             } else {
                 val inside = if (look.image != null || ownLook?.iconSymbol != null || ownLook?.useElementPicture == true || picture == null) look
                     else Appearance(image = labels.pictureOf(element, context), imagePosition = look.imagePosition)
@@ -444,18 +480,19 @@ class DiagramRenderer(
                 val layout = containerLayout(Shapes.shapeLayout(style?.shapeType, style?.customShape, w, h), hasChildShapes)
                 val badgePlacement = if (mode == "ShapeWithBadge" && href != null) (style?.iconPlacement ?: "TopRight") else null
                 if (badgePlacement != null) {
-                    val b = Shapes.badgeBox(badgePlacement, layout.content.width, layout.content.height)
+                    val b = Shapes.badgeBox(badgePlacement, layout.content.width, layout.content.height, corners = layout.cutCorners)
                     body.append(image(Box(round2(layout.content.x + b.x), round2(layout.content.y + b.y), b.size, b.size), href!!, "la-shape-badge",
                         extra = " data-icon-placement=\"$badgePlacement\"" + (iconColor?.let { colourFilter(defs, it) } ?: "")))
                 }
                 body.append(labelSvg(label, layout.label, color, f,
                     badgePlacement = if (layout.label == layout.content || layout.labelBesideBadge) badgePlacement else null,
-                    maxLines = layout.maxLabelLines, align = look.textAlignment, position = look.textPosition))
+                    maxLines = layout.maxLabelLines, align = look.textAlignment, position = look.textPosition,
+                    sides = layout.sides, cutCorners = layout.cutCorners))
             }
         }
         val attrs = " class=\"la-shape la-mode-$mode node\"${idAttr(n.fragment, withIds)} data-element-iri=\"${xml(element)}\"" +
             (typeIri?.let { " data-type-iri=\"${xml(it)}\"" } ?: "") + " transform=\"translate(${fmt(n.bounds.x)} ${fmt(n.bounds.y)})\""
-        return "<g$attrs>${link(hrefOf(element), body.toString())}</g>" to outline
+        return DrawnShape("<g$attrs>${link(hrefOf(element), body.toString())}</g>", outline, nameUnder?.let { it.copy(x = n.bounds.x + it.x, y = n.bounds.y + it.y) })
     }
 
     private val figureDefaults = mapOf(
@@ -467,7 +504,7 @@ class DiagramRenderer(
 
     /** A figure: drawing only, no model element behind it — a group, a note, a shape, or a reference to another view. */
     private fun drawFigure(n: Node, context: String?, defs: Defs, hasChildShapes: Boolean, back: String, hrefOf: (String) -> String?,
-                           withIds: Boolean): Pair<String, List<Pair<Double, Double>>> {
+                           withIds: Boolean): DrawnShape {
         val kind = n.figure!!
         val look = (n.own ?: Appearance.NONE).overlay(context?.let { n.contextLooks[it] })
         val (dFill, dLine, dFont) = figureDefaults.getValue(kind)
@@ -480,8 +517,10 @@ class DiagramRenderer(
         val body = StringBuilder()
         if (text.isNotEmpty()) body.append("<title>${xml(text)}</title>")
         var outline = Shapes.outlinePolygon("Rectangle", null, n.bounds.x, n.bounds.y, w, h)
-        fun figureText(area: Box, maxLines: Int, align: String, position: String): String {
-            val lines = if (text.isEmpty()) emptyList() else Shapes.wrapLabel(text, max(0.0, area.width), f.size, maxLines, f)
+        // With [measured], the text is measured in la-gram's own font as well: a group's tab is made as wide as its name
+        // measures, and by the estimate a name that the tab holds could be cut short.
+        fun figureText(area: Box, maxLines: Int, align: String, position: String, measured: Boolean = false): String {
+            val lines = if (text.isEmpty()) emptyList() else Shapes.wrapLines(text, max(0.0, area.width), f.size, maxLines, f, measured).lines
             if (lines.isEmpty()) return ""
             val lineHeight = (f.size * 1.2).roundToInt().toDouble()
             val block = lines.size * lineHeight
@@ -499,7 +538,7 @@ class DiagramRenderer(
                 body.append("<rect class=\"la-shape-details\" x=\"0\" y=\"0\" width=\"${fmt(tabWidth)}\" height=\"${fmt(tabHeight)}\" fill=\"${xml(look.fillColor ?: "#e3e7ea")}\"$outlineAttrs/>")
                 body.append("<rect class=\"la-shape-body\" x=\"0\" y=\"${fmt(tabHeight)}\" width=\"${fmt(w)}\" height=\"${fmt(max(0.0, h - tabHeight))}\" fill=\"${xml(gradientFill(defs, fill, look.gradient))}\"$outlineAttrs/>")
                 body.append(pictureSvg(look, Box(3.0, 3.0 + tabHeight, max(0.0, w - 6), max(0.0, h - tabHeight - 6)), back))
-                body.append(figureText(Box(6.0, 0.0, tabWidth - 8, tabHeight), 1, "left", "top"))
+                body.append(figureText(Box(6.0, 0.0, tabWidth - 8, tabHeight), 1, "left", "top", measured = true))
             }
             "note" -> {
                 val fold = minOf(14.0, w / 4, h / 4)
@@ -518,13 +557,14 @@ class DiagramRenderer(
                 body.append(pictureSvg(look, Box(3.0, 3.0, max(0.0, w - 6), max(0.0, h - 6)), back))
                 if (kind == "reference") body.append("<g class=\"la-shape-details\" transform=\"translate(5,5)\"><rect x=\"0\" y=\"0\" width=\"12\" height=\"9\" fill=\"none\" stroke=\"${xml(line)}\" stroke-width=\"1\"/><line x1=\"0\" y1=\"3\" x2=\"12\" y2=\"3\" stroke=\"${xml(line)}\" stroke-width=\"1\"/></g>")
                 val layout = containerLayout(Shapes.shapeLayout(shapeType, null, w, h), hasChildShapes)
-                body.append(labelSvg(text, layout.label, fontColor, f, maxLines = layout.maxLabelLines, align = look.textAlignment, position = look.textPosition))
+                body.append(labelSvg(text, layout.label, fontColor, f, maxLines = layout.maxLabelLines, align = look.textAlignment, position = look.textPosition,
+                    sides = layout.sides, cutCorners = layout.cutCorners))
                 outline = Shapes.outlinePolygon(shapeType, null, n.bounds.x, n.bounds.y, w, h)
             }
         }
         val target = n.referencedView?.let(hrefOf)
         val attrs = " class=\"la-shape la-figure la-figure-$kind node\"${idAttr(n.fragment, withIds)} data-figure=\"$kind\" transform=\"translate(${fmt(n.bounds.x)} ${fmt(n.bounds.y)})\""
-        return "<g$attrs>${link(target, body.toString())}</g>" to outline
+        return DrawnShape("<g$attrs>${link(target, body.toString())}</g>", outline)
     }
 
     private fun drawLink(l: Link, waypoints: List<Point>, context: String?, styles: NotationStyles, defs: Defs, back: String,

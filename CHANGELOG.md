@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **The built-in renderer draws a shape's glyph and name as la-gram 0.7.0 draws them.** The built-in renderer draws the
+  views with `--renderer built-in`, or where no Chrome or Chromium is found. In the drawings of the seven sample models,
+  1,195 of the 1,226 shapes are now drawn as la-gram draws them, where 324 were before:
+  - The glyph in a shape's corner is 14 units wide instead of 20, so more of a name fits on a line. In an octagon, such
+    as ArchiMate's goal, the glyph no longer lies across the cut corner, and the name keeps clear of it.
+  - A name stays inside the slanted or curved sides of a parallelogram, a hexagon and an ellipse.
+  - A shape shows as many lines of its name as it holds, where it showed three. A name, a note's text or a line's name
+    that is cut short ends in "…".
+  - A drawing is made large enough for a name that is drawn under its shape, such as a junction's.
+
+  An element that is drawn as its glyph alone still has the earlier look, and a name can be a fraction of a unit to the
+  side of where la-gram draws it ([la-gram's renderer](docs/04-current-state.md#la-grams-renderer)).
 - **`@linked.archi/diagram-viewport` is released through GitHub Actions.** A tag `diagram-viewport-v<version>` packs
   the package and stages the version on npm with provenance, where a maintainer approves it.
   `scripts/release_diagram_viewport.py` makes the tag
