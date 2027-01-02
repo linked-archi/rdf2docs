@@ -10,11 +10,15 @@ libraries with published security advisories raised, 2026-12-23; links only to p
 compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26;
 annotation layers and la-gram's canvas 0.7.0, 2026-12-30; la-gram's renderer built from the released packages,
 2027-01-01; the built-in renderer's glyphs and names as la-gram 0.7.0 draws them, the container image's font cache,
-the two output options without a value, and the Chrome of a run that is stopped, 2027-01-02  
+the two output options without a value, the Chrome of a run that is stopped, the links and the hidden files of a
+metamodel of your own, the message of a run without a network, and this page's version set by the release script,
+2027-01-02  
 **Application version:** `0.5.3`, released on 2027-01-02  
 **Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
 released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`; the changes of 2026-12-30 and 2027-01-01 are
-released, in `0.5.0`; the 2027-01-02 changes are released, in `0.5.1`, `0.5.2` and `0.5.3`
+released, in `0.5.0`; the 2027-01-02 changes are released, in `0.5.1`, `0.5.2` and `0.5.3`, except those to the links
+and the hidden files of a metamodel of your own, to the message of a run without a network and to the release script,
+which are not released yet
 
 ## Summary
 
@@ -673,6 +677,28 @@ verified with:
    one just before it ran. Nothing was left there either;
 5. the sites of the seven sample models, made by `0.5.2` and with the change. All 84 drawings are the same, and so are
    the other pages and data files, except those that differ between any two runs.
+
+The links and the hidden files of a metamodel of your own, the message of a run without a network, and the release
+script's edit of this page (2027-01-02) were verified with:
+
+1. five new tests: which IRIs belong to a folder's metamodel, and the warning about a hidden file
+   (`MetamodelFoldersTest`); the results on the SPARQL page, read in Chrome (`CustomMetamodelTest`); and two threads that
+   find out together that meta.linked.archi does not answer, and an address that is not a valid URI (`PublishedTest`).
+   The test metamodel has a document for its viewpoints now, and its view conforms to one of them, so the tests on that
+   view's page check the viewpoint as well. With the 156 tests there were before, 161 in all, under JDK 25;
+2. two new tests of the release script, and the one on a whole release, which now reads this page afterwards: 36 tests
+   of the scripts in all;
+3. the sites of the seven sample models, made by `0.5.3` and with the changes, with la-gram's renderer and with the
+   built-in one. None of the 168 drawings has changed. The SPARQL page's script differs in every site. The metamodel of
+   Santa's Workshop is given as a folder: on the pages of its five views the viewpoint is text now, and the data that
+   its SPARQL page reads says which IRIs are not linked. Otherwise only those files differ that differ between any two
+   runs;
+4. the SPARQL page of Santa's Workshop in Chrome 159: a type and a viewpoint of its metamodel were links with `0.5.3`,
+   and none is one now;
+5. the metamodel of Santa's Workshop with a hidden document, a hidden folder that has a document, and the files that Git
+   and macOS keep: the run names the first two;
+6. six runs on the VIO sample in the container image without a network. Each says once that meta.linked.archi cannot be
+   reached, where `0.5.3` says it three times.
 
 ## Sources of truth
 
