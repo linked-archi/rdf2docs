@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.2 — 2027-01-02
+
 - **The container image prints no Fontconfig error for a user other than root.** Run as another user, for example
   with `--user "$(id -u):$(id -g)"`, the image printed *Fontconfig error: No writable cache directories* five times
   when the built-in renderer measured a text. The run ended well, and its drawings were the same as root's. The image

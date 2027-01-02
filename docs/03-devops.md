@@ -30,7 +30,7 @@ from [Gradle's list of checksums](https://gradle.org/release-checksums/):
 ## Run locally
 
 ```bash
-java -jar build/libs/rdf2docs-0.5.1-all.jar generate \
+java -jar build/libs/rdf2docs-0.5.2-all.jar generate \
   --input model.ttl \
   --output-dir output \
   --base https://example.org/la/
@@ -74,7 +74,7 @@ packages it as a snap, which a container cannot run. Its fonts include Liberatio
 so a name wraps where it does in la-gram. It carries Fontconfig's cache of its fonts, which every user can read, so
 that a run as a user other than root has no cache to write. `CHROME_PATH` names the headless shell. It has no
 entrypoint of its own, so that a CI job's script runs in its shell. `RDF2DOCS_JAVA_OPTS` passes options to the JVM,
-such as `-Xmx4g` for a large model. Each release is tagged with its version (`0.5.1`), its minor version (`0.5`,
+such as `-Xmx4g` for a large model. Each release is tagged with its version (`0.5.2`), its minor version (`0.5`,
 the latest of its fixes) and `latest`.
 
 ```bash
