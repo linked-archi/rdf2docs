@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.3 — 2027-01-02
+
 - **`--ai-context` and `--html-pages` without a value turn their output on.** Both outputs are made unless an option
   says otherwise. Given without a value, each of the two options turned its own output off, although the documentation
   says that it turns the output on. Now `--ai-context` means the same as `--ai-context=true`. To leave an output out,
