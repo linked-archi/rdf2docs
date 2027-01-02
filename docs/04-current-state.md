@@ -9,12 +9,13 @@ legacy converter behavior and records what has been implemented, verified, and l
 libraries with published security advisories raised, 2026-12-23; links only to pages that exist, the drawings of a
 compressed model and the refreshed notation pack, 2026-12-25; a model in a ZIP archive refused, 2026-12-26;
 annotation layers and la-gram's canvas 0.7.0, 2026-12-30; la-gram's renderer built from the released packages,
-2027-01-01; the built-in renderer's glyphs and names as la-gram 0.7.0 draws them, and the container image's font
-cache, 2027-01-02  
+2027-01-01; the built-in renderer's glyphs and names as la-gram 0.7.0 draws them, the container image's font cache,
+the two output options without a value, and the Chrome of a run that is stopped, 2027-01-02  
 **Application version:** `0.5.2`, released on 2027-01-02  
 **Implementation status:** the 2026-12-23 changes are released, in `0.4.0` and `0.4.1`; the 2026-12-25 changes are
 released, in `0.4.2`; the 2026-12-26 changes are released, in `0.4.3`; the changes of 2026-12-30 and 2027-01-01 are
-released, in `0.5.0`; the 2027-01-02 changes are released, in `0.5.1` and `0.5.2`
+released, in `0.5.0`; the 2027-01-02 changes are released, in `0.5.1` and `0.5.2`, except those to the two output
+options and to a run that is stopped, which are not released yet
 
 ## Summary
 
@@ -642,9 +643,9 @@ verified with:
 
 The container image's font cache (2027-01-02) was verified with:
 
-1. the image built for `linux/arm64`, and for `linux/amd64` under emulation, as the release workflow builds it. As
-   a user other than root, Fontconfig's `fc-list` prints no error in either. In the `linux/arm64` image, Fontconfig
-   finds the cache of each of the five font folders valid;
+1. the image built for `linux/arm64`, and for `linux/amd64` under emulation. As a user other than root, Fontconfig's
+   `fc-list` prints no error in either. In the `linux/arm64` image, Fontconfig finds the cache of each of the five font
+   folders valid;
 2. the `linux/arm64` image, run with no network as root and as user 1001. The built-in renderer draws the test model
    `src/test/resources/annotation-layers/shop.ttl` and Santa's Workshop, and la-gram's renderer draws the Acme shop
    and Santa's Workshop. No run prints anything besides rdf2docs' own messages. The image of `0.5.1` prints
@@ -654,6 +655,24 @@ The container image's font cache (2027-01-02) was verified with:
    while the font folders' times had fractions of a second, and on an image in which Chromium is not found. The
    step's earlier check did not notice the second, because it counted the built-in renderer's drawings as
    la-gram's.
+
+`--ai-context` and `--html-pages` without a value, and a run that is stopped while Chrome draws (2027-01-02), were
+verified with:
+
+1. three tests, each of which fails without the change: the two options without a value, with `=true` and with `=false`
+   (`MainCommandTest`); and what is left of Chrome after a run that is stopped, and after a run whose Chrome does not
+   start (`LaGramRendererTest`). With the 153 tests there were before, 156 in all, under JDK 25;
+2. 60 runs on Santa's Workshop with Chrome 159 on macOS, each stopped after a random time with SIGTERM, SIGINT or
+   SIGHUP. In 24 of them Chrome got the signal as well as Java, as it does after Ctrl+C in a terminal. 44 were stopped
+   while Chrome ran, and no process of Chrome and no profile was left. In the same check, 14 runs of `0.5.2` were
+   stopped while Chrome ran. All of them left the profile behind, and Chrome ran on after the 5 in which only Java got
+   the signal;
+3. 600 more of these runs, each stopped within 0.2 seconds of the moment when Chrome is started. No process of Chrome
+   was left. In 6 of them the profile's folder stayed, with no file in it;
+4. 18 runs in the container image, as root and as user 1001. A signal to Java stopped 17 of them while Chromium ran and
+   one just before it ran. Nothing was left there either;
+5. the sites of the seven sample models, made by `0.5.2` and with the change. All 84 drawings are the same, and so are
+   the other pages and data files, except those that differ between any two runs.
 
 ## Sources of truth
 
