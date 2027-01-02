@@ -296,9 +296,9 @@ their size — a `data:` URI, so that its markers' ids are its own. A relationsh
 A view has the tree's mark for one: ▦, ☰ for a catalogue, ▤ for a matrix.
 An IRI meta.linked.archi answers 404 or 410 for is passed over for the next choice, in the icons and in the
 diagrams' badges alike: `Published.serves` asks once a run (a `HEAD` request), and when meta.linked.archi cannot be
-reached the IRIs are linked unchecked. It also gives the graph each type's glyph, picture, shape and colours, and each
-type its group: the taxonomy concept that has it as `skos:narrower`, a layer or domain first, ordered as the
-taxonomy's ordered collection lists them.
+reached the IRIs are linked unchecked, and the run says so once. It also gives the graph each type's glyph, picture,
+shape and colours, and each type its group: the taxonomy concept that has it as `skos:narrower`, a layer or domain
+first, ordered as the taxonomy's ordered collection lists them.
 
 ## A metamodel of your own
 
@@ -307,10 +307,12 @@ A model may be on a metamodel that rdf2docs does not carry: one that is not publ
 la-gram reads a folder given to *Upload metamodel or asset files…*, which the kernel's `UploadedAssetSource` reads:
 
 - It reads every Turtle, TriG and N-Triples file and every image in the folder and its subfolders, and tells a
-  file's format by its last extension, so a backup such as `notation.ttl.orig` is not read. It leaves out a hidden
-  file, and a file that describes a model (an `arch:Model`) and no metamodel, so a model can be kept beside its
-  metamodel. A `.jsonld`, `.rdf`, `.owl` or `.nq` file, which la-gram reads, is left out with a warning. A `.json`
-  file, which la-gram reads as JSON-LD, is left out without one.
+  file's format by its last extension, so a backup such as `notation.ttl.orig` is not read. It leaves out a file that
+  describes a model (an `arch:Model`) and no metamodel, so a model can be kept beside its metamodel. A `.jsonld`,
+  `.rdf`, `.owl` or `.nq` file, which la-gram reads, is left out with a warning. A `.json` file, which la-gram reads
+  as JSON-LD, is left out without one.
+- It leaves out a hidden file or folder, one whose name starts with a dot, as la-gram does. It warns about a hidden
+  RDF document or image, and about a hidden folder that has one, but not about others, such as `.DS_Store` or `.git`.
 - It leaves out a symbolic link, to a file or to a folder, with a warning, so that a folder cannot bring files from
   outside it into a site. It also leaves out, with a warning, an SVG image that could run a script when it is
   opened by itself: one with a script, a frame or an embedded object, an event handler attribute or an animation of
@@ -352,9 +354,14 @@ its path read as one, as nginx and Apache read it: capitals in the scheme or the
 `//`, doubled slashes, `..` and `%2e` segments, backslashes, a user name, the default port or a trailing dot of the
 host do not lead around the base.
 la-gram claims a manifest's base only when another of the folder's documents is under it, so for a metamodel kept in
-one file it would ask for such an icon; rdf2docs claims the base for that metamodel too. The badge of a type of a
-folder's metamodel shows the type's name with its IRI as a title, and is not a link, because nothing answers at that
-IRI.
+one file it would ask for such an icon; rdf2docs claims the base for that metamodel too.
+
+**Its IRIs are not linked.** A page names a type, a property, the metamodel itself or the viewpoint that a view
+conforms to without a link when it belongs to a folder's metamodel, because nothing may answer at its IRI. The IRI is
+shown on hover. The results of a query on the SPARQL page do the same. An IRI belongs to a folder's metamodel when it
+is a document of the folder, or is in a namespace that one of these documents declares things in, whether or not the
+site's pages are made from that document (`MetamodelFolders.describes`). An IRI under meta.linked.archi keeps its
+link, because the published languages are there.
 
 **la-gram's renderer is given the same folders.** `LaGramRenderer` serves their files under `metamodels/<n>/` and
 lists them in the job. The page indexes them in an `UploadedAssetSource` that is asked before the kernel's own

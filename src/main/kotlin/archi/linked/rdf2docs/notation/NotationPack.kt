@@ -95,14 +95,6 @@ class NotationPack private constructor(
     /** Whether a loaded language declares [typeIri] (it has a label or a parent there). */
     fun knows(typeIri: String): Boolean = t.hasLabel(typeIri) || superClassMap.containsKey(typeIri)
 
-    /**
-     * Whether [iri] is in a namespace of a metamodel given with `--metamodels`: a namespace that the metamodel's
-     * documents declare things in, such as its types, properties and manifest. Such an IRI may not be published, so a
-     * page does not link to it.
-     */
-    fun fromFolder(iri: String): Boolean =
-        selection.namespaces.isNotEmpty() && MetamodelFolders.key(MetamodelFolders.namespaceOf(iri)) in selection.namespaces
-
     /** Every superclass of [typeIri], nearest first. */
     fun ancestors(typeIri: String): List<String> = ClassHierarchy.superClassesNearestFirst(typeIri, superClassMap, emptySet())
 

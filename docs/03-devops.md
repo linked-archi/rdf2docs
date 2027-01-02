@@ -134,7 +134,9 @@ that may push `main` and tags to `origin` on GitHub. Before the release:
 
 - write the release notes under `## Unreleased` in `CHANGELOG.md`, which also become the text of the release on
   GitHub;
-- update the version and the last release in [Current state](04-current-state.md), which the script does not edit;
+- say in [Current state](04-current-state.md) what the release brings: name its version under *Implementation status*,
+  and in the Summary write a paragraph that begins with "The last release is `<version>`". The script stops when one
+  of the two is missing;
 - commit both, with everything else that goes into the release.
 
 Then run it from a checkout of `main` without uncommitted changes:
@@ -147,8 +149,9 @@ scripts/release.py <version> --publish   # makes the release
 The version is `major.minor.patch`. It must be greater than the version in `gradle.properties`, and no tag of the
 same or a later version may exist. With `--publish`, the script:
 
-1. sets the version in `gradle.properties`, and moves the release notes from `## Unreleased` to a new section
-   `## <version> — <date>`;
+1. sets the version in `gradle.properties`, sets it with the release's date in the two lines of
+   [Current state](04-current-state.md) that say them, and moves the release notes from `## Unreleased` to a new
+   section `## <version> — <date>`;
 2. puts the version in the examples in the README, `ci/`, `docs/00-cli.md` and this page: the jar's name and the
    image tag that pins one release. The image tag the CI templates run, `:<major>.<minor>`, changes only at a new
    minor or major version, because it stands for the latest patch release;

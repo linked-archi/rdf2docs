@@ -91,10 +91,21 @@ class MetamodelFolders private constructor(val folders: List<Folder>) {
     class Selection(val metamodels: List<String>, val documents: List<Document>, val elsewhere: Set<String>) {
         /** The keys of the IRIs the selected documents say they are. */
         val names: Set<String> = documents.flatMapTo(HashSet()) { it.names }
-
-        /** The namespaces of what the selected documents type, as keys. */
-        val namespaces: Set<String> = documents.flatMapTo(HashSet()) { it.namespaces }
     }
+
+    /**
+     * The IRIs that the folders' documents say they are, and the namespaces that they declare things in, as keys in
+     * alphabetical order ([describes]). IRIs under meta.linked.archi are left out, because they are published there.
+     */
+    val described: Set<String> = folders.flatMap { it.documents }.flatMap { it.names + it.namespaces }
+        .filterNot { it.startsWith(NS.META) }.toSortedSet()
+
+    /**
+     * Whether [iri] is a name of a folder's metamodel: a document of the folder, or anything in a namespace that one of
+     * its documents declares things in, such as a type, a property, a viewpoint or a manifest. It does not matter
+     * whether a page is made from that document. Such an IRI may not be published, so a site shows it without a link.
+     */
+    fun describes(iri: String): Boolean = key(iri) in described || key(namespaceOf(iri)) in described
 
     /**
      * Returns the document [iri] stands for: the document that says it is that IRI, then the one whose names are in
@@ -312,13 +323,18 @@ class MetamodelFolders private constructor(val folders: List<Folder>) {
             if (!root.isDirectory) throw FolderError("--metamodels ${root.path}: this is a file, not a folder")
             // A hidden file or folder is left out, as la-gram's upload leaves it out. So is a symbolic link in the folder,
             // which could bring a file from elsewhere on the disk into the site.
+            val hidden = mutableListOf<File>()
             val links = mutableListOf<File>()
+            fun isHidden(file: File) = (file != root && file.name.startsWith(".")).also { if (it) hidden.add(file) }
             fun linked(file: File) = (file != root && Files.isSymbolicLink(file.toPath())).also { if (it) links.add(file) }
-            val files = root.walkTopDown().onEnter { it == root || (!it.name.startsWith(".") && !linked(it)) }
-                .filter { !it.name.startsWith(".") && !linked(it) && it.isFile }
+            val files = root.walkTopDown().onEnter { !isHidden(it) && !linked(it) }
+                .filter { !isHidden(it) && !linked(it) && it.isFile }
                 .map { it.relativeTo(root).invariantSeparatorsPath to it }
                 .sortedBy { it.first }
                 .toList()
+            for (path in hidden.filter(::hasDocumentOrImage).map { it.relativeTo(root).invariantSeparatorsPath }.sorted()) {
+                log.warn("--metamodels {}: {} is hidden, and is left out", root.path, path)
+            }
             for (link in links.map { it.relativeTo(root).invariantSeparatorsPath }.sorted()) {
                 log.warn("--metamodels {}: {} is a symbolic link, and is left out", root.path, link)
             }
@@ -354,6 +370,21 @@ class MetamodelFolders private constructor(val folders: List<Folder>) {
             val folder = Folder(number, root, documents, images)
             finishIndex(folder)
             return folder
+        }
+
+        /**
+         * Whether a hidden file is an RDF document or an image, or a hidden folder has one, so that the run says that it
+         * is left out. Other hidden files and folders, such as `.DS_Store` and `.git`, are usual in a folder and would
+         * not be read anyway. Symbolic links in the folder are not followed.
+         */
+        private fun hasDocumentOrImage(hidden: File): Boolean =
+            hidden.walkTopDown().onEnter { !Files.isSymbolicLink(it.toPath()) }.any { isDocumentOrImage(it.name) && it.isFile }
+
+        private fun isDocumentOrImage(fileName: String): Boolean {
+            val lower = fileName.lowercase()
+            // On a disk that cannot keep a file's macOS metadata, macOS puts the metadata of onto.ttl in a file ._onto.ttl.
+            if (lower.startsWith("._")) return false
+            return lower.substringAfterLast('.', "") in RDF_EXTENSIONS || (IMAGE_EXTENSIONS + UNREAD_RDF_EXTENSIONS).any { lower.endsWith(it) }
         }
 
         /**

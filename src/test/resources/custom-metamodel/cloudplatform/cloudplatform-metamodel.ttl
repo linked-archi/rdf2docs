@@ -21,5 +21,6 @@
     skos:prefLabel                 "Cloud Platform Metamodel"@en ;
     arch:modelConcepts             <https://example.org/cloudplatform/onto#> ;
     arch:conceptClassification     <https://example.org/cloudplatform/tax#> ;
+    arch:architectureViewpoints    <https://example.org/cloudplatform/viewpoints#> ;
     arch:notationSet               cpnot:CloudPlatformStandardNotation ;
     arch:presentationContextScheme cppc:CloudPlatformPresentationContexts .

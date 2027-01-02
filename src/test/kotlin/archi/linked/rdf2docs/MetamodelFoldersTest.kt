@@ -136,6 +136,35 @@ class MetamodelFoldersTest {
     }
 
     @Test
+    fun `a hidden file or folder is left out, with a warning when it has a document or an image`() {
+        val folder = File(dir, ".metamodels")
+        metamodel(folder, "a", "Thing")
+        metamodel(folder, ".b", "Widget")
+        write(folder, ".b/icons/widget.svg", """<svg xmlns="http://www.w3.org/2000/svg"/>""")
+        write(folder, "a/icons/.thing.svg", """<svg xmlns="http://www.w3.org/2000/svg"/>""")
+        write(folder, "a/.a-notation.owl", "")
+        // Nothing in these would be read if they were not hidden. macOS writes the last one beside a-onto.ttl on a disk
+        // that cannot keep the file's metadata.
+        write(folder, ".git/HEAD", "ref: refs/heads/main")
+        write(folder, ".DS_Store", "")
+        write(folder, "a/.a-onto.ttl.swp", "")
+        write(folder, "a/._a-onto.ttl", "")
+
+        val (folders, messages) = logged { MetamodelFolders.read(listOf(folder)) }
+        val read = folders.folders.single()
+        assertEquals(listOf("a/a-metamodel.ttl", "a/a-onto.ttl"), read.documents.map { it.path })
+        assertEquals(emptySet<String>(), read.images)
+        assertEquals(
+            listOf(
+                "--metamodels ${folder.path}: .b is hidden, and is left out",
+                "--metamodels ${folder.path}: a/.a-notation.owl is hidden, and is left out",
+                "--metamodels ${folder.path}: a/icons/.thing.svg is hidden, and is left out",
+            ),
+            messages(Level.WARN),
+        )
+    }
+
+    @Test
     fun `an SVG that could run a script when opened by itself is left out with a warning`() {
         val folder = File(dir, "scripted")
         metamodel(folder, "a", "Thing")
@@ -186,6 +215,32 @@ class MetamodelFoldersTest {
         val folders = MetamodelFolders.read(listOf(folder))
         assertTrue(folders.claims("https://acme.example/a/icons/missing.svg"))
         assertFalse(folders.claims("https://acme.example/b/icons/missing.svg"))
+    }
+
+    @Test
+    fun `an IRI is the metamodel's own when it is a document of the folder or in a namespace of one`() {
+        val folder = File(dir, "own")
+        metamodel(folder, "a", "Thing")
+        // The manifest does not name the viewpoints, so no metamodel that a model uses has this document.
+        write(folder, "a/a-viewpoints.ttl", prefixes + """
+            <https://acme.example/a/viewpoints#> a owl:Ontology ; owl:versionIRI <https://acme.example/a/viewpoints/1.0.0#> .
+            <https://acme.example/a/viewpoints#Overview> a arch:Viewpoint .
+        """.trimIndent())
+        // A copy of a published language, which keeps its links.
+        write(folder, "copies/onto.ttl", prefixes + """
+            <https://meta.linked.archi/archimate4/onto#> a owl:Ontology .
+            <https://meta.linked.archi/archimate4/onto#Goal> a owl:Class .
+        """.trimIndent())
+        val folders = MetamodelFolders.read(listOf(folder))
+        for (own in listOf(
+            thing, a, "https://acme.example/a/onto#NotDeclared", "https://acme.example/a/viewpoints#Overview",
+            "https://acme.example/a/viewpoints#", "https://acme.example/a/viewpoints", "https://acme.example/a/viewpoints/1.0.0#",
+        )) assertTrue(folders.describes(own), own)
+        for (other in listOf(
+            "https://acme.example/", "https://acme.example/a/handbook", "https://acme.example/b/onto#Widget",
+            "https://meta.linked.archi/archimate4/onto#Goal", "http://www.w3.org/2004/02/skos/core#prefLabel",
+        )) assertFalse(folders.describes(other), other)
+        assertFalse(MetamodelFolders.NONE.describes(thing))
     }
 
     @Test

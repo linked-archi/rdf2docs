@@ -6,6 +6,7 @@
 @prefix am4:      <https://meta.linked.archi/archimate4/onto#> .
 @prefix cp:       <https://example.org/cloudplatform/onto#> .
 @prefix cpmm:     <https://example.org/cloudplatform/metamodel#> .
+@prefix cpvp:     <https://example.org/cloudplatform/viewpoints#> .
 @prefix v:        <https://example.org/payments/ServicesView#> .
 @prefix :         <https://example.org/payments/> .
 
@@ -42,7 +43,8 @@
     arch:source :OrderService ; arch:target :OrderDB ;
     rdf:reifies <<( :OrderService am4:accesses :OrderDB )>> .
 
-:ServicesView a arch:View ; skos:prefLabel "Services"@en ; arch:inModel :PaymentPlatform .
+:ServicesView a arch:View ; skos:prefLabel "Services"@en ; arch:inModel :PaymentPlatform ;
+    arch:viewConformsToViewpoint cpvp:ServiceDependencyViewpoint .
 
 v:Gateway a arch-vis:ArchNode ; arch-vis:view :ServicesView ; arch-vis:archElement :PaymentGateway ;
     arch-vis:bounds-x "40.0"^^xsd:double ; arch-vis:bounds-y "100.0"^^xsd:double ;

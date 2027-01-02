@@ -98,10 +98,10 @@ class GenerateCommand : Callable<Int> {
         description = ["A folder of metamodel files, for a model on a metamodel rdf2docs does not carry, such as one that " +
             "is not published. Every Turtle, TriG and N-Triples file and every image in the folder and its subfolders is " +
             "read, as la-gram reads a folder given to Upload metamodel or asset files; a .jsonld, .rdf, .owl or .nq " +
-            "file, which la-gram also reads, a symbolic link, and an SVG that could run a script, are left out with a " +
-            "warning. The site shows the metamodel's names, groups, icons and presentation contexts, and copies its " +
-            "icons, so that nothing is fetched from where the metamodel would be published. Give the option once for " +
-            "each folder."],
+            "file, which la-gram also reads, a hidden file or folder, a symbolic link, and an SVG that could run a " +
+            "script, are left out with a warning. The site shows the metamodel's names, groups, icons and presentation " +
+            "contexts, and copies its icons, so that nothing is fetched from where the metamodel would be published. " +
+            "Give the option once for each folder."],
         required = false,
     )
     var metamodelFolders: MutableList<File> = mutableListOf()

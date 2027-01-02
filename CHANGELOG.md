@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **No IRI of a `--metamodels` folder's metamodel is a link.** A page names a type of such a metamodel without a link,
+  because the metamodel may not be published. The viewpoint that a view conforms to was a link all the same when the
+  folder had a document of its own for the viewpoints, and on the SPARQL page every IRI of the metamodel was one. Now
+  they are shown as text too, with the IRI on hover
+  ([A metamodel of your own](docs/01-architecture.md#a-metamodel-of-your-own)).
+- **A hidden file in a `--metamodels` folder is left out with a warning.** rdf2docs does not read a file or a folder
+  whose name starts with a dot, and neither does la-gram. It said nothing about that, so a metamodel's file could be
+  missing from the site for no visible reason. Now it names each hidden RDF document or image, and each hidden folder
+  that has one.
+- **A run without a network says once that meta.linked.archi cannot be reached.** It said so up to four times, in two
+  different messages, because several threads found out at the same time. An address under meta.linked.archi that is
+  not a valid URI, for example one with a space, no longer makes the run act as if meta.linked.archi could not be
+  reached.
+- **`scripts/release.py` keeps the page about the current state up to date.** It sets the version and the release's date
+  there, which had to be done by hand, and stops when the page does not say what the new version brings
+  ([Making a release](docs/03-devops.md#making-a-release)).
+
 ## 0.5.3 — 2027-01-02
 
 - **`--ai-context` and `--html-pages` without a value turn their output on.** Both outputs are made unless an option

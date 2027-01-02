@@ -174,8 +174,9 @@ scripts/release.py <version>             # shows what the release would change, 
 scripts/release.py <version> --publish   # commits, pushes main, waits for CI, pushes the tag, watches the release
 ```
 
-The script dates the changelog's `## Unreleased`, sets the version in `gradle.properties`, and updates it in the
-examples of the docs and the CI templates. [Build and DevOps](docs/03-devops.md#making-a-release) has the details.
+The script dates the changelog's `## Unreleased`, sets the version in `gradle.properties` and on the page about the
+current state, and updates it in the examples of the docs and the CI templates.
+[Build and DevOps](docs/03-devops.md#making-a-release) has the details.
 
 A sample model needs no release: add it to [sample-models](https://github.com/linked-archi/sample-models) and a
 line for it to `playground/samples.txt`, push both, and run the demo by hand (`gh workflow run demo.yml`, or
