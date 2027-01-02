@@ -296,9 +296,9 @@ their size — a `data:` URI, so that its markers' ids are its own. A relationsh
 A view has the tree's mark for one: ▦, ☰ for a catalogue, ▤ for a matrix.
 An IRI meta.linked.archi answers 404 or 410 for is passed over for the next choice, in the icons and in the
 diagrams' badges alike: `Published.serves` asks once a run (a `HEAD` request), and when meta.linked.archi cannot be
-reached the IRIs are linked unchecked. It also gives the graph each type's glyph, picture, shape and colours, and each
-type its group: the taxonomy concept that has it as `skos:narrower`, a layer or domain first, ordered as the
-taxonomy's ordered collection lists them.
+reached the IRIs are linked unchecked, and the run says so once. It also gives the graph each type's glyph, picture,
+shape and colours, and each type its group: the taxonomy concept that has it as `skos:narrower`, a layer or domain
+first, ordered as the taxonomy's ordered collection lists them.
 
 ## A metamodel of your own
 

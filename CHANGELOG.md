@@ -11,6 +11,10 @@
   whose name starts with a dot, and neither does la-gram. It said nothing about that, so a metamodel's file could be
   missing from the site for no visible reason. Now it names each hidden RDF document or image, and each hidden folder
   that has one.
+- **A run without a network says once that meta.linked.archi cannot be reached.** It said so up to four times, in two
+  different messages, because several threads found out at the same time. An address under meta.linked.archi that is
+  not a valid URI, for example one with a space, no longer makes the run act as if meta.linked.archi could not be
+  reached.
 
 ## 0.5.3 — 2027-01-02
 
