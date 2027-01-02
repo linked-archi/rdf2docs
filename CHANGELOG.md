@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.1 — 2027-01-02
+
 - **The built-in renderer draws a shape's glyph and name as la-gram 0.7.0 draws them.** The built-in renderer draws the
   views with `--renderer built-in`, or where no Chrome or Chromium is found. In the drawings of the seven sample models,
   1,195 of the 1,226 shapes are now drawn as la-gram draws them, where 324 were before:
